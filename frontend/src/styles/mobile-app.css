@@ -12,8 +12,8 @@
 .iphone-install-guide strong { direction:ltr; unicode-bidi:isolate; display:inline; }
 .mobile-workspace.workspace { display:block; background:#edf8fc; }
 .mobile-workspace .app-main { min-height:100dvh; padding-bottom:calc(68px + env(safe-area-inset-bottom)); }
-.mobile-workspace .app-header { position:sticky; top:0; z-index:12; height:auto; min-height:62px; padding:8px 16px; background:#edf8fc; gap:10px; }
-.mobile-workspace .app-sidebar { position:fixed; right:-270px; top:0; width:min(260px,86vw); overflow:auto; visibility:hidden; }
+.mobile-workspace .app-header { position:sticky; top:0; z-index:12; height:auto; min-height:62px; padding:calc(8px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left)); background:#edf8fc; gap:10px; }
+.mobile-workspace .app-sidebar { position:fixed; right:-270px; top:0; width:min(260px,86vw); height:100dvh; overflow:auto; overscroll-behavior:contain; padding-top:max(25px, env(safe-area-inset-top)); padding-bottom:max(25px, env(safe-area-inset-bottom)); visibility:hidden; }
 .mobile-workspace .app-sidebar.open { right:0; visibility:visible; }
 .mobile-workspace .app-menu, .mobile-workspace .sidebar-close { display:grid; align-items:center; border:0; background:transparent; color:inherit; }
 .mobile-workspace .app-header .app-search { display:none; }
@@ -29,6 +29,7 @@
 .mobile-app-bar a svg { width:20px; height:20px; }
 .mobile-app-bar a[aria-current="page"] { color:#5632a8; background:#eee7ff; }
 .mobile-app-bar a.is-unread { color:#a51d41; background:#ffe9ee; }
+.mobile-workspace :is(input, select, textarea), .mobile-layout-login :is(input, select, textarea) { font-size:max(16px, 1em); }
 .mobile-dashboard-hero { padding:18px; border-radius:19px; background:linear-gradient(125deg,#faf5ff,#e6f4ff); color:#2c2244; margin-block-end:15px; }
 .mobile-dashboard-hero h1 { font-size:21px; margin:0 0 6px; }
 .mobile-dashboard-hero p { margin:0; color:#4c4365; }
