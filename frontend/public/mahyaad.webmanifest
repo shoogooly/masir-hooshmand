@@ -1,0 +1,21 @@
+{
+  "id": "/app",
+  "name": "مهیاد | مسیر هوشمند یادگیری",
+  "short_name": "مهیاد",
+  "description": "برنامه، آزمون و پیامرسان مهیاد برای دانش‌آموز و مشاور",
+  "lang": "fa",
+  "dir": "rtl",
+  "scope": "/",
+  "start_url": "/app",
+  "display": "standalone",
+  "background_color": "#edf8fc",
+  "theme_color": "#6c42e8",
+  "icons": [
+    {
+      "src": "/brand/mahyaad-logo.png",
+      "sizes": "1368x1149",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
