@@ -6,7 +6,7 @@
   "lang": "fa",
   "dir": "rtl",
   "scope": "/",
-  "start_url": "/app",
+  "start_url": "/mobile/start",
   "display": "standalone",
   "background_color": "#edf8fc",
   "theme_color": "#6c42e8",

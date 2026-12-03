@@ -1,3 +1,5 @@
+import { MobileAbout, MobileBottomBar, MobileDashboardHero, MobileDashboardLinks } from '../components/MobileWorkspace'
+import { isMobileApp } from './MobileDownloadPage'
 import GroupExamsPage from './GroupExamsPage'
 import ExternalResultsPage from './ExternalResultsPage'
 import AcademicCalendarPage from './AcademicCalendarPage'
@@ -75,7 +77,8 @@ export function WorkspacePageLegacy({user}:{user:User}){
 
 export default function WorkspacePage({user}:{user:User}){
   const [mobile,setMobile]=useState(false);const nav=useNavigate();const location=useLocation();const qc=useQueryClient()
-  const logout=async()=>{await auth.logout();qc.clear();nav('/')}
+  const mobileApp=isMobileApp() && ['student','advisor'].includes(user.role)
+  const logout=async()=>{await auth.logout();qc.clear();nav(mobileApp?'/mobile/start':'/')}
   const alerts=useNotificationSummary().data
   const go=(path:string)=>{nav(path);setMobile(false)}
   const active=(path:string)=>location.pathname===path||location.pathname.startsWith(`${path}/`)
@@ -85,12 +88,13 @@ export default function WorkspacePage({user}:{user:User}){
   const staffAccess=useQuery({queryKey:['management-access'],queryFn:()=>api<{levels:Record<string,'none'|'view'|'edit'>}>('/management/access'),enabled:staffRole}).data?.levels||{}
   const base=user.role==='student'?studentBase:user.role==='advisor'?advisorBase:staffRole?managementBase:adminBase
   let content:React.ReactNode
-  if(user.role==='student'){
+  if(mobileApp && location.pathname===base+"/about") content=<MobileAbout/>
+  else if(user.role==='student'){
     const path=location.pathname
-    content=path.includes('/academic-calendar')?<AcademicCalendarPage mode="student" user={user}/>:path.includes('/external-results')?<ExternalResultsPage studentId={user.id}/>:path.includes('/books')?<BooksPage mode="student"/>:path.includes('/ai-chat')?<StudentHomeSubpage><StudentAIPage/></StudentHomeSubpage>:path.includes('/subscription')?<StudentSubscriptionPage/>:path.includes('/plan')?<StudentHomeSubpage><StudentPlanPage/></StudentHomeSubpage>:path.includes('/exams')?<StudentHomeSubpage><ExamsPage/></StudentHomeSubpage>:path.includes('/progress')?<ProgressPage/>:path.includes('/chat')?<UniversalChatPage user={user}/>:path.includes('/settings')?<SettingsPage user={user}/>:<StudentDashboard/>
+    content=path.includes('/academic-calendar')?<AcademicCalendarPage mode="student" user={user}/>:path.includes('/external-results')?<ExternalResultsPage studentId={user.id}/>:path.includes('/books')?<BooksPage mode="student"/>:path.includes('/ai-chat')?<StudentHomeSubpage><StudentAIPage/></StudentHomeSubpage>:path.includes('/subscription')?<StudentSubscriptionPage/>:path.includes('/plan')?<StudentHomeSubpage><StudentPlanPage/></StudentHomeSubpage>:path.includes('/exams')?<StudentHomeSubpage><ExamsPage/></StudentHomeSubpage>:path.includes('/progress')?<ProgressPage/>:path.includes('/chat')?<UniversalChatPage user={user}/>:path.includes('/settings')?<SettingsPage user={user}/>:<StudentDashboard mobileApp={mobileApp}/>
   }else if(user.role==='advisor'){
     const match=location.pathname.match(/\/students\/([^/]+)\/(report|plan|school-schedule|study-reports|exams|chat|evaluation|books|external-results|academic-calendar|renewal-billing)\/?$/)
-    content=location.pathname==='/app/advisor/group-exams'?<GroupExamsPage/>:location.pathname==='/app/advisor/articles'?<ArticlesManagementPage/>:location.pathname==='/app/advisor/ai'?<AdvisorHomeSubpage><AdvisorAIPage/></AdvisorHomeSubpage>:match?.[2]==='chat'?<Navigate to={advisorMessengerThread(match[1])} replace/>:match?<StudentFilePage user={user} studentId={match[1]} tab={match[2]}/>:location.pathname.includes('/add-student')?<AdvisorHomeSubpage><AdvisorReferralPage/></AdvisorHomeSubpage>:location.pathname.includes('/requests')?<AdvisorHomeSubpage><AdvisorRequestsPage/></AdvisorHomeSubpage>:location.pathname.includes('/students')||location.pathname.includes('/planner')?<AdvisorHomeSubpage><AdvisorStudentsPage/></AdvisorHomeSubpage>:location.pathname.includes('/messages')?<UniversalChatPage user={user}/>:location.pathname.includes('/settings')?<SettingsPage user={user}/>:<AdvisorDashboard/>
+    content=location.pathname==='/app/advisor/group-exams'?<GroupExamsPage/>:location.pathname==='/app/advisor/articles'?<ArticlesManagementPage/>:location.pathname==='/app/advisor/ai'?<AdvisorHomeSubpage><AdvisorAIPage/></AdvisorHomeSubpage>:match?.[2]==='chat'?<Navigate to={advisorMessengerThread(match[1])} replace/>:match?<StudentFilePage user={user} studentId={match[1]} tab={match[2]}/>:location.pathname.includes('/add-student')?<AdvisorHomeSubpage><AdvisorReferralPage/></AdvisorHomeSubpage>:location.pathname.includes('/requests')?<AdvisorHomeSubpage><AdvisorRequestsPage/></AdvisorHomeSubpage>:location.pathname.includes('/students')||location.pathname.includes('/planner')?<AdvisorHomeSubpage><AdvisorStudentsPage/></AdvisorHomeSubpage>:location.pathname.includes('/messages')?<UniversalChatPage user={user}/>:location.pathname.includes('/settings')?<SettingsPage user={user}/>:<AdvisorDashboard mobileApp={mobileApp}/>
   }else if(staffRole){
     const path=location.pathname
     content=path.includes('/academic-calendars')&&user.role==='expert'?<AcademicCalendarPage mode="management" user={user}/>:path.includes('/settings')?<div className="content-page"><h1>تنظیمات حساب</h1><PasswordChange/></div>:path.includes('/advisors')?<ManagerAdvisorsPage/>:path.includes('/chats')?<ConversationMonitorPage/>:path.includes('/messages')?<UniversalChatPage user={user}/>:<ProgramsAccessPage user={user}/>
@@ -98,7 +102,7 @@ export default function WorkspacePage({user}:{user:User}){
     const path=location.pathname
     content=path==='/app/admin/motivational-quotes'&&adminManager?<AdminMotivationalQuotesPage/>:path.includes('/academic-calendars')&&adminManager?<AcademicCalendarPage mode="management" user={user}/>:path==='/app/admin/integrations'&&user.role==='super_admin'?<AdminIntegrationsPage/>:path==='/app/admin/bale'&&user.role==='super_admin'?<AdminBalePage/>:path==='/app/admin/photo-reviews'&&adminManager?<AdminProfilePhotoReviewsPage/>:path==='/app/admin/notifications'&&user.role==='super_admin'?<AdminBroadcastPage/>:path==='/app/admin/articles'&&user.role==='super_admin'?<ArticlesManagementPage admin/>:path==='/app/admin/books'&&user.role==='super_admin'?<BooksPage mode="admin"/>:path==='/app/admin/ai'&&user.role==='super_admin'?<AdminAIPage/>:path.includes('/staff')&&user.role==='super_admin'?<AdminStaffControlPage/>:path.includes('/programs')&&user.role==='super_admin'?<ProgramsAccessPage user={user}/>:path.includes('/chats')&&user.role==='super_admin'?<ConversationMonitorPage/>:path.includes('/messages')&&user.role==='super_admin'?<UniversalChatPage user={user}/>:path.includes('/terms')&&user.role==='super_admin'?<AdminTermsPage/>:path.includes('/users')&&adminManager?<AdminUserDirectoryPage/>:path.includes('/students')&&adminManager?<AdminStudentControlPage/>:path.includes('/advisors')&&adminManager?<AdminAdvisorsPage canReview={user.role==='super_admin'}/>:path.includes('/questions')?<AdminCatalogPage kind="questions"/>:path.includes('/exams')?<AdminCatalogPage kind="exams"/>:path.includes('/ledger')?<AdminFinancialLedgerPage/>:path.includes('/finance')?<AdminSubscriptionsPage/>:path.includes('/settings')?<AdminAccessPage/>:<AdminDashboard user={user}/>
   }
-  return <div className="workspace" data-campus={['student','advisor'].includes(user.role)?user.role:'admin'}><aside className={`app-sidebar ${mobile?'open':''}`}><button className="sidebar-close" onClick={()=>setMobile(false)}><X/></button><Brand light/><nav>
+  return <div className={mobileApp ? "workspace mobile-workspace" : "workspace"} data-campus={['student','advisor'].includes(user.role)?user.role:'admin'}><aside className={`app-sidebar ${mobile?'open':''}`}><button className="sidebar-close" onClick={()=>setMobile(false)}><X/></button><Brand light/><nav>
     <button className={active(`${base}/overview`)?'selected':''} onClick={()=>go(`${base}/overview`)}><Home/>{['advisor','student'].includes(user.role)?'صفحه اصلی':'نمای کلی'}</button>
 {user.role==='student'&&<button className={active(`${studentBase}/chat`)?'selected':''} onClick={()=>go(`${studentBase}/chat`)}><MessageSquare/>پیامرسان مهیاد{!!alerts?.unread_messages&&<i className="nav-alert-dot"/>}</button>}
     {['student','super_admin'].includes(user.role)&&<button className={active(base+'/books')?'selected':''} onClick={()=>go(base+'/books')}><BookOpen/>کتاب‌ها</button>}
@@ -115,7 +119,7 @@ export default function WorkspacePage({user}:{user:User}){
     {['finance','operations_admin','super_admin'].includes(user.role)&&<><button className={active(`${adminBase}/finance`)?'selected':''} onClick={()=>go(`${adminBase}/finance`)}><CreditCard/>تعرفه‌ها و اشتراک</button><button className={active(`${adminBase}/ledger`)?'selected':''} onClick={()=>go(`${adminBase}/ledger`)}><CreditCard/>واریزی‌ها و مانده اشتراک</button></>}
     {user.role==='super_admin'&&<button className={active(`${adminBase}/integrations`)?'selected':''} onClick={()=>go(`${adminBase}/integrations`)}><CreditCard/>پیامک و پرداخت</button>}{user.role==='super_admin'&&<button className={active(`${adminBase}/bale`)?'selected':''} onClick={()=>go(`${adminBase}/bale`)}><Bot/>بازوی بله</button>}
     <button className={active(`${base}/settings`)?'selected':''} onClick={()=>go(`${base}/settings`)}><Settings/>تنظیمات</button>
-  </nav><button className="sidebar-logout" onClick={logout}><LogOut/>خروج</button></aside><main className="app-main"><header className="app-header"><button className="app-menu" onClick={()=>setMobile(true)}><Menu/></button>{user.role==='advisor'?<AdvisorSearch key={user.id}/>:<div className="app-search"><Search/><input placeholder="جست‌وجو در مهیاد..."/></div>}<div className="app-user"><NotificationBell/><span className="avatar profile-avatar">{user.profile_photo?<img src={photoUrl(user.profile_photo)} alt="عکس پروفایل"/>:<UserRound/>}</span><p><b>{user.full_name}</b><small>{roleLabels[user.role]}</small></p></div></header>{content}</main><WorkspaceNavigationFeedback/></div>
+  </nav><button className="sidebar-logout" onClick={logout}><LogOut/>خروج</button></aside><main className="app-main"><header className="app-header"><button className="app-menu" onClick={()=>setMobile(true)}><Menu/></button>{mobileApp&&<span className="mobile-wordmark"><img src="/brand/mahyaad-logo.png" alt=""/>مهیاد</span>}{user.role==='advisor'?<AdvisorSearch key={user.id}/>:<div className="app-search"><Search/><input placeholder="جست‌وجو در مهیاد..."/></div>}<div className="app-user"><NotificationBell/><span className="avatar profile-avatar">{user.profile_photo?<img src={photoUrl(user.profile_photo)} alt="عکس پروفایل"/>:<UserRound/>}</span><p><b>{user.full_name}</b><small>{roleLabels[user.role]}</small></p></div></header>{content}{mobileApp&&location.pathname===base+"/settings"&&<div className="mobile-account-footer"><Link to={base+"/about"}>مشخصات برنامه</Link><button type="button" onClick={()=>void logout()}>خروج از حساب</button></div>}</main>{mobileApp&&<MobileBottomBar advisor={user.role==='advisor'} alerts={alerts}/>}<WorkspaceNavigationFeedback/></div>
 }
 
 function WorkspaceNavigationFeedback(){
@@ -155,7 +159,7 @@ function StudentPlanSummary({plan}:{plan:WeeklyPlan}){
   </section>
 }
 
-function StudentDashboard(){
+function StudentDashboard({mobileApp=false}:{mobileApp?:boolean}={}){
   const {data,isLoading,error,refetch}=useQuery({queryKey:['student-dashboard'],queryFn:()=>api<StudentData>('/students/dashboard')})
   const {data:plans=[]}=useQuery({queryKey:['plans'],queryFn:()=>api<WeeklyPlan[]>('/plans')})
   const {data:subscription}=useQuery({queryKey:['student-subscription-overview'],queryFn:()=>api<{current:{remaining_days:number}|null}>('/students/subscription-overview')})
@@ -167,6 +171,7 @@ function StudentDashboard(){
   const parts=Object.fromEntries(dashboardDate.formatToParts(today).map(({type,value})=>[type,value]))
   const latest=[...plans].filter(plan=>plan.status==='published').sort((a,b)=>(b.published_at??'').localeCompare(a.published_at??''))[0]
   return <div className="dashboard-page student-dashboard">
+    {mobileApp&&<><MobileDashboardHero days={subscription?.current?.remaining_days}/><MobileDashboardLinks/></>}
     <header className="dashboard-welcome student-welcome"><div><h1>سلام، {data.user.full_name.split(' ')[0]} عزیز 👋</h1>{subscription?.current&&<p>{subscription.current.remaining_days.toLocaleString('fa-IR')} روز تا پایان اشتراک شما باقی مانده است.</p>}</div><time className="date-chip" dateTime={today.toISOString()}>{[parts.weekday,parts.day,parts.month,parts.year].join(' ')}</time></header>
     <nav className="student-home-actions" aria-label="دسترسی سریع دانش‌آموز">
       <Link className="btn btn-primary" to="/app/student/plan"><ClipboardCheck/>برنامه من / گزارش عملکرد{!!alerts?.unseen_plans&&<i className="student-alert-dot" aria-label="برنامه جدید دیده‌نشده"/>}</Link>
@@ -196,7 +201,7 @@ function AdvisorHomeSubpage({children}:{children:React.ReactNode}){
   </>
 }
 
-function AdvisorDashboard(){
+function AdvisorDashboard({mobileApp=false}:{mobileApp?:boolean}={}){
   const [studentSearch, setStudentSearch] = useState('')
   const {data,isLoading,error,refetch}=useQuery({
     queryKey:['advisor-dashboard'],queryFn:()=>api<AdvisorData>('/advisors/dashboard'),refetchInterval:60000,
@@ -217,6 +222,7 @@ function AdvisorDashboard(){
   const unread=alerts?.unread_by_sender??{}
 
   return <div className="dashboard-page advisor-dashboard">
+    {mobileApp&&<><MobileDashboardHero advisor/><MobileDashboardLinks advisor/></>}
     <header className="dashboard-welcome advisor-welcome">
       <h1>سلام، {data.user.full_name}</h1>
       <time className="date-chip" dateTime={today.toISOString()}>{[dateParts.weekday,dateParts.day,dateParts.month,dateParts.year].join(' ')}</time>

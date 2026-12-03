@@ -1,0 +1,54 @@
+.mobile-entry { min-height:100vh; min-height:100dvh; display:grid; place-items:center; background:#edf8fc; color:#20273c; padding:24px 18px; }
+.mobile-entry-card { width:min(100%,420px); padding:22px; background:#fff; border:1px solid #dceaf5; border-radius:24px; box-shadow:0 12px 35px #26486d12; }
+.mobile-entry-logo { display:block; width:86px; height:76px; object-fit:contain; margin:4px auto 14px; }
+.mobile-entry-card h1 { font-size:clamp(20px,5vw,25px); text-align:center; margin:0 0 12px; }
+.mobile-entry-card p { color:#435273; line-height:2; margin-block:0 20px; }
+.mobile-entry-back { display:inline-flex; align-items:center; gap:6px; font-size:14px; color:#4e419b; }
+.mobile-entry-button { display:flex; align-items:center; justify-content:center; gap:10px; min-height:48px; margin-block:10px; background:#f0ebff; color:#522ca8; padding:10px 12px; border-radius:13px; font-weight:700; text-align:center; }
+.mobile-entry-button.is-primary { background:#623ac2; color:#fff; }
+.mobile-entry-button svg { width:20px; flex:none; }
+.mobile-entry-button small { display:block; font-size:12px; font-weight:500; margin-top:4px; }
+.mobile-entry-button.register-link { margin-top:25px; background:#eaf6ff; color:#254e7c; }
+.iphone-install-guide strong { direction:ltr; unicode-bidi:isolate; display:inline; }
+.mobile-workspace.workspace { display:block; background:#edf8fc; }
+.mobile-workspace .app-main { min-height:100dvh; padding-bottom:calc(68px + env(safe-area-inset-bottom)); }
+.mobile-workspace .app-header { position:sticky; top:0; z-index:12; height:auto; min-height:62px; padding:8px 16px; background:#edf8fc; gap:10px; }
+.mobile-workspace .app-sidebar { position:fixed; right:-270px; top:0; width:min(260px,86vw); overflow:auto; visibility:hidden; }
+.mobile-workspace .app-sidebar.open { right:0; visibility:visible; }
+.mobile-workspace .app-menu, .mobile-workspace .sidebar-close { display:grid; align-items:center; border:0; background:transparent; color:inherit; }
+.mobile-workspace .app-header .app-search { display:none; }
+.mobile-workspace .dashboard-page { padding:16px; }
+.mobile-workspace .app-user { margin-inline-start:auto; }
+.mobile-workspace .app-user p { display:flex; }
+.mobile-workspace .app-user b { font-size:13px; }
+.mobile-workspace .app-user .avatar { display:none; }
+.mobile-workspace .mobile-wordmark { display:flex; align-items:center; gap:6px; color:#6539bc; font-weight:800; }
+.mobile-wordmark img { width:29px; height:29px; object-fit:contain; }
+.mobile-app-bar { position:fixed; z-index:20; inset:auto 0 0; background:#fff; border-top:1px solid #dce9f1; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); padding:5px 5px calc(5px + env(safe-area-inset-bottom)); }
+.mobile-app-bar a { display:grid; justify-items:center; align-content:center; gap:3px; min-height:48px; text-align:center; padding:4px; border-radius:10px; font-size:clamp(9px,2.7vw,12px); font-weight:700; color:#47435f; }
+.mobile-app-bar a svg { width:20px; height:20px; }
+.mobile-app-bar a[aria-current="page"] { color:#5632a8; background:#eee7ff; }
+.mobile-app-bar a.is-unread { color:#a51d41; background:#ffe9ee; }
+.mobile-dashboard-hero { padding:18px; border-radius:19px; background:linear-gradient(125deg,#faf5ff,#e6f4ff); color:#2c2244; margin-block-end:15px; }
+.mobile-dashboard-hero h1 { font-size:21px; margin:0 0 6px; }
+.mobile-dashboard-hero p { margin:0; color:#4c4365; }
+.mobile-dashboard-hero > svg { float:left; width:50px; height:50px; color:#7a56ca; margin-inline-start:8px; }
+.mobile-dashboard-links { display:grid; gap:9px; margin-bottom:16px; }
+.mobile-dashboard-links a { display:flex; align-items:center; gap:8px; min-height:48px; padding:8px 12px; border-radius:13px; background:white; border:1px solid #deebf5; color:#452778; font-weight:700; }
+.mobile-dashboard-links a svg { width:17px; flex:none; }
+.mobile-layout-login .login-visual, .mobile-layout-login .login-mode-tabs { display:none; }
+.mobile-layout-login.login-page { display:block; background:#edf8fc; }
+.mobile-layout-login .login-card { margin:auto; max-width:440px; }
+@media (prefers-reduced-motion:no-preference) {
+  .mobile-app-bar a.is-unread, .mobile-workspace .notification-bell.trigger-unread { animation:mobile-alert-nudge .38s ease-in-out 2; }
+}
+@keyframes mobile-alert-nudge { 25%,75% { transform:translateX(-2px); } 50% { transform:translateX(2px); } }
+@font-face { font-family:MahyaadMobile; src:url('/fonts/plan-pdf/IRANSans.ttf') format('truetype'); font-display:swap; }
+.mobile-entry, .mobile-workspace, .mobile-layout-login { font-family:MahyaadMobile, sans-serif; }
+.mobile-workspace :is(.dashboard-welcome,.student-home-actions,.advisor-home-actions) { display:none; }
+.mobile-workspace .notification-trigger:has(b) { color:#b02045; background:#ffe9ee; }
+.mobile-workspace .notification-trigger:has(b) svg { width:22px; }
+.mobile-about { margin:20px auto; text-align:center; }
+.mobile-account-footer { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; padding:16px; }
+.mobile-account-footer :is(a,button) { padding:8px 14px; border:0; border-radius:10px; background:#eee7ff; color:#5632a8; font:inherit; }
+@media(prefers-reduced-motion:no-preference){.mobile-workspace .notification-trigger:has(b){animation:mobile-alert-nudge .38s ease-in-out 2}}

@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { auth } from './api'
+import MobileDownloadPage, { MobileWelcome, isMobileApp } from './pages/MobileDownloadPage'
 import SubscriptionBoundary from './components/SubscriptionBoundary'
 const HomePage = lazy(() => import('./pages/HomePage'))
 import HomePreviewPage from './pages/HomePreviewPage'
@@ -53,7 +54,7 @@ function SessionKeepAlive() {
 function Protected() {
   const { data, isLoading, isError } = useQuery({ queryKey: ['me'], queryFn: auth.me, retry: false })
   if (isLoading) return <div className="screen-loader"><img className="brand-logo" src="/brand/mahyaad-logo.png" alt="" /> در حال آماده‌سازی مهیاد...</div>
-  if (isError || !data) return <Navigate to="/login" replace />
+  if (isError || !data) return <Navigate to={isMobileApp() ? "/mobile/start" : "/login"} replace />
   if (data.status !== 'active') return <OnboardingPage user={data} />
   return <><SessionKeepAlive/><WorkspacePage user={data} /></>
 }
@@ -63,6 +64,9 @@ export default function App() {
     <Route path="/" element={<HomePreviewPage />} />
     <Route path="/home-preview" element={<HomePreviewPage />} />
     <Route path="/home-old" element={<HomePage />} />
+    <Route path="/mobile" element={<MobileDownloadPage />} />
+    <Route path="/mobile/iphone" element={<MobileDownloadPage iphone />} />
+    <Route path="/mobile/start" element={<MobileWelcome />} />
     <Route path="/login" element={<LoginPage />} />
     <Route path="/forgot-password" element={<PasswordRecoveryPage />} />
     <Route path="/register" element={<RegistrationPage />} />

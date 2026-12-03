@@ -290,3 +290,10 @@
 @media (prefers-reduced-motion: reduce) {
   .mh-scene *, .mh-scene *::before, .mh-scene *::after { animation: none !important; transition: none !important; }
 }
+
+@media (max-width:680px) {
+  .mh-header-actions:has(.mh-mobile-download) > a:not(.mh-mobile-download) { display:none; }
+  .mh-header-actions .mh-mobile-download { font-size:.8rem; padding:.45rem .6rem; text-align:center; }
+}
+.mh-compact-account { display:none; }
+@media (max-width:680px) { .mh-header .mh-compact-account { display:block; } }
