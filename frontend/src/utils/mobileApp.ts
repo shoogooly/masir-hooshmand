@@ -4,7 +4,6 @@ export function isStandalone() {
 }
 
 export function isMobileApp() {
-  return isStandalone() || sessionStorage.getItem('mahyaad-mobile') === '1' ||
-    window.matchMedia?.('(max-width: 760px) and (pointer: coarse)')?.matches === true
+  return isStandalone() || sessionStorage.getItem('mahyaad-mobile') === '1'
 }
 

@@ -1,5 +1,5 @@
 import { ArrowRight, KeyRound, Phone, ShieldCheck, Users } from 'lucide-react'
-import { FormEvent, useState } from 'react'
+import { FormEvent, useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { auth } from '../api'
@@ -9,6 +9,10 @@ export default function LoginPage() {
   const [search] = useSearchParams()
   const mobileRole = search.get('mobile')
   const mobile = mobileRole === 'advisor' || mobileRole === 'student'
+  useEffect(() => {
+    if (mobile) sessionStorage.setItem('mahyaad-mobile', '1')
+    else sessionStorage.removeItem('mahyaad-mobile')
+  }, [mobile])
   const [mode, setMode] = useState<'password' | 'staff'>('password')
   const [phone, setPhone] = useState('')
   const [password, setPassword] = useState('')
