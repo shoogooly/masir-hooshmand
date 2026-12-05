@@ -10,7 +10,8 @@ export default function StudentActivityReport({item,planId,volume,record,canEdit
  const [values,setValues]=useState<ActivityValues>(record?.values||{}),[version,setVersion]=useState(record?.version||0)
  const [dirty,setDirty]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[saved,setSaved]=useState(false)
  useEffect(()=>{if(!dirty){setValues(record?.values||{});setVersion(record?.version||0)}},[record,dirty])
- const change=(patch:Partial<ActivityValues>)=>{setValues(v=>({...v,...patch}));setDirty(true);setSaved(false);setError('')}
+ const [closed,setClosed]=useState(false)
+ const change=(patch:Partial<ActivityValues>)=>{setClosed(false);setValues(v=>({...v,...patch}));setDirty(true);setSaved(false);setError('')}
  const number=(name:'question_count'|'correct'|'wrong'|'unanswered',label:string)=><label>{label}<input type="number" min={0} max={10000} step={1} inputMode="numeric" value={values[name]??''} onChange={e=>change({[name]:e.target.value===''?null:Number(e.target.value)})}/></label>
  async function submit(e:FormEvent){
   e.preventDefault();if(!canEdit||busy)return
@@ -30,9 +31,9 @@ export default function StudentActivityReport({item,planId,volume,record,canEdit
    <div className="activity-choices"><button type="button" className="choice-done" aria-label="انجام شد" aria-pressed={values.status==='done'} disabled={!canEdit||busy} onClick={()=>change({status:'done'})}><Check aria-hidden="true"/></button><button type="button" className="choice-skipped" aria-label="انجام نشد" aria-pressed={values.status==='not_done'} disabled={!canEdit||busy} onClick={()=>change({status:'not_done'})}><X aria-hidden="true"/></button></div>
    {values.status&&<strong className="activity-cheer" key={values.status}>{values.status==='done'?<><Sparkles aria-hidden="true"/> آفرین!</>:'فرصت جبران هست!'}</strong>}
   </div>
-  {values.status&&canEdit&&<form className="activity-inline-form" onSubmit={submit}><fieldset disabled={busy}>
+  {!closed&&values.status&&canEdit&&<form className="activity-inline-form" onSubmit={submit}><fieldset disabled={busy}>
    {values.status==='done'?<>{number('question_count','چند سؤال حل کردی؟')}{values.question_count!=null&&<div className="activity-question-split">{number('correct','درست')}{number('wrong','غلط')}{number('unanswered','حل‌نشده')}</div>}<label className="activity-note">توضیحات<textarea rows={1} maxLength={2000} value={values.quality||''} placeholder="از تجربه‌ات بگو…" onChange={e=>change({quality:e.target.value})}/></label></>:<label className="activity-note">چرا انجامش ندادی؟<textarea rows={1} maxLength={2000} value={values.not_done_reason||''} placeholder="دلیلش رو بنویس…" onChange={e=>change({not_done_reason:e.target.value})}/></label>}
-   <div className="activity-save"><button type="submit" disabled={!dirty||busy} className="btn btn-primary"><Save aria-hidden="true"/>{busy?'در حال ذخیره…':'ثبت گزارش'}</button><small role="status">{dirty?'ذخیره نشده':saved?'گزارشت ثبت شد ✨':'ذخیره‌شده'}</small></div>
+   <div className="activity-save"><button type="submit" disabled={!dirty||busy} className="btn btn-primary"><Save aria-hidden="true"/>{busy?'در حال ذخیره…':'ثبت گزارش'}</button><button type="button" disabled={busy} onClick={()=>{setClosed(true);setDirty(false);setValues(record?.values||{});setError('')}}>بستن</button><small role="status">{dirty?'ذخیره نشده':saved?'گزارشت ثبت شد ✨':'ذخیره‌شده'}</small></div>
   </fieldset></form>}
   {!canEdit&&<div className="activity-readonly">{activityLines(record?.values).map(line=><p key={line}>{line}</p>)}</div>}
   {error&&<div role="alert" className="form-error">{error}<button type="button" className="text-button" onClick={()=>{setDirty(false);setError('');void qc.invalidateQueries({queryKey:['study-reports',planId]})}}>کنار گذاشتن تغییرات و دریافت گزارش ذخیره‌شده</button></div>}

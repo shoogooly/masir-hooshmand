@@ -183,3 +183,37 @@
 .mobile-workspace .phone-range-dialog .phone-editor-back {background:#deeffb;color:#315d7e}
 .workspace.mobile-workspace[data-campus] .panel.exam-create-form {border:1px solid #d5e5ea;padding:14px;border-radius:18px}
 .mobile-workspace .exam-create-form :is(input:not([type=checkbox]),textarea) {width:100%;background:#edf8fc;border-radius:10px;font:inherit}
+
+.mobile-workspace .timeline-planner .planner-setup,
+.mobile-workspace .timeline-planner .timeline-editor-day {display:grid;grid-template-columns:minmax(0,1fr);background:#fcfeff;border:1px solid #d5e5ea;border-radius:20px;padding:14px;box-shadow:0 2px 3px #26485824}
+.mobile-workspace .timeline-planner .planner-meta {display:grid;grid-template-columns:1fr;gap:12px}
+.mobile-workspace .timeline-planner .planner-meta label {grid-column:1;font-size:14px}
+.mobile-workspace .timeline-planner .planner-meta :is(input,textarea) {width:100%;min-height:44px;background:#edf8fc;border:0;border-radius:12px;font:inherit}
+.mobile-workspace .phone-planner-settings,.planner-dialog-fields {display:grid;gap:8px;min-width:0}
+.mobile-workspace .phone-planner-settings>button,.mobile-workspace .timeline-planner .day-copy-actions button,.mobile-workspace .phone-day-heading button,.planner-phone-dialog button {background:#dfedf9;color:#315d7e;border:0;border-radius:12px;min-height:44px;padding:8px 12px;font:inherit;font-weight:650}
+.mobile-workspace .phone-planner-settings>.publish-plan,.mobile-workspace .phone-day-heading button {background:#34688e;color:white}
+.mobile-workspace .timeline-planner .timeline-editor-list {display:grid;gap:12px;background:transparent;border:0;overflow:visible}
+.mobile-workspace .timeline-planner .timeline-editor-body,.mobile-workspace .timeline-planner .compact-day-chart {display:grid;width:100%;grid-template-columns:minmax(0,1fr);padding:0;gap:6px}
+.mobile-workspace .phone-day-heading {display:flex;align-items:center;justify-content:space-between;color:#315d7e}
+.mobile-workspace .timeline-planner .editable-chart-surface {display:grid;gap:8px;width:100%;min-height:0;height:auto;border:0;background:transparent}
+.mobile-workspace .phone-range {border:1px solid;padding:14px}
+.phone-description {white-space:pre-wrap;overflow-wrap:anywhere}
+.phone-range-actions {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.mobile-workspace .planner-phone-dialog[open] {position:fixed;inset:0;margin:auto;width:min(90vw,440px);height:fit-content;max-height:88dvh;overflow:auto;overscroll-behavior:contain;border:0;border-radius:20px;background:#edf8fc;padding:12px;color:#213e50;font:inherit;direction:rtl}
+.planner-phone-dialog::backdrop {background:#101820a6}
+.planner-phone-dialog>header {display:flex;align-items:center;justify-content:space-between;background:linear-gradient(110deg,#ede9fa,#d8efff);margin:-12px -12px 10px;padding:12px 16px}
+.planner-phone-dialog>header img {width:42px}
+.planner-phone-dialog .planner-dialog-fields>button {text-align:start;background:#e4f2fb}
+.planner-dialog-fields>button:nth-child(4n+2){background:#eeebfa}
+.planner-dialog-fields>button:nth-child(4n+3){background:#e2f5ee}
+.planner-dialog-fields>button:nth-child(4n){background:#fff1df}
+.mobile-workspace .planner-phone-dialog>.planner-dialog-fields+.planner-dismiss {background:transparent}
+.mobile-workspace .planner-phone-dialog .range-popover {position:static;inset:auto;max-height:none;box-shadow:none;background:transparent;border:0;width:100%;padding:0}
+.mobile-workspace .planner-phone-dialog .range-inline-head {display:none}
+.planner-date-inputs {display:grid;gap:12px}
+.planner-date-inputs label {display:grid;gap:4px}
+.planner-date-inputs input {width:100%;min-height:44px;font:inherit;padding:8px;background:transparent;border:0}
+.mobile-workspace .compact-day-chart>.day-copy-actions {grid-column:1;grid-row:auto}
+.mobile-workspace :is(#advisor-new-plan,.table-planner.timeline-planner,.timeline-planner .planner-meta) {padding:0;border:0;background:transparent;box-shadow:none}
+.mobile-workspace:has(#advisor-new-plan:not([hidden]) .timeline-planner) .mobile-app-bar {display:none}
+.mobile-workspace .timeline-planner .phone-range-actions button {min-width:0;padding:6px}
