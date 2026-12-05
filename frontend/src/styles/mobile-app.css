@@ -53,3 +53,70 @@
 .mobile-account-footer { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; padding:16px; }
 .mobile-account-footer :is(a,button) { padding:8px 14px; border:0; border-radius:10px; background:#eee7ff; color:#5632a8; font:inherit; }
 @media(prefers-reduced-motion:no-preference){.mobile-workspace .notification-trigger:has(b){animation:mobile-alert-nudge .38s ease-in-out 2}}
+.mobile-workspace.workspace {
+  --ink:#233e50; --action:#33698f; --soft:#deeffb; --line:#d5e5ea;
+  background:#edf8fc; color:var(--ink);
+}
+.phone-home,.phone-plan-list {display:grid; gap:10px; padding:12px; max-width:640px; margin:auto}
+.phone-home :is(section,nav,.phone-days),.phone-plan-list article,.mobile-workspace :is(.book-card,.panel,.student-activity,.study-day-report,.page-state,.books-empty,.timeline-editor-day) {
+  background:white; border:1px solid var(--line); border-radius:18px; box-shadow:0 2px 2px #29496024; padding:14px; min-width:0;
+}
+.phone-home .phone-sky {background:linear-gradient(115deg,#d4effc,#f1effe)}
+.phone-sky h2,.phone-summary h3,.phone-days,.phone-plan-list h3 {margin:0}
+.phone-cloud {float:left;width:24%;max-width:90px;mix-blend-mode:multiply}
+.phone-totals {clear:both;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.phone-totals div {padding:10px;border-radius:12px;background:#e4fcf6;font-size:13px}
+.phone-totals div:nth-child(even){background:#fff0d9}
+.phone-totals strong {display:block;margin-top:8px;font-size:17px}
+.phone-days {font-weight:700;color:var(--action)}
+.mobile-workspace .mobile-dashboard-links {margin:0;gap:8px}
+.mobile-workspace :is(.mobile-dashboard-links a,.phone-plan-list button,.phone-back,.mobile-app-bar a,.file-tabs button) {
+  border:0;background:var(--soft);color:var(--action);border-radius:12px;font:inherit;font-weight:bold;min-height:44px;
+}
+.mobile-workspace :is(.mobile-dashboard-links a:first-child,.mobile-app-bar a[aria-current=page],.file-tabs button.active) {background:var(--action);color:white}
+.mobile-workspace .mobile-app-bar {gap:4px}
+.mobile-workspace .mobile-app-bar a {font-size:12px}
+.phone-plan-list button,.phone-back {width:100%}
+.mobile-workspace .phone-back {width:calc(100% - 24px);margin:12px}
+.mobile-workspace .mobile-wordmark {font-size:19px;color:var(--ink)}
+.mobile-workspace .app-header {position:relative;flex-wrap:wrap}
+.mobile-workspace :is(.student-home-return,.advisor-home-return){display:none}
+.mobile-workspace .content-page {padding:12px;max-width:100%;min-width:0}
+.mobile-workspace :is(.student-cards,.file-tabs,.planner-meta,.planner-calendar-row,.timeline-editor-body,.planner-actions,.study-activities,.student-plan-facts,.subscription-overview,.settings-form,.student-plan-downloads) {
+  display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0;
+}
+.mobile-workspace :is(.file-tabs,.planner-actions,.planner-mode-switch,.daily-range-fields,.compact-add-range,.activity-question-split) {flex-wrap:wrap}
+.mobile-workspace :is(.range-popover,.range-inline-content){position:static;width:100%;max-width:100%;transform:none}
+.mobile-workspace .mm-stream.mm-wall {background:#e5f1f5 url('/brand/messenger-paper.png') center / cover}
+.mobile-workspace .mm-bubble {border-radius:17px;background:white;color:var(--ink)}
+.mobile-workspace .mm-bubble.out {background:#cdecff}
+.mobile-workspace .mm-compose {display:grid;grid-template-columns:minmax(0,1fr);background:white;padding:12px}
+.mobile-workspace .mm-compose button {width:100%;background:var(--action);color:white;min-height:44px}
+.mobile-workspace:has(.mahyaad-messenger[data-open=true]) .mobile-app-bar {display:none}
+.mobile-workspace .admin-table-row.finance {min-width:0;grid-template-columns:1fr 1fr}
+.mobile-workspace .admin-table-head.finance {display:none}
+.mobile-workspace .phone-range {width:100%;display:grid;gap:6px;padding:12px;background:white;border-radius:14px}
+.phone-range button,.phone-range textarea {font:inherit;min-height:44px}
+.phone-stack,.mobile-workspace .ai-turn {display:grid;gap:8px}
+.phone-plan-list article>button+button {margin-top:8px}
+.mobile-workspace .phone-range :is(button,input,textarea),.mobile-workspace .phone-plan-list button {
+  background:#dfedf9;border:0;border-radius:12px;padding:10px;color:#315d7e;
+}
+.mobile-workspace .phone-range label {display:grid;text-align:right}
+.mobile-workspace .editable-chart-surface:has(.phone-range) {height:auto;overflow:visible}
+.mobile-workspace :is(.ai-bubble,.ai-composer,.mm-contacts>button) {background:white;color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:14px}
+.mobile-workspace .ai-bubble {width:100%;max-width:none}
+.mobile-workspace :is(.result-fields,.result-subject-row.detailed,.calendar-cards,.exam-grid,.ai-review-grid) {display:grid;grid-template-columns:minmax(0,1fr)}
+.mobile-workspace .btn-primary {background:var(--action);color:white;min-height:44px}
+.mobile-workspace .phone-report-select {display:grid;gap:8px;padding:12px;background:white;border-radius:16px}
+.mobile-workspace .phone-report-select select {width:100%;min-height:44px;background:var(--soft);border:0;border-radius:10px;font:inherit}
+.mobile-workspace .student-activity-line,.mobile-workspace .activity-inline-form fieldset,.mobile-workspace .study-day-report form {display:flex;flex-direction:column;align-items:stretch;gap:8px}
+.mobile-workspace .phone-plan-list>h3 {margin-bottom:0}
+.workspace.mobile-workspace .app-main,.workspace.mobile-workspace .app-header {background:#edf8fc}
+.mobile-workspace .app-header .app-menu,.mobile-workspace .app-user>p {display:none}
+.mobile-workspace .mobile-identity {display:grid;gap:4px;padding-block:6px;color:#294a60}
+.mobile-workspace .mobile-wordmark {border:none;background:none;padding:0;min-height:44px;font-family:inherit;text-align:right}
+.mobile-workspace .app-user::after {content:"";width:48px;height:40px;background:url('/mobile/study-cloud.webp') center / contain no-repeat;mask-image:radial-gradient(ellipse,#000 43%,transparent 73%)}
+.mobile-workspace .phone-cloud {mix-blend-mode:normal;mask-image:radial-gradient(ellipse,#000 46%,transparent 74%)}
+.mobile-workspace .mobile-app-bar a {background:#deeffb;color:#335f7e}
+.mobile-workspace .mobile-app-bar a[aria-current=page]{background:#33698f;color:white}

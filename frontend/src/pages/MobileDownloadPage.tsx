@@ -5,14 +5,8 @@ import { useQuery } from '@tanstack/react-query'
 import { auth } from '../api'
 import '../styles/mobile-app.css'
 
-function isStandalone() {
-  const ios = navigator as Navigator & { standalone?: boolean }
-  return ios.standalone === true || window.matchMedia?.('(display-mode: standalone)')?.matches === true
-}
-
-export function isMobileApp() {
-  return isStandalone() || sessionStorage.getItem('mahyaad-mobile') === '1'
-}
+import { isStandalone } from '../utils/mobileApp'
+export { isMobileApp } from '../utils/mobileApp'
 
 export function MobileWelcome() {
   useEffect(() => sessionStorage.setItem('mahyaad-mobile', '1'), [])

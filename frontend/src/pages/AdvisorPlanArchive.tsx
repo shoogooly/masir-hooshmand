@@ -7,11 +7,11 @@ import type { StudyReports } from './studyReportTypes'
 import StudyReportPlan from './StudyReportPlan'
 import '../styles/advisor-plan-sections.css'
 
-export default function AdvisorPlanArchive({studentId,studentName,advisorName,reports=false,renderPlan,onEditDraft,onDraftDeleted}:{studentId:string;studentName:string;advisorName:string;reports?:boolean;renderPlan?:(plan:WeeklyPlan)=>ReactNode;onEditDraft?:(plan:WeeklyPlan)=>void;onDraftDeleted?:(id:string)=>void}){
+export default function AdvisorPlanArchive({studentId,studentName,advisorName,reports=false,initialCategory='published',renderPlan,onEditDraft,onDraftDeleted}:{studentId:string;studentName:string;advisorName:string;reports?:boolean;initialCategory?:'published'|'draft';renderPlan?:(plan:WeeklyPlan)=>ReactNode;onEditDraft?:(plan:WeeklyPlan)=>void;onDraftDeleted?:(id:string)=>void}){
  const {data=[],isLoading,error,refetch}=useQuery({queryKey:['plans','advisor'],queryFn:()=>api<WeeklyPlan[]>('/plans')})
  const [open,setOpen]=useState(''),[busy,setBusy]=useState(''),[failure,setFailure]=useState<{id:string;message:string}|null>(null)
  const [deleting,setDeleting]=useState('')
- const [category,setCategory]=useState<'published'|'draft'>('published')
+ const [category,setCategory]=useState<'published'|'draft'>(initialCategory)
  const [readyFile,setReadyFile]=useState<{url:string;filename:string}|null>(null)
  useEffect(()=>()=>{if(readyFile)URL.revokeObjectURL(readyFile.url)},[readyFile])
  const qc=useQueryClient()

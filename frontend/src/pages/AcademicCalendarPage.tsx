@@ -1,3 +1,4 @@
+import { isMobileApp } from '../utils/mobileApp'
 import {useState} from 'react'
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query'
 import {CalendarDays,CheckCircle2,Eye,Plus,Save,Trash2,Pencil,RotateCcw} from 'lucide-react'
@@ -44,6 +45,14 @@ export default function AcademicCalendarPage({mode,user,studentId}:{mode:'studen
  const beginSharedEdit=(calendar:Calendar)=>{setSharedEditingId(calendar.id);setOpenId(calendar.id);setSharedTitle(calendar.title);setSharedVersion(calendar.version);setSharedNodes(calendar.nodes.map(node=>({...node}))) }
  const selected=calendars.find(calendar=>calendar.selected)
  const canDelete=mode==='management'&&['super_admin','operations_admin','upper_secondary_manager','lower_secondary_manager'].includes(user.role)
+ if(mode==='student' && isMobileApp()) return <section className="phone-plan-list">
+   <p>ببین هر درس کی توی تقویمت جا داره</p>
+   {query.isLoading && <p>در حال دریافت تقویم…</p>}{query.error && <p role="alert">{query.error.message}</p>}
+   {query.isSuccess && !selected && <article>هنوز تقویمی برایت انتخاب نشده.</article>}
+   {calendars.filter(calendar=>calendar.selected).map(calendar=><div className="phone-stack" key={calendar.id}><article><h3>{calendar.title}</h3><p>پایه · {calendar.grade}</p><p>رشته · {calendar.major}</p><p>طراح · {calendar.designer_name}</p></article>
+     {calendar.nodes?.map(node=><article key={node.id}><strong>{node.title}</strong><p>درس · {node.subject}</p>{node.month&&node.day&&<small>{node.day.toLocaleString('fa-IR')} {persianMonths[node.month-1]}</small>}</article>)}
+     {calendar.items?.map((row,i)=><article key={row.id||i}><strong>{row.subject}</strong><p>{row.topics}</p><small>{row.day.toLocaleString('fa-IR')} {persianMonths[row.month-1]}</small></article>)}</div>)}
+ </section>
  return <div className="content-page academic-calendar-page">
   <div className="section-head"><div><h1>تقویم آموزشی</h1><p>{mode==='student'?'مسیر آموزشی انتخاب‌شده توسط مشاور را مشاهده کنید.':mode==='advisor'?`تقویم‌های قابل انتخاب برای پایه ${actualGrade||'دانش‌آموز'} و رشته ${actualMajor}`:'ساخت و مدیریت تقویم‌های پایه، رشته و درس'}</p></div>{mode!=='student'&&<button className="btn btn-primary" onClick={()=>setCreating(value=>!value)}><Plus/> طراحی تقویم جدید</button>}</div>
   {mode==='management'&&<div className="calendar-filters"><label className="calendar-grade-filter">پایه تحصیلی<select value={grade} onChange={e=>{setGrade(e.target.value);setOpenId(null)}}>{grades.map(item=><option key={item}>{item}</option>)}</select></label>{!lower&&<><label className="calendar-grade-filter">رشته تحصیلی<select value={major} onChange={e=>{setMajor(e.target.value);setOpenId(null)}}>{majors.map(item=><option key={item}>{item}</option>)}</select></label>{major==='سایر'&&<label className="calendar-grade-filter">نام رشته<input aria-label="نام رشته دیگر" required minLength={2} maxLength={40} value={customMajor} onChange={e=>{setCustomMajor(e.target.value);setOpenId(null)}} placeholder="نام رشته را بنویسید"/></label>}</>}</div>}

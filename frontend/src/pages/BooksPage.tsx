@@ -1,3 +1,4 @@
+import { isMobileApp } from '../utils/mobileApp'
 import {useState} from 'react'
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query'
 import {BookOpen,Plus,ChevronDown,Save} from 'lucide-react'
@@ -37,6 +38,13 @@ export default function BooksPage({mode,studentId}:{mode:'admin'|'student'|'advi
  const refresh=()=>{void qc.invalidateQueries({queryKey:['books']})}
  const own=useMutation({mutationFn:({id,owned}:{id:string;owned:boolean})=>api(mode==='advisor'?'/advisors/students/'+studentId+'/books/'+id+'/ownership':'/books/'+id+'/ownership',send({owned},'PUT')),onSuccess:refresh})
  const books=(query.data||[]).filter(b=>(mode==='admin'||b.active||b.owned)&&b.title.includes(search)).sort((a,b)=>mode==='advisor'?Number(b.owned)-Number(a.owned):0)
+ if(mode==='student' && isMobileApp()) return <section className="phone-plan-list"><p>کتاب‌های درسیت رو اینجا بچین</p>
+   <ErrorNote error={query.error||own.error}/>{query.isPending && <p>در حال دریافت کتاب‌ها…</p>}
+   {books.map(book=><article key={book.id}><h3>{book.title}</h3><p>سال چاپ · {fa(book.publication_year)}</p>
+     <button aria-expanded={open===book.id} onClick={()=>setOpen(open===book.id?null:book.id)}>توی این کتاب چیه؟</button>
+     {open===book.id && <div>{book.topics.map(topic=><p key={topic.id}>{topic.title} · {fa(topic.remaining)} سؤال باقی‌مانده</p>)}{!book.topics.length && <p>هنوز مبحثی ثبت نشده است.</p>}</div>}
+     <button disabled={own.isPending} onClick={()=>own.mutate({id:book.id,owned:!book.owned})}>{book.owned?'بردار از قفسه‌ام':'بذار توی قفسه‌ام'}</button>
+   </article>)}{query.isSuccess&&!books.length&&<article>قفسه‌ات فعلاً خالیه.</article>}</section>
  return <div className="content-page books-page"><header className="books-intro"><BookOpen/><div><h1>{mode==='admin'?'بخش کتاب‌ها':mode==='advisor'?'کتاب‌های دانش‌آموز':'کتاب‌های من'}</h1><p>{mode==='admin'?'کتاب‌ها، سال انتشار و موجودی سؤال هر مبحث را ثبت کنید.':mode==='advisor'?'از فهرست سایت کتاب انتخاب کنید یا کتاب اختصاصی این دانش‌آموز را ثبت کنید.':'کتاب‌هایی را که دارید انتخاب کنید تا برنامهٔ درسی با منابع شما هماهنگ شود.'}</p></div>{mode!=='student'&&<button className="btn btn-primary" onClick={()=>setAdding(!adding)}><Plus/> افزودن کتاب جدید</button>}</header>
  {mode!=='student'&&adding&&<section className="book-card"><BookMetadata createPath={mode==='advisor'?'/advisors/students/'+studentId+'/books':undefined} onSaved={saved=>{setAdding(false);setOpen(saved.id);refresh()}}/></section>}
  <label className="book-search">جست‌وجوی کتاب<input value={search} onChange={e=>setSearch(e.target.value)} placeholder="عنوان کتاب…"/></label>

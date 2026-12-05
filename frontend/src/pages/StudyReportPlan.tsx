@@ -1,3 +1,4 @@
+import { isMobileApp } from '../utils/mobileApp'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../api'
@@ -49,5 +50,5 @@ export function AdvisorReportArchive({plans,studentName}:{plans:WeeklyPlan[];stu
  const plan=plans.find(p=>p.id===selected)||plans[0]
  const {data:me}=useQuery({queryKey:['me'],queryFn:()=>api<{full_name:string}>('/auth/me')})
  if(!plan)return null
- return <section className="advisor-report-archive"><h2>گزارش روزبه‌روز و فعالیت‌ها</h2><p className="advisor-report-guide">همه جزئیات ثبت‌شده، به ترتیب روز و فعالیت · فقط مشاهده</p><StudentPlanPicker plans={plans} selected={plan} onChange={setSelected}/><StudyReportPlan key={plan.id} plan={plan} studentName={studentName} advisorName={me?.full_name}/></section>
+ return <section className="advisor-report-archive"><h2>گزارش روزبه‌روز و فعالیت‌ها</h2><p className="advisor-report-guide">همه جزئیات ثبت‌شده، به ترتیب روز و فعالیت · فقط مشاهده</p>{isMobileApp() ? <label className="phone-report-select">انتخاب برنامه<select value={plan.id} onChange={event=>setSelected(event.target.value)}>{plans.map(entry=><option key={entry.id} value={entry.id}>{entry.title} · {entry.week_label}</option>)}</select></label> : <StudentPlanPicker plans={plans} selected={plan} onChange={setSelected}/>}<StudyReportPlan key={plan.id} plan={plan} studentName={studentName} advisorName={me?.full_name}/></section>
 }

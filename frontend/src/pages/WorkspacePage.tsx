@@ -1,5 +1,5 @@
-import { MobileAbout, MobileBottomBar, MobileDashboardHero, MobileDashboardLinks } from '../components/MobileWorkspace'
-import { isMobileApp } from './MobileDownloadPage'
+import { MobileAbout, MobileBottomBar, MobileDashboardLinks } from '../components/MobileWorkspace'
+import { isMobileApp } from '../utils/mobileApp'
 import GroupExamsPage from './GroupExamsPage'
 import ExternalResultsPage from './ExternalResultsPage'
 import AcademicCalendarPage from './AcademicCalendarPage'
@@ -88,12 +88,15 @@ export default function WorkspacePage({user}:{user:User}){
   const staffAccess=useQuery({queryKey:['management-access'],queryFn:()=>api<{levels:Record<string,'none'|'view'|'edit'>}>('/management/access'),enabled:staffRole}).data?.levels||{}
   const base=user.role==='student'?studentBase:user.role==='advisor'?advisorBase:staffRole?managementBase:adminBase
   let content:React.ReactNode
+  const screen = location.pathname.slice(base.length + 1)
+  const rootTab = ['', 'overview', 'plan', 'students', 'chat', 'messages', 'settings'].includes(screen)
+  const titles: Record<string,string> = {plan:'دفتر برنامه‌ام', settings:user.role==='advisor'?'حساب من':'کارت شناسایی من', chat:'پیامرسان مهیاد', messages:'پیامرسان مهیاد', books:'قفسهٔ کتاب‌هام', exams:'آزمون‌ها', progress:'نتیجه آزمون‌هام', 'external-results':'دفتر کارنامه‌های آزمون‌های آزمایشی', 'academic-calendar':'تقویم آموزشی', subscription:'اشتراک و پرداخت‌ها', 'ai-chat':'گپ با هوش مصنوعی مهیاد (مهیار)', students:'دانش‌آموزان'}
   if(mobileApp && location.pathname===base+"/about") content=<MobileAbout/>
   else if(user.role==='student'){
     const path=location.pathname
-    content=path.includes('/academic-calendar')?<AcademicCalendarPage mode="student" user={user}/>:path.includes('/external-results')?<ExternalResultsPage studentId={user.id}/>:path.includes('/books')?<BooksPage mode="student"/>:path.includes('/ai-chat')?<StudentHomeSubpage><StudentAIPage/></StudentHomeSubpage>:path.includes('/subscription')?<StudentSubscriptionPage/>:path.includes('/plan')?<StudentHomeSubpage><StudentPlanPage/></StudentHomeSubpage>:path.includes('/exams')?<StudentHomeSubpage><ExamsPage/></StudentHomeSubpage>:path.includes('/progress')?<ProgressPage/>:path.includes('/chat')?<UniversalChatPage user={user}/>:path.includes('/settings')?<SettingsPage user={user}/>:<StudentDashboard mobileApp={mobileApp}/>
+    content=path.includes('/academic-calendar')?<AcademicCalendarPage mode="student" user={user}/>:path.includes('/external-results')?<ExternalResultsPage studentId={user.id}/>:path.includes('/books')?<BooksPage mode="student"/>:path.includes('/ai-chat')?<StudentHomeSubpage><StudentAIPage/></StudentHomeSubpage>:path.includes('/subscription')?<StudentSubscriptionPage/>:path.includes('/plan')?<StudentHomeSubpage><StudentPlanPage mobileApp={mobileApp}/></StudentHomeSubpage>:path.includes('/exams')?<StudentHomeSubpage><ExamsPage/></StudentHomeSubpage>:path.includes('/progress')?<ProgressPage/>:path.includes('/chat')?<UniversalChatPage user={user}/>:path.includes('/settings')?<SettingsPage user={user}/>:<StudentDashboard mobileApp={mobileApp}/>
   }else if(user.role==='advisor'){
-    const match=location.pathname.match(/\/students\/([^/]+)\/(report|plan|school-schedule|study-reports|exams|chat|evaluation|books|external-results|academic-calendar|renewal-billing)\/?$/)
+    const match=location.pathname.match(/\/students\/([^/]+)\/(file|report|plan|school-schedule|study-reports|exams|chat|evaluation|books|external-results|academic-calendar|renewal-billing)\/?$/)
     content=location.pathname==='/app/advisor/group-exams'?<GroupExamsPage/>:location.pathname==='/app/advisor/articles'?<ArticlesManagementPage/>:location.pathname==='/app/advisor/ai'?<AdvisorHomeSubpage><AdvisorAIPage/></AdvisorHomeSubpage>:match?.[2]==='chat'?<Navigate to={advisorMessengerThread(match[1])} replace/>:match?<StudentFilePage user={user} studentId={match[1]} tab={match[2]}/>:location.pathname.includes('/add-student')?<AdvisorHomeSubpage><AdvisorReferralPage/></AdvisorHomeSubpage>:location.pathname.includes('/requests')?<AdvisorHomeSubpage><AdvisorRequestsPage/></AdvisorHomeSubpage>:location.pathname.includes('/students')||location.pathname.includes('/planner')?<AdvisorHomeSubpage><AdvisorStudentsPage/></AdvisorHomeSubpage>:location.pathname.includes('/messages')?<UniversalChatPage user={user}/>:location.pathname.includes('/settings')?<SettingsPage user={user}/>:<AdvisorDashboard mobileApp={mobileApp}/>
   }else if(staffRole){
     const path=location.pathname
@@ -119,7 +122,7 @@ export default function WorkspacePage({user}:{user:User}){
     {['finance','operations_admin','super_admin'].includes(user.role)&&<><button className={active(`${adminBase}/finance`)?'selected':''} onClick={()=>go(`${adminBase}/finance`)}><CreditCard/>تعرفه‌ها و اشتراک</button><button className={active(`${adminBase}/ledger`)?'selected':''} onClick={()=>go(`${adminBase}/ledger`)}><CreditCard/>واریزی‌ها و مانده اشتراک</button></>}
     {user.role==='super_admin'&&<button className={active(`${adminBase}/integrations`)?'selected':''} onClick={()=>go(`${adminBase}/integrations`)}><CreditCard/>پیامک و پرداخت</button>}{user.role==='super_admin'&&<button className={active(`${adminBase}/bale`)?'selected':''} onClick={()=>go(`${adminBase}/bale`)}><Bot/>بازوی بله</button>}
     <button className={active(`${base}/settings`)?'selected':''} onClick={()=>go(`${base}/settings`)}><Settings/>تنظیمات</button>
-  </nav><button className="sidebar-logout" onClick={logout}><LogOut/>خروج</button></aside><main className="app-main"><header className="app-header"><button className="app-menu" onClick={()=>setMobile(true)}><Menu/></button>{mobileApp&&<span className="mobile-wordmark"><img src="/brand/mahyaad-logo.png" alt=""/>مهیاد</span>}{user.role==='advisor'?<AdvisorSearch key={user.id}/>:<div className="app-search"><Search/><input placeholder="جست‌وجو در مهیاد..."/></div>}<div className="app-user"><NotificationBell/><span className="avatar profile-avatar">{user.profile_photo?<img src={photoUrl(user.profile_photo)} alt="عکس پروفایل"/>:<UserRound/>}</span><p><b>{user.full_name}</b><small>{roleLabels[user.role]}</small></p></div></header>{content}{mobileApp&&location.pathname===base+"/settings"&&<div className="mobile-account-footer"><Link to={base+"/about"}>مشخصات برنامه</Link><button type="button" onClick={()=>void logout()}>خروج از حساب</button></div>}</main>{mobileApp&&<MobileBottomBar advisor={user.role==='advisor'} alerts={alerts}/>}<WorkspaceNavigationFeedback/></div>
+  </nav><button className="sidebar-logout" onClick={logout}><LogOut/>خروج</button></aside><main className="app-main">{mobileApp&&!rootTab&&<button className="phone-back" onClick={()=>location.key==="default"?go(base+"/overview"):nav(-1)}>یه قدم برگرد</button>}<header className="app-header"><button className="app-menu" onClick={()=>setMobile(true)}><Menu/></button>{mobileApp&&<div className="mobile-identity"><button type="button" className="mobile-wordmark" aria-label="باز کردن منوی مهیاد" onClick={()=>setMobile(true)}><img src="/brand/mahyaad-logo.png" alt=""/>{titles[screen] || (rootTab ? (user.role==="advisor"?"میز کار مشاور":"خانه ابر کوچولو") : "مهیاد")}</button><small>{user.full_name}</small></div>}{user.role==='advisor'?<AdvisorSearch key={user.id}/>:<div className="app-search"><Search/><input placeholder="جست‌وجو در مهیاد..."/></div>}<div className="app-user"><NotificationBell/><span className="avatar profile-avatar">{user.profile_photo?<img src={photoUrl(user.profile_photo)} alt="عکس پروفایل"/>:<UserRound/>}</span><p><b>{user.full_name}</b><small>{roleLabels[user.role]}</small></p></div></header>{content}{mobileApp&&location.pathname===base+"/settings"&&<div className="mobile-account-footer"><Link to={base+"/about"}>مشخصات برنامه</Link><button type="button" onClick={()=>void logout()}>خروج از حساب</button></div>}</main>{mobileApp&&rootTab&&<MobileBottomBar advisor={user.role==='advisor'} alerts={alerts}/>}<WorkspaceNavigationFeedback/></div>
 }
 
 function WorkspaceNavigationFeedback(){
@@ -170,8 +173,22 @@ function StudentDashboard({mobileApp=false}:{mobileApp?:boolean}={}){
   const today=new Date()
   const parts=Object.fromEntries(dashboardDate.formatToParts(today).map(({type,value})=>[type,value]))
   const latest=[...plans].filter(plan=>plan.status==='published').sort((a,b)=>(b.published_at??'').localeCompare(a.published_at??''))[0]
+  if (mobileApp) {
+    const activities = plans.filter(plan => plan.student_id === data.user.id && plan.status === 'published').flatMap(plan => plan.activities)
+    const minutes = activities.reduce((total, item) => total + Math.max(0, item.actual_minutes || 0), 0)
+    const questions = activities.reduce((total, item) => total + Math.max(0, item.test_count || 0), 0)
+    const number = (value: number) => value.toLocaleString('fa-IR')
+    return <div className="phone-home">
+      <section className="phone-sky"><img className="phone-cloud" src="/mobile/study-cloud.webp" alt=""/><h2>آسمان مطالعه من</h2><p>هر بار که تمرین می‌کنی، یک قدم جلوتر می‌روی!</p>
+        <div className="phone-totals"><div>چقدر درس خوندم؟<strong>{number(Math.floor(minutes / 60))} ساعت و {number(minutes % 60)} دقیقه</strong></div><div>چندتا سؤال حل کردم؟<strong>{number(questions)} سؤال</strong></div></div>
+      </section>
+      {subscription?.current && <p className="phone-days">{number(subscription.current.remaining_days)} روز تا پایان اشتراکت باقی مانده</p>}
+      <MobileDashboardLinks/>
+      <section className="phone-summary"><h3>ردپای پیشرفتم</h3><p>پیشرفت · {number(data.progress)}٪</p><p>دقایق مطالعه · {number(data.study_minutes)}</p><p>فعالیت امروز · {number(data.today_activity_count ?? 0)}</p></section>
+    </div>
+  }
   return <div className="dashboard-page student-dashboard">
-    {mobileApp&&<><MobileDashboardHero days={subscription?.current?.remaining_days}/><MobileDashboardLinks/></>}
+
     <header className="dashboard-welcome student-welcome"><div><h1>سلام، {data.user.full_name.split(' ')[0]} عزیز 👋</h1>{subscription?.current&&<p>{subscription.current.remaining_days.toLocaleString('fa-IR')} روز تا پایان اشتراک شما باقی مانده است.</p>}</div><time className="date-chip" dateTime={today.toISOString()}>{[parts.weekday,parts.day,parts.month,parts.year].join(' ')}</time></header>
     <nav className="student-home-actions" aria-label="دسترسی سریع دانش‌آموز">
       <Link className="btn btn-primary" to="/app/student/plan"><ClipboardCheck/>برنامه من / گزارش عملکرد{!!alerts?.unseen_plans&&<i className="student-alert-dot" aria-label="برنامه جدید دیده‌نشده"/>}</Link>
@@ -221,8 +238,12 @@ function AdvisorDashboard({mobileApp=false}:{mobileApp?:boolean}={}){
   const unreadAnalyses=alerts?.unread_ai_analyses??0
   const unread=alerts?.unread_by_sender??{}
 
+  if (mobileApp) return <div className="phone-home"><section className="phone-sky">
+    <img className="phone-cloud" src="/mobile/study-cloud.webp" alt=""/><h2>میز کار مشاور</h2><p>وضعیت دانش‌آموزان در یک نگاه</p>
+    <div className="phone-totals">{[['دانش‌آموزان',students.length],['برنامه‌های فعال',students.filter(student=>(student.plan_days_remaining ?? 0)>0).length],['گزارش دیروز',students.filter(student=>student.yesterday_report_submitted).length],['هشدارها',data.alerts]].map(([label,count])=><div key={label}>{label}<strong>{count.toLocaleString('fa-IR')}</strong></div>)}</div>
+    </section><MobileDashboardLinks advisor/></div>
   return <div className="dashboard-page advisor-dashboard">
-    {mobileApp&&<><MobileDashboardHero advisor/><MobileDashboardLinks advisor/></>}
+
     <header className="dashboard-welcome advisor-welcome">
       <h1>سلام، {data.user.full_name}</h1>
       <time className="date-chip" dateTime={today.toISOString()}>{[dateParts.weekday,dateParts.day,dateParts.month,dateParts.year].join(' ')}</time>

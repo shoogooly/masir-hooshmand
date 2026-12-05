@@ -125,3 +125,13 @@ test('advisor performance tab opens daily activity reports with optional overall
  expect(screen.getByText('نمایش آمار کلی و نمودارهای پیشرفت').closest('details')?.open).toBe(false)
  expect(document.querySelector('.advisor-study-plan')).toBeTruthy()
 })
+test('mobile student opens a weekly plan from the notebook before reporting',async()=>{
+  sessionStorage.setItem('mahyaad-mobile','1')
+  try {
+    setup()
+    expect(await screen.findByText('آسمان مطالعه من')).toBeTruthy()
+    fireEvent.click(screen.getByRole('link',{name:'برنامه من و گزارش کار'}))
+    fireEvent.click(await screen.findByRole('button',{name:'باز کردن برنامه'}))
+    expect(await screen.findByText('مطالعه ریاضی')).toBeTruthy()
+  } finally {sessionStorage.clear()}
+})
