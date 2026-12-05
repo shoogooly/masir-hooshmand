@@ -146,3 +146,16 @@ test('mobile advisor goes from the queue to the exam list before opening the for
     expect(screen.getByRole('textbox',{name:'عنوان آزمون'})).toBeTruthy()
   } finally {sessionStorage.clear()}
 })
+test('mobile logo returns both roles to their home without the site sidebar',async()=>{
+ sessionStorage.setItem('mahyaad-mobile','1')
+ try {
+  for(const [user,route,home] of [[student,'/app/student/settings','آسمان مطالعه من'],[advisor,'/app/advisor/students','میز کار مشاور']] as const){
+   setup(user,route)
+   expect(screen.queryByRole('complementary')).toBeNull()
+   fireEvent.click(screen.getByRole('button',{name:'رفتن به خانه مهیاد'}))
+   expect(await screen.findByText(home)).toBeTruthy()
+   expect(screen.queryByRole('complementary')).toBeNull()
+   cleanup()
+  }
+ } finally {sessionStorage.clear()}
+})
