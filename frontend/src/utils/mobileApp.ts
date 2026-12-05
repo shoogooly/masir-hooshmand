@@ -4,6 +4,7 @@ export function isStandalone() {
 }
 
 export function isMobileApp() {
-  return isStandalone() || sessionStorage.getItem('mahyaad-mobile') === '1'
+  const mode = sessionStorage.getItem('mahyaad-mobile')
+  return mode === '1' || (mode !== 'site' && isStandalone())
 }
 

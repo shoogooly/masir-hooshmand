@@ -11,7 +11,7 @@ export default function LoginPage() {
   const mobile = mobileRole === 'advisor' || mobileRole === 'student'
   useEffect(() => {
     if (mobile) sessionStorage.setItem('mahyaad-mobile', '1')
-    else sessionStorage.removeItem('mahyaad-mobile')
+    else sessionStorage.setItem('mahyaad-mobile', 'site')
   }, [mobile])
   const [mode, setMode] = useState<'password' | 'staff'>('password')
   const [phone, setPhone] = useState('')
@@ -33,6 +33,7 @@ export default function LoginPage() {
         setError('نوع حساب با گزینهٔ ورود انتخاب‌شده یکسان نیست.')
         return
       }
+      sessionStorage.setItem('mahyaad-mobile', mobile ? '1' : 'site')
       queryClient.clear(); queryClient.setQueryData(['me'], result.user); navigate(result.user.role === 'student' && result.user.subscription_expired ? '/app/renewal' : '/app', { replace: true })
     } catch (caught) { setError(caught instanceof Error ? caught.message : 'ورود ناموفق بود.') }
     finally { setBusy(false) }

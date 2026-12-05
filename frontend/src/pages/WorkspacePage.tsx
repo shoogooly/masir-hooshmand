@@ -78,7 +78,7 @@ export function WorkspacePageLegacy({user}:{user:User}){
 export default function WorkspacePage({user}:{user:User}){
   const [mobile,setMobile]=useState(false);const nav=useNavigate();const location=useLocation();const qc=useQueryClient()
   const mobileApp=isMobileApp() && ['student','advisor'].includes(user.role)
-  const logout=async()=>{await auth.logout();qc.clear();nav(mobileApp?'/mobile/start':'/')}
+  const logout=async()=>{await auth.logout();sessionStorage.removeItem('mahyaad-mobile');qc.clear();nav(mobileApp?'/mobile/start':'/')}
   const alerts=useNotificationSummary().data
   const go=(path:string)=>{nav(path);setMobile(false)}
   const active=(path:string)=>location.pathname===path||location.pathname.startsWith(`${path}/`)
