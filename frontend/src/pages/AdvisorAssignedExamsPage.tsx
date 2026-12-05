@@ -1,3 +1,4 @@
+import {isMobileApp} from '../utils/mobileApp'
 import {useState} from 'react'
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query'
 import {BookOpen,ChevronDown,Download,FileCheck2,Link2,Send} from 'lucide-react'
@@ -8,6 +9,8 @@ import type {AnswerSectionDraft} from './onlineExamTypes'
 
 export default function AdvisorAssignedExamsPage({studentId,studentIds}:{studentId?:string;studentIds?:string[]}){
   const qc=useQueryClient()
+  const [composing,setComposing]=useState(false)
+  const mobileList=isMobileApp() && !studentIds
   const group=Boolean(studentIds),[batchId,setBatchId]=useState(()=>crypto.randomUUID())
   const [selected,setSelected]=useState<string>()
   const [createSent,setCreateSent]=useState(false)
@@ -23,7 +26,7 @@ export default function AdvisorAssignedExamsPage({studentId,studentIds}:{student
       return api<AssignedExam|{count:number}>(group?'/advisors/group-exams':`/advisors/students/${studentId}/assigned-exams`,{method:'POST',body:JSON.stringify({...(group?{student_ids:studentIds,batch_id:batchId}:{}),title:data.get('title'),duration_minutes:data.get('duration')?Number(data.get('duration')):null,instructions:data.get('instructions'),question_file:await pdfPayload(file),online_sheet})})
     },
     onMutate:()=>setCreateSent(false),
-    onSuccess:(item,{form})=>{form.reset();setSections([{id:crypto.randomUUID(),title:'',correct_answers:[null]}]);setNegative(false);setCreateSent(true);setSelected('id' in item?item.id:undefined);setBatchId(crypto.randomUUID());qc.invalidateQueries({queryKey:['assigned-exams']})},
+    onSuccess:(item,{form})=>{form.reset();setSections([{id:crypto.randomUUID(),title:'',correct_answers:[null]}]);setNegative(false);setCreateSent(true);setComposing(false);setSelected('id' in item?item.id:undefined);setBatchId(crypto.randomUUID());qc.invalidateQueries({queryKey:['assigned-exams']})},
   })
   const download=useMutation({mutationFn:(id:string)=>api<FileResult>(`/assigned-exams/${id}/answer-file`),onSuccess:saveFile})
   const analyze=useMutation({
@@ -35,7 +38,8 @@ export default function AdvisorAssignedExamsPage({studentId,studentIds}:{student
     onSuccess:()=>qc.invalidateQueries({queryKey:['assigned-exams',studentId]}),
   })
   return <div className="advisor-exam-page">
-    <form className="panel exam-create-form" onSubmit={event=>{event.preventDefault();create.mutate({form:event.currentTarget,data:new FormData(event.currentTarget)})}}>
+    {mobileList&&<button className="phone-action" onClick={()=>setComposing(!composing)}>{composing?'بازگشت به آزمون‌ها':'+ ارسال آزمون جدید'}</button>}
+    {(!mobileList || composing)&&<form className="panel exam-create-form" onSubmit={event=>{event.preventDefault();create.mutate({form:event.currentTarget,data:new FormData(event.currentTarget)})}}>
       <fieldset disabled={create.isPending} className="exam-create-fields"><div className="full"><h2>{group?'طراحی آزمون گروهی':'ارسال آزمون جدید'}</h2><p>{group?`این آزمون برای ${studentIds!.length.toLocaleString('fa-IR')} دانش‌آموز انتخاب‌شده ارسال می‌شود.`:'فایل سؤال، زمان پیشنهادی و توضیحات را برای دانش‌آموز ثبت کنید.'}</p></div>
       <label>عنوان آزمون<input name="title" required maxLength={180} placeholder="مثلاً آزمون فصل حرکت‌شناسی"/></label>
       <label>مدت زمان آزمون (اختیاری، دقیقه)<input name="duration" type="number" min="1" max="1440" placeholder="مثلاً ۹۰"/></label>
@@ -45,8 +49,8 @@ export default function AdvisorAssignedExamsPage({studentId,studentIds}:{student
       {online&&<AnswerKeyBuilder sections={sections} setSections={setSections} negative={negative} setNegative={setNegative}/>}
       <button className="btn btn-primary" disabled={create.isPending}><Send/> {create.isPending?'در حال ارسال…':group?'ارسال آزمون برای همه انتخاب‌شده‌ها':'ارسال آزمون برای دانش‌آموز'}</button><ExamError error={create.error}/>
     {createSent&&<div className="success-note exam-send-success"><FileCheck2/><b>ارسال شد</b><span>{group?'آزمون برای همه دانش‌آموزان انتخاب‌شده ارسال گردید.':'فرم پاک شد و آزمون برای دانش‌آموز ارسال گردید.'}</span></div>}
-    </fieldset></form>
-    {!group&&(exams.isLoading?<div className="page-state">در حال دریافت آزمون‌ها...</div>:<div className="advisor-exam-history"><h2>سوابق آزمون‌های دانش‌آموز</h2>{exams.data?.map(exam=><article className={`panel exam-history-item ${selected===exam.id?'open':''}`} key={exam.id}>
+    </fieldset></form>}
+    {!group&&(!mobileList||!composing)&&(exams.isLoading?<div className="page-state">در حال دریافت آزمون‌ها...</div>:<div className="advisor-exam-history"><h2>سوابق آزمون‌های دانش‌آموز</h2>{exams.data?.map(exam=><article className={`panel exam-history-item ${selected===exam.id?'open':''}`} key={exam.id}>
       <button type="button" className="exam-history-row" onClick={()=>setSelected(current=>current===exam.id?undefined:exam.id)}><span><BookOpen/></span><div><b>{exam.title}</b><small>{dateTime(exam.created_at)}{exam.duration_minutes>0?` · ${exam.duration_minutes.toLocaleString('fa-IR')} دقیقه`:''}</small></div><em>{exam.analyzed_at?'تکمیل‌شده':exam.answer_uploaded_at?'نیازمند تحلیل':'در انتظار پاسخ'}</em><ChevronDown/></button>
       {selected===exam.id&&<div className="exam-history-details">
         {exam.has_online_sheet&&<OnlineExamSheet examId={exam.id} advisor/>}

@@ -6,7 +6,7 @@ import '../styles/account-settings.css'
 import BooksPage, {type LibraryBook} from './BooksPage'
 import { advisorMessengerThread } from '../utils/chatRoutes'
 import {softTimelinePositions} from '../utils/softTimeline'
-import {detectSubjectColor,detectSubjects,isDarkSubjectColor,lightSubjectBlockStyle,subjectBlockStyle,withSubjectColorMode} from '../utils/subjectColors'
+import {subjectColors,detectSubjectColor,detectSubjects,isDarkSubjectColor,lightSubjectBlockStyle,subjectBlockStyle,withSubjectColorMode} from '../utils/subjectColors'
 import AdvisorEvaluationPage from './AdvisorEvaluationPage'
 import SchoolSchedulePage from './SchoolSchedulePage'
 import TimeFields from '../components/TimeFields'
@@ -102,10 +102,10 @@ export function ExamsPage(){
   const submit=useMutation({mutationFn:async()=>{if(!run)return;for(const [question_id,selected_index] of Object.entries(answers))await api(`/exam-sessions/${run.session_id}/answers`,{method:'PUT',body:JSON.stringify({question_id,selected_index,elapsed_seconds:0,client_version:1,idempotency_key:crypto.randomUUID()})});return api(`/exam-sessions/${run.session_id}/submit`,{method:'POST'})},onSuccess:()=>{setRun(undefined);setAnswers({});qc.invalidateQueries({queryKey:['exams']})}})
   if(isLoading)return <State/>;if(error)return <ErrorBox error={error}/>
   if(run)return <div className="content-page exam-run"><div className="exam-top"><PageHead title="در حال برگزاری آزمون" subtitle={`${run.questions.length} سؤال`}/><b><Clock3/>{Math.floor(left/60).toString().padStart(2,'0')}:{(left%60).toString().padStart(2,'0')}</b></div>{run.questions.map((q,i)=><section className="question-card" key={q.id}><h3>{i+1}. {q.text}</h3>{q.options.map((o,j)=><label key={j} className={answers[q.id]===j?'chosen':''}><input type="radio" name={q.id} onChange={()=>setAnswers(a=>({...a,[q.id]:j}))}/>{o}</label>)}</section>)}<button className="btn btn-primary" disabled={submit.isPending} onClick={()=>submit.mutate()}>ثبت و پایان آزمون</button></div>
-  return <div className="content-page"><StudentAssignedExamsPage/><PageHead title="آزمون‌های آنلاین" subtitle="آزمون‌های فعال و نتایج ثبت‌شده"/><div className="exam-grid">{data?.map(exam=><article className="panel" key={exam.id}><BookOpen/><div><h2>{exam.title}</h2><p>{exam.question_count} سؤال · {exam.duration_minutes} دقیقه</p></div>{exam.session?.status==='submitted'?<strong className="exam-score">{exam.session.score}٪</strong>:<button className="small-primary" onClick={()=>start.mutate(exam.id)}>شروع آزمون</button>}</article>)}</div></div>
+  return <div className="content-page"><StudentAssignedExamsPage/>{(!isMobileApp()||Boolean(data?.length))&&<PageHead title="آزمون‌های آنلاین" subtitle="آزمون‌های فعال و نتایج ثبت‌شده"/>}<div className="exam-grid">{data?.map(exam=><article className="panel" key={exam.id}><BookOpen/><div><h2>{exam.title}</h2><p>{exam.question_count} سؤال · {exam.duration_minutes} دقیقه</p></div>{exam.session?.status==='submitted'?<strong className="exam-score">{exam.session.score}٪</strong>:<button className="small-primary" onClick={()=>start.mutate(exam.id)}>شروع آزمون</button>}</article>)}</div></div>
 }
 
-type AdvisorStudent=User&{risk:string;progress:number;last_activity?:string;last_message?:string;last_message_at?:string}
+type AdvisorStudent=User&{plan_days_remaining?:number|null;yesterday_report_submitted?:boolean;risk:string;progress:number;last_activity?:string;last_message?:string;last_message_at?:string}
 export function AdvisorStudentsPage() {
  const nav = useNavigate()
  const [params] = useSearchParams()
@@ -116,6 +116,15 @@ export function AdvisorStudentsPage() {
  const rows = data?.students?.filter(student => normalizeAdvisorSearch(student.full_name).includes(normalizeAdvisorSearch(search))) ?? []
  if(isLoading)return <State/>
  if(error)return <ErrorBox error={error}/>
+ if(isMobileApp()) return <section className="phone-plan-list"><p>برنامه‌ریزی و پیگیری</p>
+  <details><summary>جست‌وجوی دانش‌آموز</summary><input aria-label="نام دانش‌آموز" value={search} onChange={event=>setSearch(event.target.value)}/></details>
+  {rows.map(student=><article className="phone-queue-row" key={student.id}>
+    <button className="queue-chat" aria-label={'گفتگو با '+student.full_name} onClick={()=>nav(advisorMessengerThread(student.id))}><MessageSquare/></button>
+    <button className="queue-file" onClick={()=>nav(section?.key==='chat'?advisorMessengerThread(student.id):'/app/advisor/students/'+student.id+'/'+(section?.key||'file'))}>
+      <strong>{student.full_name}</strong><small>{student.plan_days_remaining==null?'بدون برنامه':student.plan_days_remaining.toLocaleString('fa-IR')+' روز باقی‌مانده'} · {student.progress.toLocaleString('fa-IR')}٪ پیشرفت</small>
+      <progress max={100} value={student.progress}/><small>{student.yesterday_report_submitted?'گزارش دیروز ثبت شده':'گزارش دیروز ثبت نشده'}</small>
+    </button></article>)}
+  {!rows.length&&<article>دانش‌آموزی پیدا نشد.</article>}</section>
  return <div className="content-page">
   <PageHead title="دانش‌آموزان" subtitle={section ? `برای باز کردن «${section.label}» یک دانش‌آموز انتخاب کنید.` : 'پرونده، عملکرد، برنامه و پیام‌های دانش‌آموزان شما'}/>
   <div className="list-search"><Search/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="جست‌وجوی نام دانش‌آموز..." aria-label="جست‌وجوی نام دانش‌آموز"/></div>
@@ -170,14 +179,16 @@ export function StudentFilePage({user,studentId,tab}:{user:User;studentId:string
  if(tab==='file' && isMobileApp()){
    const base='/app/advisor/students/'+encodeURIComponent(studentId)+'/'
    const sections=[['plan?view=new','نوشتن برنامه جدید'],['plan?view=published','برنامه‌های ارسال‌شده'],['plan?view=draft','پیش‌نویس برنامه‌ها'],['report','گزارش کار'],['exams','آزمون‌های دانش‌آموز'],['chat','گفتگو'],...advisorStudentSections.filter(item=>!['plan','report','exams','chat'].includes(item.key)).map(item=>[item.key,item.label])]
-   return <section className="phone-plan-list"><h2>{data.student.full_name}</h2>{sections.map(([key,label])=><button key={key} onClick={()=>nav(key==='chat'?advisorMessengerThread(studentId):base+key)}>{label}</button>)}<AdvisorStudentProfileSummary student={data.student} profile={data.profile}/></section>
+   const link = ([key,label]:string[]) => <button key={key} onClick={()=>nav(key==='chat'?advisorMessengerThread(studentId):base+key)}>{label}</button>
+   return <section className="phone-plan-list student-file-menu"><h2>{data.student.full_name}</h2>{sections.slice(0,6).map(link)}<AdvisorStudentProfileSummary student={data.student} profile={data.profile}/><details><summary>سایر بخش‌های پرونده</summary>{sections.slice(6).map(link)}</details></section>
+
  }
  return <div className="content-page">
-  <header className="advisor-student-file-heading">
+  {isMobileApp()?<p className="phone-file-name">{data.student.full_name}</p>:<><header className="advisor-student-file-heading">
    <PageHead back={()=>nav('/app/advisor/overview')} backLabel="بازگشت به صفحه اصلی" title={data.student.full_name} subtitle="پرونده اختصاصی دانش‌آموز"/>
    <AdvisorStudentProfileSummary student={data.student} profile={data.profile}/>
   </header>
-  <div className="file-tabs">{advisorStudentSections.map(({key,label})=><button key={key} className={tab===key?'active':''} onClick={()=>nav(key==='chat'?advisorMessengerThread(studentId):`/app/advisor/students/${studentId}/${key}`)}>{label}</button>)}</div>
+  <div className="file-tabs">{advisorStudentSections.map(({key,label})=><button key={key} className={tab===key?'active':''} onClick={()=>nav(key==='chat'?advisorMessengerThread(studentId):`/app/advisor/students/${studentId}/${key}`)}>{label}</button>)}</div></>}
   {tab==='academic-calendar'?<AcademicCalendarPage mode="advisor" user={user} studentId={studentId}/>:tab==='external-results'?<ExternalResultsPage studentId={studentId}/>:tab==='school-schedule'?<SchoolSchedulePage studentId={studentId}/>:tab==='report'?<><AdvisorStudentPerformance key={studentId} studentId={studentId} studentName={data.student.full_name}/><details className="advisor-performance-totals"><summary>نمایش آمار کلی و نمودارهای پیشرفت</summary><ProgressPage studentId={studentId}/></details></>:tab==='plan'?<AdvisorPlanWorkspace view={isMobileApp()?fileParams.get("view"):null} key={studentId} studentId={studentId} studentName={data.student.full_name} advisorName={user.full_name}/>:tab==='renewal-billing'?<AdvisorRenewalBilling key={studentId} studentId={studentId} mode={data.student.renewal_billing_mode ?? (data.student.referred_by_advisor_id ? 'site_only' : 'full')}/>:tab==='books'?<BooksPage mode="advisor" studentId={studentId}/>:tab==='evaluation'?<AdvisorEvaluationPage key={studentId} studentId={studentId}/>:tab==='exams'?<AdvisorAssignedExamsPage studentId={studentId}/>:<ChatPanel counterpart={data.student} currentUser={user}/>}
  </div>
 }
@@ -190,10 +201,10 @@ export function AdvisorPlanWorkspace({studentId,studentName,advisorName,view=nul
  const editDraft=(plan:WeeklyPlan)=>{setEditing(plan);setEditorKey(k=>k+1);setStarted(true);setSection('new')}
  const draftDeleted=(id:string)=>{if(currentDraftId===id||editing?.id===id){setEditing(undefined);setCurrentDraftId(undefined);setStarted(false);setEditorKey(k=>k+1)}}
  return <div className="advisor-plan-workspace">
-  <div className="advisor-plan-choices">
+  {(!isMobileApp()||!view)&&<div className="advisor-plan-choices">
    <button className="advisor-plan-choice" aria-expanded={section==='new'} aria-controls="advisor-new-plan" onClick={()=>{if(editing){setEditing(undefined);setEditorKey(k=>k+1)}setStarted(true);setSection(section==='new'&&!editing?null:'new')}}><Plus/><span>نوشتن برنامه جدید</span></button>
    <button className="advisor-plan-choice" aria-expanded={section==='history'} aria-controls="advisor-plan-history" onClick={()=>setSection(section==='history'?null:'history')}><BookOpen/><span>نسخه‌های قبلی برنامه</span></button>
-  </div>
+  </div>}
   <div className="advisor-plan-section" id="advisor-new-plan" hidden={section!=='new'}>{started&&<PlanBuilder key={editorKey} initialPlan={editing} studentId={studentId} studentName={studentName} advisorName={advisorName} onDraftIdChange={setCurrentDraftId}/>}</div>
   {section==='history'&&<div className="advisor-plan-section" id="advisor-plan-history"><AdvisorPlanArchive initialCategory={view==='draft'?'draft':'published'} studentId={studentId} studentName={studentName} advisorName={advisorName} onEditDraft={editDraft} onDraftDeleted={draftDeleted} renderPlan={plan=><ReadOnlyPlanTable plan={plan} studentName={studentName} advisorName={advisorName}/>}/></div>}
  </div>
@@ -224,13 +235,13 @@ export function StudentPlanPage({mobileApp=false}:{mobileApp?:boolean}={}){
   useEffect(()=>{if(data.length&&!selectedId)setSelectedId(data[0].id)},[data,selectedId])
   const {data:studentProfile,isPending:studentProfilePending}=useQuery({queryKey:['profile'],queryFn:()=>api<Profile>('/profile')})
   const {data:advisor,isPending:advisorPending}=useQuery({queryKey:['my-advisor'],queryFn:()=>api<User|null>('/students/advisor')})
-  const selected=mobileApp ? data.find(plan=>plan.id===params.get("plan")) : data.find(plan=>plan.id===selectedId)||data[0]
+  const selected=mobileApp ? data.find(plan=>plan.status==='published' && plan.id===params.get("plan")) : data.find(plan=>plan.id===selectedId)||data[0]
   useEffect(()=>{if(selected)api(`/plans/${selected.id}/view`,{method:'POST'}).then(()=>{qc.invalidateQueries({queryKey:['notification-summary']});qc.invalidateQueries({queryKey:['notifications']})}).catch(()=>{})},[selected?.id,qc])
   const [downloadError,setDownloadError]=useState('')
   const downloadPending=exporting||studentProfilePending||advisorPending
   const download=async(colored=false)=>{if(downloadPending||!selected||!tableRef.current)return;setExporting(true);setDownloadError('');try{await exportPlanPdf(tableRef.current,selected,colored)}catch(e){setDownloadError(e instanceof Error?e.message:'دانلود ناموفق بود؛ دوباره تلاش کنید.')}finally{setExporting(false)}}
   if(isLoading)return <State/>;if(error)return <ErrorBox error={error}/>
-  if(mobileApp && !selected) return <section className="phone-plan-list"><p>بیا ببینیم امروز توی دفترت چیه!</p>{data.length ? data.map(plan=><article key={plan.id}><h3>{plan.title}</h3><p>{plan.week_label}</p><button onClick={()=>setParams({plan:plan.id})}>باز کردن برنامه</button></article>) : <State text="هنوز برنامه‌ای برای شما منتشر نشده است."/>}</section>
+  if(mobileApp && !selected) return <section className="phone-plan-list"><p>بیا ببینیم امروز توی دفترت چیه!</p>{data.some(plan=>plan.status==='published') ? data.filter(plan=>plan.status==='published').map(plan=><article key={plan.id}><h3>{plan.title}</h3><p>{plan.week_label}</p><button onClick={()=>setParams({plan:plan.id})}>باز کردن برنامه</button></article>) : <State text="هنوز برنامه‌ای برای شما منتشر نشده است."/>}</section>
   return <div className="content-page student-plan-page"><PageHead title="برنامه من/گزارش عملکرد" subtitle="هر قدم کوچیک مهمه؛ برنامه‌ات رو دنبال کن و از مسیرت بگو ✨"/>{!selected?<State text="هنوز برنامه‌ای برای شما منتشر نشده است."/>:<>{mobileApp ? <button className="phone-back" onClick={()=>setParams({})}>بازگشت به دفتر برنامه‌ام</button> : <StudentPlanPicker plans={data} selected={selected} onChange={setSelectedId}/>}<div className="student-plan-downloads"><button className="btn download-color" disabled={downloadPending} onClick={()=>void download(true)}><Download/>دانلود رنگی برنامه</button><button className="btn download-mono" disabled={downloadPending} onClick={()=>void download()}><Download/>دانلود سیاه و سفید</button></div>{exporting&&<p role="status" className="download-status">در حال ساخت PDF…</p>}{downloadError&&<p role="alert">{downloadError}</p>}<StudyReportPlan key={selected.id} plan={selected} student studentName={studentProfile?.full_name||'—'} advisorName={advisor?.full_name||'—'} tableRef={tableRef}/></>}</div>
 }
 
@@ -479,30 +490,13 @@ function EditableDayTimeline({items,rangeStart,rangeEnd,day,books,topics,student
   const description=selectedLeafTitles(ids)
   onTopicsChange(selected.id,ids,[...lines,description].join('\n').slice(0,180))
  }
- return <div className="editable-day-chart compact-day-chart">
-  <div className="editable-chart-surface">
-   {isMobileApp() ? items.map(item=><div className="phone-range" key={item.id}>
-      <button type="button" onClick={()=>{setSelectedId(item.id);setPanel('time')}}>{item.title || 'ویرایش بازه'} · {volume ? (item.duration ?? 0).toLocaleString('fa-IR')+' دقیقه' : item.start+' تا '+item.end}</button>
-      {selectedId===item.id && <><label>توضیحات بازه<textarea value={item.title} maxLength={180} onChange={event=>onChange(item.id,'title',event.target.value)}/></label>
-        <button type="button" onClick={()=>setPanel('time')}>زمان بازه</button>
-        <button type="button" onClick={()=>setPanel('topics')}>انتخاب مبحث درسی</button>
-        <button type="button" onClick={()=>setPanel('book')}>انتخاب کتاب و مبحث کتاب</button>
-        <button type="button" onClick={()=>setPanel('color')}>رنگ بازه</button>
-        <button type="button" onClick={()=>onCopy(item)}>کپی بازه</button>
-        <button type="button" onClick={()=>onDelete(item.id)}>حذف بازه</button></>}
-    </div>) : <TimelineTrack fit volume={volume} items={items.map(item=>({id:item.id,start_time:item.start,end_time:item.end,title:item.title||'برنامه جدید',subject:item.subject,color:item.color}))} rangeStart={rangeStart} rangeEnd={rangeEnd} onSelect={id=>{setSelectedId(id);setPanel(null)}} editingId={selectedId} onTitleChange={(id,value)=>onChange(id,'title',value)} onTimeSelect={id=>{setSelectedId(id);setPanel('time')}} renderActions={id=>{const item=items.find(entry=>entry.id===id);if(!item)return null;const open=(next:'color'|'book'|'topics')=>{setSelectedId(id);setPanel(current=>selectedId===id&&current===next?null:next)};return <div className="timeline-block-actions" onClick={event=>event.stopPropagation()} onKeyDown={event=>event.stopPropagation()}>
-    <button type="button" aria-label="حذف بازه" title="حذف بازه" onClick={()=>{onDelete(id);setSelectedId(null);setPanel(null)}}>×</button>
-    <button type="button" aria-label="کپی بازه" title="کپی بازه" onClick={()=>onCopy(item)}><Copy size={12}/></button>
-    <button type="button" aria-label="رنگ بازه" title="رنگ بازه" onClick={()=>open('color')}><span className="range-color-dot" style={{background:subjectBlockStyle(item.title,item.subject,item.color).background}}/></button>
-    <button type="button" aria-label="کتاب بازه" title="کتاب بازه" onClick={()=>open('book')}><BookOpen size={12}/></button>
-    <button type="button" aria-label="مباحث بازه" title="مباحث بازه" onClick={()=>open('topics')}>مبحث</button>
-   </div>}}/>}
-   {!items.length&&<span className="chart-empty-hint">برای شروع ساعت‌ها را وارد کنید و + را بزنید.</span>}
-   {items.some(item=>!Number.isFinite(timeToMinutes(item.start))||!Number.isFinite(timeToMinutes(item.end)))&&<div className="chart-unscheduled">{items.filter(item=>!Number.isFinite(timeToMinutes(item.start))||!Number.isFinite(timeToMinutes(item.end))).map(item=><button key={item.id} type="button" onClick={()=>setSelectedId(item.id)}>بازه بدون ساعت</button>)}</div>}
-  </div>
-  <div className="compact-add-range">{volume?<label>دقیقه<input type="number" aria-label={`مدت بازه جدید ${day}`} min="1" max="1440" value={newDuration} onChange={e=>setNewDuration(Number(e.target.value))}/></label>:<><TimeSelect label="شروع" value={newStart} onChange={setNewStart}/><TimeSelect label="پایان" value={newEnd} onChange={setNewEnd}/></>}
-   <button type="button" className="add-chart-range" aria-label={'افزودن بازه برای '+day} onClick={add}><Plus size={18}/><span>افزودن</span></button>{addError&&<small role="alert">{addError}</small>}</div>
-  {selected&&panel&&<div className="range-popover" role="dialog" aria-label={`تنظیمات بازه ${day}`}><div className="range-inline-content"><div className="range-inline-head"><b>{day} · {subject}</b><button type="button" className="small-secondary" onClick={()=>setPanel(null)}>بستن</button></div>
+ const [choosingSubject,setChoosingSubject]=useState(false)
+ const mobileEditor=isMobileApp()
+ const editorDialog=useRef<HTMLDialogElement>(null)
+ useEffect(()=>{
+   if(mobileEditor && selectedId && editorDialog.current && !editorDialog.current.open) editorDialog.current.showModal()
+ },[mobileEditor,selectedId])
+ const settingsPanel=selected&&panel&&<div className="range-popover" role="dialog" aria-label={`تنظیمات بازه ${day}`}><div className="range-inline-content"><div className="range-inline-head"><b>{day} · {subject}</b><button type="button" className="small-secondary" onClick={()=>setPanel(null)}>بستن</button></div>
    {panel==='time'&&<div className="range-inline-times">{volume?<label>مدت بازه (دقیقه)<input type="number" min="1" max="1440" value={selected.duration??60} onChange={e=>onChange(selected.id,'duration',e.target.value)}/></label>:<><TimeSelect label="شروع بازه" value={selected.start} onChange={value=>onChange(selected.id,'start',value)} onComplete={()=>{endHourInput.current?.focus();endHourInput.current?.select()}}/><TimeSelect label="پایان بازه" value={selected.end} onChange={value=>onChange(selected.id,'end',value)} hourInputRef={endHourInput}/></>}</div>}
    {panel==='color'&&<div className="range-panel"><label>رنگ دلخواه<input type="color" aria-label="رنگ دلخواه بازه" value={subjectBlockStyle(selected.title,selected.subject,selected.color).background} onChange={e=>onChange(selected.id,'color',withSubjectColorMode(e.target.value,isDarkSubjectColor(selected.color)))}/></label><button type="button" className="small-secondary" aria-pressed={isDarkSubjectColor(selected.color)} onClick={()=>onChange(selected.id,'color',withSubjectColorMode(subjectBlockStyle(selected.title,selected.subject,selected.color).background,!isDarkSubjectColor(selected.color)))}>{isDarkSubjectColor(selected.color)?'حالت روشن':'حالت تیره · نوشته سفید'}</button><button type="button" className="small-secondary" onClick={()=>onChange(selected.id,'color','')}>رنگ خودکار درس</button>{detectSubjects(selected.title).length>1&&<div>{detectSubjects(selected.title).map(choice=><button type="button" className="small-secondary" key={choice.id} onClick={()=>{onChange(selected.id,'subject',choice.label);onChange(selected.id,'color',isDarkSubjectColor(selected.color)?withSubjectColorMode(subjectBlockStyle(choice.label).background,true):'')}}>{choice.label}</button>)}</div>}</div>}
    {panel==='book'&&<div className="range-panel"><label>کتاب و مبحث همین درس<select aria-label="منبع سؤال" value={selected.book_topic_id||''} onChange={e=>chooseBookTopic(e.target.value)}><option value="">بدون اتصال به کتاب</option>{bookOptions.map(book=><optgroup key={book.id} label={book.title}>{book.topics.filter(topic=>!topic.calendar_topic_id||availableTopics.some(node=>node.id===topic.calendar_topic_id)).map(topic=><option key={topic.id} value={topic.id}>{topic.title} · {topic.available.toLocaleString('fa-IR')} سؤال قابل برنامه‌ریزی · {(topic.assigned_count||0).toLocaleString('fa-IR')} بار داده شده</option>)}</optgroup>)}</select></label>{selected.book_topic_id&&<label>تعداد سؤال این بازه<input type="number" min="1" max="10000" value={selected.book_question_count||''} onChange={e=>onChange(selected.id,'book_question_count',e.target.value)}/></label>}{!bookOptions.length&&<small>برای این درس، کتابی در فهرست دانش‌آموز پیدا نشد.</small>}</div>}
@@ -522,8 +516,42 @@ function EditableDayTimeline({items,rangeStart,rangeEnd,day,books,topics,student
      </section>
     })}
    </div>}
-   <small>توضیحات را با کلیک روی خود بازه در جدول ویرایش کنید؛ انتخاب مباحث حتی پس از ویرایش متن باقی می‌ماند.</small>
-  </div></div>}
+   {!mobileEditor&&<small>توضیحات را با کلیک روی خود بازه در جدول ویرایش کنید؛ انتخاب مباحث حتی پس از ویرایش متن باقی می‌ماند.</small>}
+  </div></div>
+ return <div className="editable-day-chart compact-day-chart">
+  <div className="editable-chart-surface">
+   {isMobileApp() ? items.map(item=><div className="phone-range" key={item.id}>
+      <button type="button" onClick={()=>{setSelectedId(item.id);setPanel('time')}}>{item.title || 'ویرایش بازه'} · {volume ? (item.duration ?? 0).toLocaleString('fa-IR')+' دقیقه' : item.start+' تا '+item.end}</button>
+      {mobileEditor && selected?.id===item.id && <dialog className="phone-range-dialog" ref={editorDialog} onCancel={event=>{if(choosingSubject){event.preventDefault();setChoosingSubject(false)}else setSelectedId(null)}} aria-label="ویرایش بازه">
+        <button className="phone-editor-back" type="button" onClick={()=>setSelectedId(null)}>بازگشت</button>
+        <h2>ویرایش بازه</h2><p>{day}</p>
+          <button type="button" aria-expanded={choosingSubject} onClick={()=>setChoosingSubject(true)}>درس · {selected.subject || 'انتخاب درس'}</button>
+          {choosingSubject && <div className="phone-subject-shade"><section className="phone-subject-sheet" aria-label="انتخاب درس"><h3>درس</h3>
+            {subjectColors.map(lesson=><button type="button" key={lesson.id} style={{background:lesson.color+'18'}} onClick={()=>{onChange(selected.id,'subject',lesson.label);setChoosingSubject(false)}}>{lesson.label}</button>)}
+            <button type="button" onClick={()=>setChoosingSubject(false)}>انصراف</button>
+          </section></div>}
+          <label>توضیحات بازه<textarea value={selected.title} maxLength={180} onChange={event=>onChange(selected.id,'title',event.target.value)}/></label>
+        <button type="button" onClick={()=>setPanel('time')}>زمان بازه</button>
+        <button type="button" onClick={()=>setPanel('topics')}>انتخاب مبحث درسی</button>
+        <button type="button" onClick={()=>setPanel('book')}>انتخاب کتاب و مبحث کتاب</button>
+        <button type="button" onClick={()=>setPanel('color')}>رنگ بازه</button>
+        <button type="button" onClick={()=>onCopy(item)}>کپی بازه</button>
+        <button type="button" onClick={()=>{onDelete(selected.id);setSelectedId(null)}}>حذف بازه</button>{settingsPanel}
+        <button type="button" className="phone-action" onClick={()=>setSelectedId(null)}>ثبت بازه</button>
+      </dialog>}
+    </div>) : <TimelineTrack fit volume={volume} items={items.map(item=>({id:item.id,start_time:item.start,end_time:item.end,title:item.title||'برنامه جدید',subject:item.subject,color:item.color}))} rangeStart={rangeStart} rangeEnd={rangeEnd} onSelect={id=>{setSelectedId(id);setPanel(null)}} editingId={selectedId} onTitleChange={(id,value)=>onChange(id,'title',value)} onTimeSelect={id=>{setSelectedId(id);setPanel('time')}} renderActions={id=>{const item=items.find(entry=>entry.id===id);if(!item)return null;const open=(next:'color'|'book'|'topics')=>{setSelectedId(id);setPanel(current=>selectedId===id&&current===next?null:next)};return <div className="timeline-block-actions" onClick={event=>event.stopPropagation()} onKeyDown={event=>event.stopPropagation()}>
+    <button type="button" aria-label="حذف بازه" title="حذف بازه" onClick={()=>{onDelete(id);setSelectedId(null);setPanel(null)}}>×</button>
+    <button type="button" aria-label="کپی بازه" title="کپی بازه" onClick={()=>onCopy(item)}><Copy size={12}/></button>
+    <button type="button" aria-label="رنگ بازه" title="رنگ بازه" onClick={()=>open('color')}><span className="range-color-dot" style={{background:subjectBlockStyle(item.title,item.subject,item.color).background}}/></button>
+    <button type="button" aria-label="کتاب بازه" title="کتاب بازه" onClick={()=>open('book')}><BookOpen size={12}/></button>
+    <button type="button" aria-label="مباحث بازه" title="مباحث بازه" onClick={()=>open('topics')}>مبحث</button>
+   </div>}}/>}
+   {!items.length&&<span className="chart-empty-hint">برای شروع ساعت‌ها را وارد کنید و + را بزنید.</span>}
+   {items.some(item=>!Number.isFinite(timeToMinutes(item.start))||!Number.isFinite(timeToMinutes(item.end)))&&<div className="chart-unscheduled">{items.filter(item=>!Number.isFinite(timeToMinutes(item.start))||!Number.isFinite(timeToMinutes(item.end))).map(item=><button key={item.id} type="button" onClick={()=>setSelectedId(item.id)}>بازه بدون ساعت</button>)}</div>}
+  </div>
+  <div className="compact-add-range">{volume?<label>دقیقه<input type="number" aria-label={`مدت بازه جدید ${day}`} min="1" max="1440" value={newDuration} onChange={e=>setNewDuration(Number(e.target.value))}/></label>:<><TimeSelect label="شروع" value={newStart} onChange={setNewStart}/><TimeSelect label="پایان" value={newEnd} onChange={setNewEnd}/></>}
+   <button type="button" className="add-chart-range" aria-label={'افزودن بازه برای '+day} onClick={add}><Plus size={18}/><span>افزودن</span></button>{addError&&<small role="alert">{addError}</small>}</div>
+  {!mobileEditor && settingsPanel}
  </div>
 }
 
@@ -639,7 +667,7 @@ export function PlanBuilder({studentId,studentName,advisorName,initialPlan,onDra
  useEffect(()=>{if(!autosaveReady.current){autosaveReady.current=true;return}if(editingPublished)return;if(create.isPending||saveDraft.isPending)return;if(!activeId&&dayCount===7&&!items.length&&!mission.trim()&&title==='برنامه هفتگی')return;const fingerprint=JSON.stringify({title,week,mission,startDate,dayCount,rangeStart,rangeEnd,items,mode});if(lastAutosave.current===fingerprint)return;const timer=window.setTimeout(()=>{lastAutosave.current=fingerprint;saveDraft.mutate()},900);return()=>window.clearTimeout(timer)},[title,week,mission,startDate,dayCount,rangeStart,rangeEnd,items,mode,create.isPending,saveDraft.isPending])
  const pending=create.isPending
  const addItem=(dayId:string,start:string,end:string,duration?:number)=>{if(!volume&&items.some(item=>item.dayId===dayId&&timeToMinutes(start)<timeToMinutes(item.end)&&timeToMinutes(end)>timeToMinutes(item.start))){setNotice('این بازه با یکی از بازه‌های همان روز هم‌پوشانی دارد.');return null}const id=crypto.randomUUID();setItems(current=>[...current,{id,dayId,start,end,title:'',calendar_topic_ids:[],...(volume?{duration:duration||60}:{})}]);setNotice('');return id}
- const updateItem=(id:string,key:'start'|'end'|'title'|'subject'|'color'|'book_topic_id'|'book_question_count'|'duration',value:string)=>{setNotice('');setItems(current=>current.map(item=>item.id===id?{...item,[key]:['book_question_count','duration'].includes(key)?Number(value):value,...(key==='title'&&!detectSubjects(value).some(lesson=>lesson.label===item.subject)?{subject:undefined}:{})}:item))}
+ const updateItem=(id:string,key:'start'|'end'|'title'|'subject'|'color'|'book_topic_id'|'book_question_count'|'duration',value:string)=>{setNotice('');setItems(current=>current.map(item=>item.id===id?{...item,[key]:['book_question_count','duration'].includes(key)?Number(value):value,...(key==='title'&&!isMobileApp()&&!detectSubjects(value).some(lesson=>lesson.label===item.subject)?{subject:undefined}:{})}:item))}
  const updateTopics=(id:string,ids:string[],nextTitle:string)=>setItems(current=>current.map(item=>item.id===id?{...item,calendar_topic_ids:ids,title:nextTitle}:item))
  const changeMode=(next:'timed'|'volume')=>{if(next===mode)return;setItems(current=>next==='volume'?current.slice().sort((a,b)=>a.start.localeCompare(b.start)).map(a=>({...a,duration:Math.max(1,timeToMinutes(a.end)-timeToMinutes(a.start)||60)})):packedVolume(current));if(next==='timed'&&items.length)setRangeStart('00:00');setMode(next);setDraftEpoch(v=>v+1);setNotice('')}
  const paste=(day:TableDay)=>{if(!clipboard)return;if(clipboard.kind==='day'&&items.some(i=>i.dayId===day.id)&&!window.confirm(`برنامه فعلی ${day.label} با برنامه کپی‌شده جایگزین شود؟`))return;const copies=clipboard.items.map(i=>({...i,id:crypto.randomUUID(),dayId:day.id,calendar_topic_ids:[...(i.calendar_topic_ids||[])]}));setItems(current=>clipboard.kind==='day'?[...current.filter(i=>i.dayId!==day.id),...copies]:[...current,...copies]);setDraftEpoch(e=>e+1);setNotice(`${clipboard.kind==='range'?'بازه':'برنامه'} ${clipboard.day} در ${day.label} جایگذاری شد.`)}

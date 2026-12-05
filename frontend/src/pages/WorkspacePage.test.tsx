@@ -135,3 +135,14 @@ test('mobile student opens a weekly plan from the notebook before reporting',asy
     expect(await screen.findByText('مطالعه ریاضی')).toBeTruthy()
   } finally {sessionStorage.clear()}
 })
+test('mobile advisor goes from the queue to the exam list before opening the form',async()=>{
+  sessionStorage.setItem('mahyaad-mobile','1')
+  try {
+    setup(advisor,'/app/advisor/students')
+    fireEvent.click(await screen.findByRole('button',{name:/دانش‌آموز نمونه.*روز باقی/}))
+    fireEvent.click(await screen.findByRole('button',{name:'آزمون‌های دانش‌آموز'}))
+    expect(screen.queryByRole('textbox',{name:'عنوان آزمون'})).toBeNull()
+    fireEvent.click(await screen.findByRole('button',{name:'+ ارسال آزمون جدید'}))
+    expect(screen.getByRole('textbox',{name:'عنوان آزمون'})).toBeTruthy()
+  } finally {sessionStorage.clear()}
+})

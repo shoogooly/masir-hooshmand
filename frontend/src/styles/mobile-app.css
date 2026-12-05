@@ -120,3 +120,66 @@
 .mobile-workspace .phone-cloud {mix-blend-mode:normal;mask-image:radial-gradient(ellipse,#000 46%,transparent 74%)}
 .mobile-workspace .mobile-app-bar a {background:#deeffb;color:#335f7e}
 .mobile-workspace .mobile-app-bar a[aria-current=page]{background:#33698f;color:white}
+.workspace.mobile-workspace {
+  --primary:#33698f; --teal:#33698f; --accent:#33698f;
+  font-family:MahyaadMobile,sans-serif;
+}
+.mobile-workspace .app-header .advisor-global-search {display:none}
+.mobile-workspace .phone-action {width:100%;margin-block:8px;min-height:46px;background:#34688e;color:white;border:0;border-radius:12px;font:inherit;font-weight:bold}
+.mobile-workspace .student-file-menu>button:first-of-type {background:#34688e;color:white}
+.mobile-workspace .student-file-menu details {display:grid;gap:6px}
+.mobile-workspace .student-file-menu summary {padding:10px;cursor:pointer}
+.mobile-workspace .phone-file-name {margin:0 0 12px;color:#526878}
+.workspace.mobile-workspace .content-page :is(.section-head,.books-intro,.ai-intro) {background:transparent;box-shadow:none;border:0;padding:4px 0}
+.workspace.mobile-workspace .content-page :is(.btn-primary,.small-primary){background:#34688e;color:#fff;box-shadow:none}
+.workspace.mobile-workspace .content-page :is(.empty-state,.page-state){text-align:right;background:white;color:#435c67;padding:14px}
+.mobile-workspace .mahyaad-messenger {--teal:#35698e;background:transparent;border:none;box-shadow:none}
+.mobile-workspace .mm-inbox,.mobile-workspace .mm-thread,.mobile-workspace .mm-header {background:#edf8fc}
+.mobile-workspace .mm-mast {display:none}
+.mobile-workspace .mm-compose textarea {background:#edf8fc;border-radius:10px}
+.mobile-workspace .mm-compose button {font:inherit;font-weight:bold}
+.mobile-workspace .mm-bubble {width:84%;padding:12px;border:1px solid #d5e5ea;box-shadow:0 1px 2px #29496024}
+.mobile-workspace .mm-stream.mm-wall {background-color:#e4f2f7;background-blend-mode:luminosity}
+.mobile-workspace .ai-chat-panel,.mobile-workspace .ai-conversation {background:transparent;border:0;padding:0;box-shadow:none}
+.mobile-workspace .ai-composer-actions {flex-wrap:wrap}
+.mobile-workspace .ai-composer-actions button {width:100%}
+.mobile-workspace .student-plan-page>.section-head {display:none}
+.mobile-workspace .advisor-exam-page .exam-create-fields {display:grid;grid-template-columns:minmax(0,1fr)}
+.mobile-workspace .mobile-account-footer {display:grid;gap:12px}
+.mobile-workspace .mobile-account-footer button {order:-1;background:#dfedf9;color:#315d7e;min-height:44px}
+.mobile-workspace .app-sidebar .advisor-global-search {display:flex;margin-bottom:12px}
+.mobile-workspace .phone-queue-row {position:relative}
+.mobile-workspace .phone-queue-row .queue-file {background:transparent;display:grid;gap:8px;text-align:right;padding:0}
+.mobile-workspace .queue-file strong {padding-inline-end:50px}
+.mobile-workspace .queue-file progress {width:100%;height:4px}
+.mobile-workspace .phone-queue-row .queue-chat {position:absolute;inset-inline-end:12px;top:10px;width:44px}
+.mobile-workspace .queue-chat svg {width:18px}
+.mobile-workspace .app-main:has(.mm-thread) {height:100dvh;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom);min-height:0}
+.mobile-workspace .app-main:has(.mm-thread) .mahyaad-messenger {flex:1;min-height:0;height:auto}
+.mobile-workspace .app-main:has(.mm-thread) .app-header {flex:none}
+.mobile-workspace .phone-range-dialog[open] {
+  position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;
+  display:flex;flex-direction:column;gap:8px;overflow:auto;overscroll-behavior:contain;
+  padding:max(16px,env(safe-area-inset-top)) 14px max(16px,env(safe-area-inset-bottom));
+  border:0;background:#edf8fc;color:#213e50;font:inherit;direction:rtl;
+}
+.phone-range-dialog :is(h2,p) {margin:0 0 6px}
+.phone-range-dialog label {display:grid;gap:5px}
+.phone-range-dialog :is(button,select,textarea) {width:100%;min-height:44px;font:inherit;border:0;border-radius:12px;padding:8px}
+.phone-range-dialog .phone-action {margin-top:auto}
+.mobile-workspace .compact-day-chart:has(.phone-range) {display:flex;flex-direction:column;align-items:stretch}
+.mobile-workspace .compact-day-chart .editable-chart-surface:has(.phone-range) {width:100%;height:auto}
+.phone-subject-shade {position:fixed;inset:0;z-index:5;display:flex;align-items:flex-end;background:#192a3870}
+.phone-subject-sheet {width:100%;max-height:80dvh;overflow:auto;overscroll-behavior:contain;border-radius:20px 20px 0 0;background:#f4faff;padding:16px 14px max(16px,env(safe-area-inset-bottom))}
+.phone-subject-sheet button {text-align:right;margin-bottom:5px}
+.workspace.mobile-workspace[data-campus] .app-main>.app-header {
+  background:#edf8fc;border:0;box-shadow:none;
+}
+.workspace.mobile-workspace[data-campus] .mobile-wordmark,
+.workspace.mobile-workspace[data-campus] .phone-range-dialog h2 {
+  font-family:MahyaadMobile,sans-serif;font-weight:700;color:#203e51;
+}
+.mobile-workspace .phone-range .phone-range-dialog>.phone-action {background:#34688e;color:white}
+.mobile-workspace .phone-range-dialog .phone-editor-back {background:#deeffb;color:#315d7e}
+.workspace.mobile-workspace[data-campus] .panel.exam-create-form {border:1px solid #d5e5ea;padding:14px;border-radius:18px}
+.mobile-workspace .exam-create-form :is(input:not([type=checkbox]),textarea) {width:100%;background:#edf8fc;border-radius:10px;font:inherit}
