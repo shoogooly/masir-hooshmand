@@ -144,6 +144,14 @@ app.include_router(integrations_router, prefix="/api/v1", dependencies=[Depends(
 
 static_root = Path(settings.static_dir).resolve() if settings.static_dir else None
 if static_root and (static_root / "index.html").is_file():
+    @app.api_route("/downloads/{filename}", methods=["GET", "HEAD"], include_in_schema=False)
+    def android_download(filename: str):
+        folder = static_root / "downloads"
+        package = (folder / filename).resolve()
+        if package.parent != folder or package.suffix != ".apk" or not package.is_file():
+            raise HTTPException(404, "فایل دانلود پیدا نشد")
+        return FileResponse(package, media_type="application/vnd.android.package-archive", filename=package.name)
+
     @app.get("/{full_path:path}", include_in_schema=False)
     def frontend_app(full_path: str):
         if full_path.startswith("api/"):
