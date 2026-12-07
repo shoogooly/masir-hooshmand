@@ -1,13 +1,13 @@
 import { subscriptionPlanName } from '../utils/subscriptions'
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, ArrowUpLeft, Bell, BookOpen, BrainCircuit, CalendarDays, ChartNoAxesCombined, Check, ChevronDown, ClipboardCheck, Clock3, CreditCard, GraduationCap, Menu, MessageCircleMore, Mouse, Play, ShieldCheck, Sparkles, Target, Users, X } from 'lucide-react'
+import { ArrowLeft, ArrowUpLeft, Bell, BookOpen, BrainCircuit, CalendarDays, ChartNoAxesCombined, Check, ChevronDown, ClipboardCheck, Clock3, CreditCard, GraduationCap, Menu, MessageCircleMore, Play, ShieldCheck, Sparkles, Target, Users, X } from 'lucide-react'
 import Brand from '../components/Brand'
 import { api } from '../api'
 import type { SubscriptionPlanOption } from '../types'
-import '../styles/home-astra.css'
-import '../styles/home-modern.css'
+import { SiteFooterDetails } from './SiteInformation'
+import '../styles/home-sky.css'
 
 const services = [
   { icon: CalendarDays, label: 'برنامه‌ریزی شخصی', title: 'برنامه‌ای که به زندگی تو می‌خورد', text: 'برنامه هفتگی و ساعتی با توجه به هدف، مدرسه و کلاس‌هایت. فعالیت‌ها، زمان مطالعه و تعداد تست را ثبت کن تا برنامه بعدی دقیق‌تر شود.', color: 'violet' },
@@ -77,7 +77,7 @@ export default function HomePreviewPage() {
   const [loadPlans, setLoadPlans] = useState(false)
 
 
-  const scene = useRef<HTMLDivElement>(null)
+
   const pricing = useRef<HTMLElement>(null)
   const plans = useQuery({
     queryKey: ['public-subscription-plans'],
@@ -98,14 +98,10 @@ export default function HomePreviewPage() {
     document.title = 'مهیاد | برنامه درسی، مشاور و پیشرفت'
     const observer = new IntersectionObserver(entries => {
       for (const entry of entries) {
-        if (entry.target === scene.current) {
-          entry.target.classList.toggle('is-offscreen', !entry.isIntersecting)
-        } else {
-          setLoadPlans(entry.isIntersecting)
-        }
+        setLoadPlans(entry.isIntersecting)
       }
     }, { rootMargin: '80px' })
-    if (scene.current) observer.observe(scene.current)
+
     if (pricing.current) observer.observe(pricing.current)
     return () => { observer.disconnect(); document.title = oldTitle }
   }, [])
@@ -136,41 +132,10 @@ export default function HomePreviewPage() {
           <h1>هدف بزرگ تو،<br />با <span>قدم‌های روشن.</span></h1>
           <p>برنامهٔ درسی مخصوص تو، مشاوری که کنارت می‌ماند و گزارشی که پیشرفتت را نشان می‌دهد.<br /><strong>همه در یک جا: مهیاد.</strong></p>
           <div className="mh-actions"><Link to="/register" className="mh-btn">مسیر من رو بساز <ArrowLeft size={20} /></Link><a href="#preview-services" className="mh-demo-link"><span><Play size={15} fill="currentColor" /></span> کشف امکانات</a></div>
-          <div className="mh-hero-checks"><span><Check /> برنامه شخصی</span><span><Check /> همراهی مشاور</span><span><Check /> پیگیری پیشرفت</span></div>
-        </div>
-        <div className="mh-scene" ref={scene}>
-          <div className="mh-scene-grid" aria-hidden="true" />
-          <div className="mh-orb" aria-hidden="true"><div /><i /><b /></div>
-          <div className="mh-orbit mh-orbit-one" aria-hidden="true" /><div className="mh-orbit mh-orbit-two" aria-hidden="true" />
-          <div className="mh-stage">
-            <div className="mh-panel-layer mh-layer-back" aria-hidden="true" /><div className="mh-panel-layer mh-layer-mid" aria-hidden="true" />
-            <div className="mh-planner">
-              <div className="mh-planner-head"><span className="mh-tile"><CalendarDays size={22} /></span><div><b>این هفته، یک قدم جلوتر</b><small>برنامهٔ مطالعاتی من</small></div><span className="mh-sample">نمونه</span></div>
-              <div className="mh-days" aria-label="انتخاب روز در برنامه نمونه">{days.map((name, index) => <button key={name} onClick={() => setDay(index)} aria-pressed={day === index} className={day === index ? 'selected' : ''}><span>{name}</span><b>{fa.format(index + 14)}</b><i /></button>)}</div>
-              <div className="mh-plan-label"><span>{days[day]}؛ قدم‌های امروز</span><span><Clock3 size={13} /> ۳ فعالیت</span></div>
-              <div className="mh-tasks" key={day}>
-                {demo[day].map(([task, description], index) => (
-                  <div className={`mh-task mh-task-${index}`} key={task}>
-                    <span className="mh-task-icon">{index === 0 ? <BookOpen size={19} /> : index === 1 ? <Target size={19} /> : <ClipboardCheck size={19} />}</span>
-                    <div><b>{task}</b><small>{description}</small></div>
-                    <time>{['۰۸:۰۰', '۱۰:۱۵', '۱۳:۰۰'][index]}</time>
-                    {index === 0 ? <span className="mh-task-done"><Check size={13} /></span> : <span className="mh-task-circle" />}
-                  </div>
-                ))}
-              </div>
-              <div className="mh-plan-bottom">
-                <span><i /> قدم اول انجام شد</span>
-                <span className="mh-plan-hint"><Mouse size={14} aria-hidden="true" /> روزهای برنامه را انتخاب کن و یک نمونه ببین</span>
-              </div>
-              <div className="mh-progress"><i /></div>
-            </div>
-            <div className="mh-floating mh-advisor"><span className="mh-advisor-avatar"><GraduationCap /><i /></span><div><small>تنها پیش نمی‌ری</small><b>مشاورت کنارته.</b></div><MessageCircleMore size={19} /></div>
-            <div className="mh-floating mh-growth"><div><span className="mh-growth-icon"><ChartNoAxesCombined size={19} /></span><span>گزارش پیشرفت</span></div><b>هر روز، بهتر از دیروز</b><div className="mh-bars" aria-hidden="true">{[26, 42, 36, 60, 51, 76, 94].map((height, index) => <i key={index} style={{ '--bar': height + '%', '--i': index } as CSSProperties} />)}</div><small>نمایش نمونهٔ روند مطالعه</small></div>
-            <span className="mh-spark mh-spark-one" aria-hidden="true">✦</span><span className="mh-spark mh-spark-two" aria-hidden="true">✧</span>
-          </div>
         </div>
       </section>
-      <div className="mh-strip"><div className="mh-wrap"><span>از برنامه تا نتیجه، همراهت هستیم</span><b><CalendarDays /> برنامه‌ریزی</b><i /><b><Users /> مشاوره</b><i /><b><ClipboardCheck /> آزمون</b><i /><b><ChartNoAxesCombined /> تحلیل پیشرفت</b></div></div>
+
+      <section className="mh-section mh-path-section" id="preview-path"><div className="mh-wrap"><div className="mh-center mh-reveal"><span className="mh-overline">شروعش ساده‌تر از چیزیه که فکر می‌کنی</span><h2>چهار قدم، تا مسیر خودت.</h2><p>لازم نیست از همین اول همه جواب‌ها را بدانی.</p></div><div className="mh-journey">{journey.map(([title, text], index) => <article className="mh-reveal" key={title}><div className="mh-step-marker"><span>{fa.format(index + 1).padStart(2, '۰')}</span>{index < 3 && <ArrowLeft size={18} />}</div><h3>{title}</h3><p>{text}</p></article>)}</div><div className="mh-centered-action"><Link className="mh-btn" to="/register">قدم اول رو بردار <ArrowLeft size={18} /></Link></div></div></section>
 
       <section className="mh-section mh-wrap" id="preview-services">
         <div className="mh-section-head mh-reveal"><div><span className="mh-overline">هر چیزی که برای مسیرت نیاز داری</span><h2>روی درس خواندن تمرکز کن.<br /><span>ابزارهایش اینجاست.</span></h2></div><p>از اولین برنامه تا بررسی نتیجه؛<br />تمام خدمات در یک فضای یکپارچه.</p></div>
@@ -188,9 +153,32 @@ export default function HomePreviewPage() {
         </div>
       </section>
 
-      <section className="mh-section mh-path-section" id="preview-path"><div className="mh-wrap"><div className="mh-center mh-reveal"><span className="mh-overline">شروعش ساده‌تر از چیزیه که فکر می‌کنی</span><h2>چهار قدم، تا مسیر خودت.</h2><p>لازم نیست از همین اول همه جواب‌ها را بدانی.</p></div><div className="mh-journey">{journey.map(([title, text], index) => <article className="mh-reveal" key={title}><div className="mh-step-marker"><span>{fa.format(index + 1).padStart(2, '۰')}</span>{index < 3 && <ArrowLeft size={18} />}</div><h3>{title}</h3><p>{text}</p></article>)}</div><div className="mh-centered-action"><Link className="mh-btn" to="/register">قدم اول رو بردار <ArrowLeft size={18} /></Link></div></div></section>
+      <section className="mh-example mh-wrap"><div className="mh-example-copy"><span className="mh-overline">نمونه</span><h2>برنامهٔ مطالعاتی من</h2><p>روزهای برنامه را انتخاب کن و یک نمونه ببین</p></div>        <div className="mh-scene">
+          <div className="mh-stage">
+            <div className="mh-planner">
+              <div className="mh-planner-head"><span className="mh-tile"><CalendarDays size={22} /></span><div><b>این هفته، یک قدم جلوتر</b></div></div>
+              <div className="mh-days" aria-label="انتخاب روز در برنامه نمونه">{days.map((name, index) => <button key={name} onClick={() => setDay(index)} aria-pressed={day === index} className={day === index ? 'selected' : ''}><span>{name}</span><b>{fa.format(index + 14)}</b><i /></button>)}</div>
+              <div className="mh-plan-label"><span>{days[day]}؛ قدم‌های امروز</span><span><Clock3 size={13} /> ۳ فعالیت</span></div>
+              <div className="mh-tasks" key={day}>
+                {demo[day].map(([task, description], index) => (
+                  <div className={`mh-task mh-task-${index}`} key={task}>
+                    <span className="mh-task-icon">{index === 0 ? <BookOpen size={19} /> : index === 1 ? <Target size={19} /> : <ClipboardCheck size={19} />}</span>
+                    <div><b>{task}</b><small>{description}</small></div>
+                    <time>{['۰۸:۰۰', '۱۰:۱۵', '۱۳:۰۰'][index]}</time>
+                    {index === 0 ? <span className="mh-task-done"><Check size={13} /></span> : <span className="mh-task-circle" />}
+                  </div>
+                ))}
+              </div>
+              <div className="mh-plan-bottom">
+                <span><i /> قدم اول انجام شد</span>
 
-      <section className="mh-section mh-wrap" id="preview-audiences"><div className="mh-audience mh-reveal"><div className="mh-audience-copy"><span className="mh-overline">دو نقش، یک هدف</span><h2>هرکس ابزار خودش را دارد.</h2><div className="mh-role-switch" role="group" aria-label="نمایش امکانات هر نقش">{audiences.map((item, index) => <button key={item.title} aria-pressed={audience === index} onClick={() => setAudience(index)}><item.icon size={17} />{item.title}</button>)}</div><div key={audience} className="mh-role-content" aria-live="polite"><h3>{person.heading}</h3><p>{person.text}</p><ul>{person.items.map(item => <li key={item}><Check size={16} />{item}</li>)}</ul><Link className="mh-inline-link" to="/register">{person.action}<ArrowLeft size={18} /></Link></div></div><div className="mh-role-art"><span className="mh-role-core"><person.icon strokeWidth={1.1} /></span><span className="mh-role-chip top"><CalendarDays /> برنامه روشن</span><span className="mh-role-chip bottom"><ChartNoAxesCombined /> پیشرفت قابل پیگیری</span><p>کنار هم، یک قدم جلوتر.</p></div></div></section>
+              </div>
+              <div className="mh-progress"><i /></div>
+            </div>
+          </div>
+        </div>
+</section>
+      <section className="mh-section mh-wrap" id="preview-audiences"><div className="mh-audience mh-reveal"><div className="mh-audience-copy"><span className="mh-overline">دو نقش، یک هدف</span><h2>هرکس ابزار خودش را دارد.</h2><div className="mh-role-switch" role="group" aria-label="نمایش امکانات هر نقش">{audiences.map((item, index) => <button key={item.title} aria-pressed={audience === index} onClick={() => setAudience(index)}><item.icon size={17} />{item.title}</button>)}</div><div key={audience} className="mh-role-content" aria-live="polite"><h3>{person.heading}</h3><p>{person.text}</p><ul>{person.items.map(item => <li key={item}><Check size={16} />{item}</li>)}</ul><Link className="mh-inline-link" to="/register">{person.action}<ArrowLeft size={18} /></Link></div></div></div></section>
 
       <section className="mh-section mh-wrap" id="preview-pricing" ref={pricing}><div className="mh-center mh-reveal"><span className="mh-overline">همراهی، به انتخاب تو</span><h2>طرح مناسب مسیرت را پیدا کن.</h2><p>مدت همراهی، قیمت و امکانات هر اشتراک را بررسی کن.</p></div><div className="mh-prices">
         {plans.isPending ? <div className="mh-price-state" role="status"><span className="mh-loading-dot" /> در حال دریافت تعرفه‌های به‌روز…</div> : plans.isError ? <div className="mh-price-state" role="status"><CreditCard /><h3>تعرفه‌ها فعلاً در دسترس نیستند.</h3><p>برای دریافت قیمت‌های به‌روز دوباره تلاش کن.</p><button className="mh-btn mh-btn-outline" onClick={() => void plans.refetch()} disabled={plans.isFetching}>{plans.isFetching ? 'در حال دریافت…' : 'دریافت دوباره تعرفه‌ها'}</button></div> : visiblePlans.length ? visiblePlans.map((plan) => <article className={'mh-price ' + (plan.period === 'yearly' && plan.active !== false ? 'mh-price-featured ' : '') + (plan.active === false ? 'mh-price-unavailable' : '')} key={plan.id}>{plan.period === 'yearly' && plan.active !== false && <span className="mh-price-popular">انتخاب محبوب</span>}<h3>{subscriptionPlanName(plan)}</h3><div className="mh-price-amount"><strong>{plan.price > 0 ? fa.format(plan.price) : 'تعرفه اعلام نشده'}</strong>{plan.price > 0 && <span>تومان</span>}</div><ul>{plan.features.map(feature => <li key={feature}><Check size={17} />{feature}</li>)}</ul>{plan.active === false ? <span className="mh-price-disabled">این طرح فعلاً در دسترس نیست</span> : <Link className={'mh-btn ' + (plan.period === 'yearly' ? '' : 'mh-btn-outline')} to="/register">انتخاب این طرح <ArrowLeft size={17} /></Link>}</article>) : <div className="mh-price-state"><h3>هنوز طرحی تعریف نشده است.</h3><p>پس از فعال‌شدن اشتراک‌ها، مشخصات و تعرفه‌ها اینجا نمایش داده می‌شود.</p></div>}
@@ -203,8 +191,7 @@ export default function HomePreviewPage() {
         ['هوش مصنوعی جای مشاور را می‌گیرد؟', 'خیر. پیشنهادهای هوشمند ابزار کمکی هستند و برنامه با نظر مشاور پیش می‌رود.'],
       ].map(([question, answer]) => <details key={question}><summary>{question}<ChevronDown size={19} /></summary><p>{answer}</p></details>)}</div></section>
 
-      <section className="mh-final mh-wrap mh-reveal"><span className="mh-overline"><Sparkles size={17} /> آینده، از قدم امروز شروع می‌شود</span><h2>این بار، با یک مسیر روشن شروع کن.</h2><p>هدفت را بگو؛ قدم‌های بعدی را با هم مشخص می‌کنیم.</p><Link className="mh-btn" to="/register">بزن بریم، مسیر من! <ArrowLeft size={20} /></Link></section>
     </main>
-    <footer className="mh-footer mh-wrap"><div className="mh-footer-main"><div><Brand light /><p>برنامه‌ریزی درسی، مشاوره و پیگیری پیشرفت.<br />هر هفته، یک قدم روشن‌تر.</p></div><div><h3>کشف مسیر</h3><a href="#preview-services">تمام خدمات</a><a href="#preview-path">مراحل شروع</a><a href="#preview-pricing">تعرفه اشتراک‌ها</a></div><div><h3>همراه ما باش</h3><Link to="/register">ثبت‌نام دانش‌آموز و مشاور</Link><Link to="/login">ورود به حساب کاربری</Link><a href="#preview-audiences">آشنایی با پنل‌ها</a></div><div className="mh-trust-seal"><h3>اعتماد و مجوزها</h3><a referrerPolicy="origin" target="_blank" rel="noopener noreferrer" href="https://trustseal.enamad.ir/?id=7969734&Code=P0QgzwjmlWwPbqTzimJMIpxA0s8IcoMF" aria-label="مشاهده اعتبار نماد اعتماد الکترونیکی مهیاد"><img referrerPolicy="origin" src="https://trustseal.enamad.ir/logo.aspx?id=7969734&Code=P0QgzwjmlWwPbqTzimJMIpxA0s8IcoMF" alt="نماد اعتماد الکترونیکی مهیاد" loading="lazy" /></a></div></div><div className="mh-footer-bottom"><span>مهیاد · همراه مسیر یادگیری تو</span><a href="#preview-top">برگشت به بالا <ArrowUpLeft size={16} /></a></div></footer>
+    <footer className="mh-footer mh-wrap"><div className="mh-footer-main"><div><Brand light /><p>برنامه‌ریزی درسی، مشاوره و پیگیری پیشرفت.<br />هر هفته، یک قدم روشن‌تر.</p></div><div><h3>کشف مسیر</h3><a href="#preview-services">تمام خدمات</a><a href="#preview-path">مراحل شروع</a><a href="#preview-pricing">تعرفه اشتراک‌ها</a></div><div><h3>همراه ما باش</h3><Link to="/register">ثبت‌نام دانش‌آموز و مشاور</Link><Link to="/login">ورود به حساب کاربری</Link><a href="#preview-audiences">آشنایی با پنل‌ها</a></div><div className="mh-trust-seal"><h3>اعتماد و مجوزها</h3><a referrerPolicy="origin" target="_blank" rel="noopener noreferrer" href="https://trustseal.enamad.ir/?id=7969734&Code=P0QgzwjmlWwPbqTzimJMIpxA0s8IcoMF" aria-label="مشاهده اعتبار نماد اعتماد الکترونیکی مهیاد"><img referrerPolicy="origin" src="https://trustseal.enamad.ir/logo.aspx?id=7969734&Code=P0QgzwjmlWwPbqTzimJMIpxA0s8IcoMF" alt="نماد اعتماد الکترونیکی مهیاد" loading="lazy" /></a></div></div><SiteFooterDetails/><div className="mh-footer-bottom"><span>مهیاد · همراه مسیر یادگیری تو</span><a href="#preview-top">برگشت به بالا <ArrowUpLeft size={16} /></a></div></footer>
   </div>
 }

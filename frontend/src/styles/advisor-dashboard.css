@@ -32,7 +32,7 @@
   display: inline-flex;
   align-items: center;
   gap: .25rem;
-  color: #5935ac;
+  color: var(--campus-accent);
   font-size: .9rem;
 }
 .advisor-followup .panel-title a svg { width: 16px; }
@@ -51,9 +51,9 @@
 .advisor-student-name,
 .advisor-student-progress,
 .advisor-chat-link { display: inline-flex; align-items: center; gap: .5rem; }
-.advisor-student-name { color: #5536a1; }
+.advisor-student-name { color: var(--campus-accent); }
 .advisor-student-name .avatar { flex: 0 0 2rem; width: 2rem; height: 2rem; }
-.advisor-student-progress progress { width: clamp(35px, 5vw, 75px); height: 7px; accent-color: #7049ce; }
+.advisor-student-progress progress { width: clamp(35px, 5vw, 75px); height: 7px; accent-color: var(--campus-accent); }
 .advisor-plan-expired { color: #a82a39; font-weight: 700; }
 .advisor-chat-link {
   position: relative;
@@ -61,8 +61,8 @@
   min-width: 42px;
   min-height: 42px;
   border-radius: 9px;
-  color: #5b39b2;
-  background: #f3edff;
+  color: var(--campus-accent);
+  background: var(--campus-wash);
 }
 .advisor-chat-link svg { width: 19px; height: 19px; }
 .advisor-report-status { display: inline-flex; vertical-align: middle; }
@@ -89,7 +89,7 @@
   align-items: end;
   justify-content: center;
   height: 135px;
-  background: repeating-linear-gradient(to top,#ede7f3 0 1px,transparent 1px 25%);
+  background: repeating-linear-gradient(to top,var(--campus-line) 0 1px,transparent 1px 25%);
 }
 .advisor-chart-bar {
   position: relative;
@@ -97,9 +97,9 @@
   max-width: 42px;
   min-height: 2px;
   border-radius: 5px 5px 0 0;
-  background: #7952cc;
+  background: var(--campus-accent);
 }
-.advisor-chart-bar b { position: absolute; bottom: calc(100% + 4px); inset-inline: 0; color: #4d2f90; white-space: nowrap; }
+.advisor-chart-bar b { position: absolute; bottom: calc(100% + 4px); inset-inline: 0; color: var(--campus-accent); white-space: nowrap; }
 .advisor-chart-bars time { font-size: .85rem; color: #554a64; white-space: nowrap; }
 .advisor-progress-chart figcaption { margin-top: 1rem; font-size: .9rem; line-height: 1.9; color: #5c506b; }
 @media (max-width: 520px) {

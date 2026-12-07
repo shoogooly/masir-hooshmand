@@ -78,3 +78,12 @@
     .workspace[data-campus] .metric{min-width:0;flex-wrap:wrap;padding:12px}
   }
 }
+
+@media screen {
+  .workspace:is([data-campus=advisor],[data-campus=student]):not(.mobile-workspace) {
+    --primary:var(--campus-accent);
+    --purple:var(--campus-accent);
+  }
+  .workspace:is([data-campus=advisor],[data-campus=student]):not(.mobile-workspace) .app-main :is(.panel-title a,.btn-outline,.text-button,.student-advisor-strip a,.section-head small) {color:var(--campus-accent)}
+  .workspace:is([data-campus=advisor],[data-campus=student]):not(.mobile-workspace) .app-main :is(.btn-primary,.small-primary) {background:var(--campus-accent);color:white}
+}
