@@ -409,7 +409,7 @@ class SchoolScheduleUpdate(BaseModel):
     @field_validator("extra_classes")
     @classmethod
     def valid_extras(cls, value):
-        if any(len(str(item)) > 1000 for item in value.values()):
+        if any(len(str(item)) > 16000 for item in value.values()):
             raise ValueError("توضیحات کلاس‌ها بیش از حد مجاز است")
         return value
 

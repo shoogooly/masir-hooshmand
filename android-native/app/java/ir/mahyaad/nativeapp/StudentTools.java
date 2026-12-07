@@ -28,18 +28,7 @@ final class StudentTools {
         app.text(grades,app.studentCopy("معدل پایه‌ها","معدل‌های هر پایه"),16,PURPLE,true);
         EditText[] averages=new EditText[6];
         for (int i=0;i<averages.length;i++) averages[i]=input(app,grades,profile,"average_grade"+(i+7),persian("پایه "+(i+7)),NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        String[] days={"شنبه","یکشنبه","دوشنبه","سه‌شنبه","چهارشنبه","پنجشنبه","جمعه"};
-        EditText[] school=new EditText[days.length],extras=new EditText[days.length];
-        JSONObject schedule=obj(profile,"school_schedule"), supplemental=obj(profile,"extra_classes");
-        for (int i=0;i<days.length;i++) {
-            LinearLayout day=app.card(app.body());
-            app.text(day,days[i],16,PURPLE,true);
-            JSONArray classes=array(schedule.opt(days[i]));
-            List<String> periods=new ArrayList<>();
-            for (int j=0;j<classes.length();j++) periods.add(classes.optString(j));
-            school[i]=app.field(day,app.studentCopy("درس‌های مدرسه، هر مورد یک خط","درس‌های مدرسه رو هر کدوم توی یه خط بنویس"),String.join("\n",periods),TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE);
-            extras[i]=input(app,day,supplemental,days[i],app.studentCopy("کلاس فوق‌برنامه","کلاس‌های اضافه‌ات چی‌ان؟"),TEXT);
-        }
+        SchoolEditor editor=new SchoolEditor(app,profile);
         Button save=app.action(app.body(),app.studentCopy("ذخیره مشخصات","مشخصاتم رو ذخیره کن"),true,null);
         save.setOnClickListener(v -> {
             JSONObject payload=new JSONObject();
@@ -54,15 +43,7 @@ final class StudentTools {
                         payload.put("average_grade"+(i+7),grade);
                     }
                 }
-                JSONObject scheduleUpdate=new JSONObject(),extraUpdate=new JSONObject();
-                for(int i=0;i<days.length;i++) {
-                    JSONArray classes=new JSONArray();
-                    for(String item:value(school[i]).split("\n")) if(!item.trim().isEmpty()) classes.put(item.trim());
-                    scheduleUpdate.put(days[i],classes);
-                    extraUpdate.put(days[i],value(extras[i]));
-                }
-                payload.put("school_schedule",scheduleUpdate);
-                payload.put("extra_classes",extraUpdate);
+                editor.read();payload.put("school_schedule",editor.schedule);payload.put("extra_classes",editor.extras);
             } catch (Exception invalid) { app.toast(app.studentCopy("مقادیر فرم را بررسی کنید.","یه نگاه دوباره به چیزهایی که نوشتی بنداز.")); return; }
             app.submit(save,() -> app.api().call("PATCH","/profile",payload),ignored -> {
                 app.toast(app.studentCopy("مشخصات ذخیره شد.","مشخصاتت رفت توی دفتر!"));

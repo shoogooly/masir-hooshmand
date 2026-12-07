@@ -74,6 +74,28 @@ final class Planner {
         items = rows(array(state.opt("items")));
     }
 
+    private void importSchool(){
+        if(!timed()){app.toast("نوع برنامه را زمانی انتخاب کنید");return;}
+        app.load(()->app.api().call("GET","/advisors/students/"+student+"/report",null),report->{
+            JSONObject profile=obj((JSONObject)report,"profile"),schedule=obj(profile,"school_schedule"),extras=obj(profile,"extra_classes");
+            List<JSONObject> added=new ArrayList<>();
+            for(int d=0;d<count;d++){
+                String name=WEEKDAYS[offset(d).get(Calendar.DAY_OF_WEEK)];JSONObject detail=SchoolEditor.details(extras,name);
+                JSONArray lessons=array(schedule.opt(name)),ranges=new JSONArray();List<String> names=new ArrayList<>();
+                for(int l=0;l<lessons.length();l++)if(!lessons.optString(l).trim().isEmpty())names.add(lessons.optString(l));
+                if(!names.isEmpty())ranges.put(json("title","مدرسه\n"+String.join("، ",names)+"\n"+extras.optString(name).replace("\n"," "),"start",detail.optString("start"),"end",detail.optString("end")));
+                JSONArray classes=array(detail.opt("classes"));for(int c=0;c<classes.length();c++)if(!classes.optJSONObject(c).optString("title").trim().isEmpty())ranges.put(classes.optJSONObject(c));
+                for(int r=0;r<ranges.length();r++){
+                    JSONObject range=ranges.optJSONObject(r);String a=range.optString("start"),b=range.optString("end");
+                    try{SchoolEditor.validate(a,b);}catch(Exception e){app.toast("ساعت مدرسه و کلاس را اصلاح کنید");return;}
+                    List<JSONObject> all=new ArrayList<>(items);all.addAll(added);
+                    for(JSONObject item:all)if(dayIndex(item)==d&&a.compareTo(item.optString("end"))<0&&b.compareTo(item.optString("start"))>0){app.toast("بازه‌های مدرسه با برنامه هم‌پوشانی دارند");return;}
+                    added.add(json("id",UUID.randomUUID().toString(),"dayId","day-"+d,"start",a,"end",b,"title",range.optString("title")));
+                }
+            }
+            for(JSONObject block:added){if(block.optString("start").compareTo(start)<0)start=block.optString("start");if(block.optString("end").compareTo(end)>0)end=block.optString("end");}items.addAll(added);refresh();app.toast("بازه‌ها اضافه شدند");
+        });
+    }
     private void render() {
         app.layout("برنامه‌ساز", publishedPlan ? "ویرایش برنامه منتشرشده" : activeId.isEmpty() ? "برنامه جدید" : "ویرایش پیش‌نویس", null);
         LinearLayout form = app.card(app.body());
@@ -111,6 +133,8 @@ final class Planner {
             sync();
             app.open(this::ai);
         });
+        app.action(form,"ویرایش برنامه مدرسه",false,()->app.open(()->SchoolEditor.advisor(app,student)));
+        app.action(form,"وارد کردن مدرسه و کلاس تقویتی",false,this::importSchool);
         Button previous = app.action(form, "کپی برنامه هفته قبل", false, null);
         previous.setOnClickListener(v -> copyPrevious(previous));
         for (int i = 0; i < count; ++i) renderDay(i);

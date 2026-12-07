@@ -53,7 +53,7 @@ export function MobileAbout() {
   return <section className="mobile-entry-card mobile-about">
     <img className="mobile-entry-logo" src="/brand/mahyaad-logo.png" alt="مهیاد" />
     <h1>مسیر هوشمند یادگیری</h1>
-    <p>نسخه ۱.۲</p>
+    <p>نسخه ۱.۳</p>
     <a className="mobile-entry-button" href="/">ورود به سایت مهیاد</a>
   </section>
 }
