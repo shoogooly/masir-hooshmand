@@ -133,27 +133,8 @@ export default function HomePreviewPage() {
           <p>برنامهٔ درسی مخصوص تو، مشاوری که کنارت می‌ماند و گزارشی که پیشرفتت را نشان می‌دهد.<br /><strong>همه در یک جا: مهیاد.</strong></p>
           <div className="mh-actions"><Link to="/register" className="mh-btn">مسیر من رو بساز <ArrowLeft size={20} /></Link><a href="#preview-services" className="mh-demo-link"><span><Play size={15} fill="currentColor" /></span> کشف امکانات</a></div>
         </div>
-      </section>
-
-      <section className="mh-section mh-path-section" id="preview-path"><div className="mh-wrap"><div className="mh-center mh-reveal"><span className="mh-overline">شروعش ساده‌تر از چیزیه که فکر می‌کنی</span><h2>چهار قدم، تا مسیر خودت.</h2><p>لازم نیست از همین اول همه جواب‌ها را بدانی.</p></div><div className="mh-journey">{journey.map(([title, text], index) => <article className="mh-reveal" key={title}><div className="mh-step-marker"><span>{fa.format(index + 1).padStart(2, '۰')}</span>{index < 3 && <ArrowLeft size={18} />}</div><h3>{title}</h3><p>{text}</p></article>)}</div><div className="mh-centered-action"><Link className="mh-btn" to="/register">قدم اول رو بردار <ArrowLeft size={18} /></Link></div></div></section>
-
-      <section className="mh-section mh-wrap" id="preview-services">
-        <div className="mh-section-head mh-reveal"><div><span className="mh-overline">هر چیزی که برای مسیرت نیاز داری</span><h2>روی درس خواندن تمرکز کن.<br /><span>ابزارهایش اینجاست.</span></h2></div><p>از اولین برنامه تا بررسی نتیجه؛<br />تمام خدمات در یک فضای یکپارچه.</p></div>
-        <div className="mh-services">
-          {services.map(service => (
-            <details className="mh-service" key={service.label}>
-              <summary>
-                <span className="mh-service-icon"><service.icon size={21} /></span>
-                <span><small>{service.label}</small><strong>{service.title}</strong></span>
-                <ChevronDown size={18} />
-              </summary>
-              <p>{service.text}</p>
-            </details>
-          ))}
-        </div>
-      </section>
-
-      <section className="mh-example mh-wrap"><div className="mh-example-copy"><span className="mh-overline">نمونه</span><h2>برنامهٔ مطالعاتی من</h2><p>روزهای برنامه را انتخاب کن و یک نمونه ببین</p></div>        <div className="mh-scene">
+      <section className="mh-example"><div className="mh-example-copy"><span className="mh-overline">نمونه</span><h2>برنامهٔ مطالعاتی من</h2><p>روزهای برنامه را انتخاب کن و یک نمونه ببین</p></div>
+        <div className="mh-scene">
           <div className="mh-stage">
             <div className="mh-planner">
               <div className="mh-planner-head"><span className="mh-tile"><CalendarDays size={22} /></span><div><b>این هفته، یک قدم جلوتر</b></div></div>
@@ -178,6 +159,27 @@ export default function HomePreviewPage() {
           </div>
         </div>
 </section>
+      </section>
+
+      <section className="mh-section mh-path-section" id="preview-path"><div className="mh-wrap"><div className="mh-center mh-reveal"><span className="mh-overline">شروعش ساده‌تر از چیزیه که فکر می‌کنی</span><h2>چهار قدم، تا مسیر خودت.</h2><p>لازم نیست از همین اول همه جواب‌ها را بدانی.</p></div><div className="mh-journey">{journey.map(([title, text], index) => <article className="mh-reveal" key={title}><div className="mh-step-marker"><span>{fa.format(index + 1).padStart(2, '۰')}</span>{index < 3 && <ArrowLeft size={18} />}</div><h3>{title}</h3><p>{text}</p></article>)}</div><div className="mh-centered-action"><Link className="mh-btn" to="/register">قدم اول رو بردار <ArrowLeft size={18} /></Link></div></div></section>
+
+      <section className="mh-section mh-wrap" id="preview-services">
+        <div className="mh-section-head mh-reveal"><div><span className="mh-overline">هر چیزی که برای مسیرت نیاز داری</span><h2>روی درس خواندن تمرکز کن.<br /><span>ابزارهایش اینجاست.</span></h2></div><p>از اولین برنامه تا بررسی نتیجه؛<br />تمام خدمات در یک فضای یکپارچه.</p></div>
+        <div className="mh-services">
+          {services.map(service => (
+            <details className="mh-service" key={service.label}>
+              <summary>
+                <span className="mh-service-icon"><service.icon size={21} /></span>
+                <span><small>{service.label}</small><strong>{service.title}</strong></span>
+                <ChevronDown size={18} />
+              </summary>
+              <p>{service.text}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
+
       <section className="mh-section mh-wrap" id="preview-audiences"><div className="mh-audience mh-reveal"><div className="mh-audience-copy"><span className="mh-overline">دو نقش، یک هدف</span><h2>هرکس ابزار خودش را دارد.</h2><div className="mh-role-switch" role="group" aria-label="نمایش امکانات هر نقش">{audiences.map((item, index) => <button key={item.title} aria-pressed={audience === index} onClick={() => setAudience(index)}><item.icon size={17} />{item.title}</button>)}</div><div key={audience} className="mh-role-content" aria-live="polite"><h3>{person.heading}</h3><p>{person.text}</p><ul>{person.items.map(item => <li key={item}><Check size={16} />{item}</li>)}</ul><Link className="mh-inline-link" to="/register">{person.action}<ArrowLeft size={18} /></Link></div></div></div></section>
 
       <section className="mh-section mh-wrap" id="preview-pricing" ref={pricing}><div className="mh-center mh-reveal"><span className="mh-overline">همراهی، به انتخاب تو</span><h2>طرح مناسب مسیرت را پیدا کن.</h2><p>مدت همراهی، قیمت و امکانات هر اشتراک را بررسی کن.</p></div><div className="mh-prices">
