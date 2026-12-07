@@ -107,3 +107,15 @@ test.each(['01','04','07','10'])('season %s keeps ornaments on the top and botto
  expect(ornaments.length).toBeGreaterThan(0)
  expect(ornaments.every(item=>Boolean(item.closest('.print-season-strip')))).toBe(true)
 })
+// Numbers in interval descriptions must be Persian in both PDF themes.
+test.each([false,true])('PDF converts Latin and Arabic interval digits (colored=%s)',colored=>{
+ const plan={title:'برنامه',week_label:'هفته',days:[{label:'شنبه'}],day_start_time:'08:00',day_end_time:'09:00',activities:[
+  {day:'شنبه',start_time:'08:00',end_time:'09:00',title:'فصل 12\nتست ٣٤\nصفحه 56'}
+ ]} as WeeklyPlan
+ const sheet=createPrintSheet(document.createElement('div'),plan,colored)
+ const title=sheet.querySelector('.print-plan-card-title')!
+ expect(title.textContent).toContain('۱۲')
+ expect(title.textContent).toContain('۳۴')
+ expect(title.textContent).toContain('۵۶')
+ expect(title.textContent).not.toMatch(/[0-9٠-٩]/)
+})

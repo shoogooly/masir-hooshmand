@@ -310,6 +310,8 @@ def registration_options(education_level: str | None = None, db: Session = Depen
 def student_registration_options(education_level: str | None = None,
                                  user: User = Depends(current_account), db: Session = Depends(get_db)):
     result = registration_options(education_level, db)
+    if user.role == "student" and not user.referred_by_advisor_id:
+        result["data"]["advisors"] = []
     if user.role == "student" and user.referred_by_advisor_id:
         plan = db.get(SubscriptionPlan, "referral-free")
         used = db.scalar(select(Subscription.id).where(
@@ -330,17 +332,7 @@ def register_student(payload: StudentRegistration, db: Session = Depends(get_db)
     plan = db.get(SubscriptionPlan, payload.plan_id)
     if not plan or not plan.active or plan.period == "referral_free":
         raise HTTPException(404, "طرح انتخابی فعال نیست")
-    preferred = None
-    if payload.advisor_selection_mode == "self":
-        preferred = db.get(User, payload.advisor_id)
-        profile, _, remaining = advisor_capacity(db, payload.advisor_id or "")
-        if not preferred or preferred.role != "advisor" or preferred.status != "active" or not profile or profile.approval_status != "approved":
-            raise HTTPException(404, "مشاور انتخابی در دسترس نیست")
-        if ("lower_secondary" if payload.grade in {"هفتم", "هشتم", "نهم"} else "upper_secondary") not in advisor_levels(profile):
-            raise HTTPException(409, "مشاور انتخابی مربوط به مقطع تحصیلی دانش‌آموز نیست")
-        if remaining <= 0:
-            raise HTTPException(409, "ظرفیت این مشاور تکمیل شده است")
-    student = User(phone=payload.phone, full_name=payload.full_name, role="student", status="pending_assignment", onboarding_step="advisor_confirmation" if preferred else "advisor_assignment",
+    student = User(phone=payload.phone, full_name=payload.full_name, role="student", status="pending_assignment", onboarding_step="advisor_assignment",
                    profile_photo_json=json.dumps(payload.profile_photo.model_dump(), ensure_ascii=False) if payload.profile_photo else "")
     db.add(student)
     db.flush()
@@ -353,18 +345,15 @@ def register_student(payload: StudentRegistration, db: Session = Depends(get_db)
         average_grade12=payload.average_grade12,
         school_schedule_json=json.dumps(payload.school_schedule, ensure_ascii=False),
         extra_classes_json=json.dumps(payload.extra_classes, ensure_ascii=False),
-        advisor_selection_mode=payload.advisor_selection_mode, preferred_advisor_id=preferred.id if preferred else None,
+        advisor_selection_mode="admin", preferred_advisor_id=None,
     ))
     order = Order(user_id=student.id, plan_id=plan.id, amount=plan.price,
         idempotency_key=f"registration:{student.id}:{plan.id}")
     db.add(order)
     db.flush()
     order.status = "awaiting_advisor"
-    profile = db.scalar(select(StudentProfile).where(StudentProfile.user_id == student.id))
-    if preferred:
-        request_advisor(db, student, profile, preferred.id)
     audit(db, student.id, "registration.student_created", "user", student.id,
-        after={"plan_id": plan.id, "advisor_mode": payload.advisor_selection_mode})
+        after={"plan_id": plan.id, "advisor_mode": "admin"})
     db.commit()
     return ok({"user_id": student.id, "status": student.status, "order_id": order.id, "amount": order.amount, "next_step": student.onboarding_step})
 
@@ -777,7 +766,7 @@ def onboarding_student_selection(payload: StudentOnboardingSelection,
     if plan.period == "referral_free" and not user.referred_by_advisor_id:
         raise HTTPException(403, "این طرح فقط برای دانش‌آموز معرفی‌شده توسط مشاور است")
     preferred = None
-    selection_mode = payload.advisor_selection_mode
+    selection_mode = payload.advisor_selection_mode if user.referred_by_advisor_id else "admin"
     rejected_ids = set(db.scalars(select(AdvisorAssignment.advisor_id).where(AdvisorAssignment.student_id == user.id, AdvisorAssignment.approval_status == "rejected")).all())
     if payload.advisor_id in rejected_ids:
         raise HTTPException(409, "لطفاً مشاور دیگری انتخاب کنید")

@@ -8,7 +8,7 @@ import '../styles/plan-pdf-reference.css'
 export function singlePageSize(_width:number,_height:number){
  return {width:841.89,height:595.28,margin:18}
 }
-function node(tag:string,className:string,text?:string){const el=document.createElement(tag);el.className=className;if(text!==undefined)el.textContent=text;return el}
+function node(tag:string,className:string,text?:string){const el=document.createElement(tag);el.className=className;if(text!==undefined)el.textContent=text.replace(/[0-9٠-٩]/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d>='٠'?d.charCodeAt(0)-1632:Number(d)]);return el}
 const minutes=(time:string)=>{const [h,m]=time.split(':').map(Number);return h*60+m}
 const clock=(value:number)=>`${String(Math.floor(value/60)).padStart(2,'0')}:${String(value%60).padStart(2,'0')}`
 const faClock=(value:number)=>clock(value).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[Number(d)])
@@ -213,7 +213,8 @@ function encodePrintImage(canvas:HTMLCanvasElement){
 async function loadPlanPdfFonts(fonts:FontFaceSet){
  const loaded=await Promise.allSettled([
   fonts.load('700 16px PDFTitr','برنامه هفتگی'),
-  fonts.load('400 16px PDFIranSans','نام دانش‌آموز و مشاور')
+  fonts.load('400 16px PDFIranSans','نام دانش‌آموز و مشاور'),
+  fonts.load('600 15px PDFKoodak','مطالعه و تست ۱۲۳')
  ])
  if(loaded.some(result=>result.status==='rejected'||!result.value.some(face=>face.status==='loaded'))){
   throw new Error('فونت‌های PDF بارگذاری نشدند. اتصال اینترنت را بررسی و دوباره تلاش کنید.')

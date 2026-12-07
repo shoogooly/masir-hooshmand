@@ -1,3 +1,4 @@
+@font-face{font-family:PDFKoodak;src:url("/fonts/plan-pdf/BKoodak.ttf") format("truetype");font-weight:400 900;font-display:block}
 .planner-pdf-sheet.print-theme-color,.planner-pdf-sheet.print-theme-mono{width:1280px;height:880px;display:flex;flex-direction:column;gap:7px;padding:10px;background:#f7fbff;color:#171a38;font-family:Vazirmatn,Tahoma,sans-serif;overflow:hidden}
 .print-hero{direction:rtl;display:grid;grid-template-columns:110px minmax(0,1fr) minmax(0,1.3fr) minmax(0,1.1fr) minmax(0,1.1fr) 190px;gap:7px;flex:0 0 95px;min-height:0}
 .print-hero-tile,.print-hero-brand{min-width:0;min-height:0;border-radius:12px;padding:9px 11px;display:flex;flex-direction:column;justify-content:center;overflow:hidden;border:1px solid #d9dff2;box-shadow:0 2px 5px #25347112}
@@ -30,8 +31,8 @@
 .planner-pdf-sheet .print-plan-date span{font:900 15px/1.1 PlanTitr,"B Titr",Tahoma,sans-serif}
 .planner-pdf-sheet .print-plan-date b{font:900 23px/1.2 PlanTitr,"B Titr",Tahoma,sans-serif}
 .planner-pdf-sheet .print-plan-card .print-plan-card-title{flex-direction:column;font:800 18px/1.2 Vazirmatn,Tahoma,sans-serif}
-.planner-pdf-sheet .print-plan-card-first-line{display:block;font-weight:900;font-size:1.04em;line-height:1.4}
-.planner-pdf-sheet .print-plan-card-detail{display:block;font-weight:700;white-space:pre-wrap;line-height:1.4}
+.planner-pdf-sheet .print-plan-card-first-line{display:block;font-weight:900;font-size:1em;line-height:1.65}
+.planner-pdf-sheet .print-plan-card-detail{display:block;font-weight:700;white-space:pre-wrap;line-height:1.65}
 .planner-pdf-sheet .print-plan-date{position:relative;overflow:hidden}
 .planner-pdf-sheet .print-plan-date::before{content:"";position:absolute;left:0;top:0;bottom:0;width:9px;background:var(--day-border)}
 .planner-pdf-sheet .print-hero-tile{position:relative}
@@ -156,10 +157,10 @@
 .planner-pdf-sheet .print-plan-date b{font:900 23px/1.2 var(--pdf-title-font)}
 .planner-pdf-sheet .print-plan-date span{font:700 15px/1.1 var(--pdf-title-font)}
 .planner-pdf-sheet .print-plan-card .print-plan-time{font-family:var(--pdf-title-font)!important}
-.planner-pdf-sheet .print-plan-card .print-plan-card-title{font:400 17px/1.4 var(--pdf-body-font)}
+.planner-pdf-sheet .print-plan-card .print-plan-card-title{font:400 15px/1.65 PDFKoodak,"B Koodak",Tahoma,sans-serif}
 .planner-pdf-sheet .print-plan-card-first-line,
 .planner-pdf-sheet .print-plan-card-detail{
- font-family:var(--pdf-body-font);
+ font-family:PDFKoodak,"B Koodak",Tahoma,sans-serif;
  font-weight:600
 }
 .planner-pdf-sheet .print-plan-card-title,

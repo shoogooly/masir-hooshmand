@@ -119,7 +119,7 @@ export default function HomePreviewPage() {
       <Brand light />
       <nav id="mh-navigation" className={menu ? 'is-open' : ''} aria-label="منوی اصلی">
         <Link className="mh-compact-account" to="/login" onClick={() => setMenu(false)}>ورود</Link><Link className="mh-compact-account" to="/register" onClick={() => setMenu(false)}>ثبت‌نام</Link>
-        <Link to="/advisors" onClick={() => setMenu(false)}>معرفی مشاورین</Link><Link to="/articles" onClick={() => setMenu(false)}>مقالات</Link>{[['#preview-services', 'خدمات ما'], ['#preview-path', 'چطور شروع کنم؟'], ['#preview-pricing', 'تعرفه‌ها']].map(([href, text]) => <a key={href} href={href} onClick={() => setMenu(false)}>{text}</a>)}
+        <Link to="/articles" onClick={() => setMenu(false)}>مقالات</Link>{[['#preview-services', 'خدمات ما'], ['#preview-path', 'چطور شروع کنم؟'], ['#preview-pricing', 'تعرفه‌ها']].map(([href, text]) => <a key={href} href={href} onClick={() => setMenu(false)}>{text}</a>)}
       </nav>
       <div className="mh-header-actions"><Link className="mh-btn mh-btn-small mh-btn-outline mh-header-button mh-mobile-download" to="/mobile">دانلود نسخه موبایل مهیاد</Link><Link className="mh-btn mh-btn-small mh-btn-outline mh-header-button" to="/login">ورود</Link><Link className="mh-btn mh-btn-small mh-btn-outline mh-header-button" to="/register">شروع مسیر</Link></div>
       <button className="mh-menu" aria-label={menu ? 'بستن منو' : 'باز کردن منو'} aria-expanded={menu} aria-controls="mh-navigation" onClick={() => setMenu(!menu)}>{menu ? <X /> : <Menu />}</button>
