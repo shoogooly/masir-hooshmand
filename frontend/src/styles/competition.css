@@ -10,3 +10,14 @@
 .competition-periods [aria-pressed=true]{background:#33698f;color:white}.competition-board{margin:0;padding:0 24px 0 0}
 .competition-board li{padding:14px 8px;border-bottom:1px solid #e4edf1}.competition-board li span{float:left;font-variant-numeric:tabular-nums}
 .competition-board .is-me{background:#edf8f4;border-radius:12px}.competition-board b{overflow-wrap:anywhere}
+
+.competition-page .competition-identity{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:8px;align-items:center}
+.competition-page .competition-identity input{min-width:0;width:100%}
+.competition-page .competition-identity .btn{width:auto!important;min-width:0;padding:10px;font-size:.85rem;white-space:nowrap}
+.competition-page .competition-periods{display:flex;flex-wrap:nowrap}
+.competition-page .competition-periods button{min-width:0;flex:1;padding:8px 4px;white-space:nowrap}
+.competition-history-link{display:block;text-align:center;padding:12px;border:1px solid #bdd6e2;border-radius:12px;background:#e4f1f8;color:#315d7b;text-decoration:none}
+.competition-medals{list-style:none;padding:0}
+.competition-medals li b span{float:none}
+.competition-medals time{float:left;font-variant-numeric:tabular-nums}
+.competition-record-date{display:block;clear:both;margin-top:8px}

@@ -3,16 +3,16 @@ import { readFileSync } from 'node:fs'
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 
-const apkName = 'downloads/Mahyaad-1.5.apk'
-const apkDigest = '5b132cf3d7eccde21739a29e8b7dcbe8053079d1155b997a9b974b069ec30901'
+const apkName = 'downloads/Mahyaad-1.6.apk'
+const apkDigest = '307db7c50fd434469dddcc1944a916f242de8279e5e09795be8df61f001cdedd'
 
 // Assemble the original signed file at build time. Keep both parts out of the public directory.
 function androidDownload(): Plugin {
   const bundle = () => {
     const apk = Buffer.concat([0, 1].map(part =>
-      readFileSync(new URL(`./mobile-assets/Mahyaad-1.5.apk.part${part}`, import.meta.url))))
+      readFileSync(new URL(`./mobile-assets/Mahyaad-1.6.apk.part${part}`, import.meta.url))))
     if (createHash('sha256').update(apk).digest('hex') !== apkDigest) {
-      throw new Error('Mahyaad 1.5 APK failed its checksum')
+      throw new Error('Mahyaad 1.6 APK failed its checksum')
     }
     return apk
   }
@@ -27,7 +27,7 @@ function androidDownload(): Plugin {
         if (request.method !== 'GET' && request.method !== 'HEAD') return next()
         const apk = bundle()
         response.setHeader('Content-Type', 'application/vnd.android.package-archive')
-        response.setHeader('Content-Disposition', 'attachment; filename="Mahyaad-1.5.apk"')
+        response.setHeader('Content-Disposition', 'attachment; filename="Mahyaad-1.6.apk"')
         response.setHeader('Content-Length', apk.length)
         response.end(request.method === 'HEAD' ? undefined : apk)
       })

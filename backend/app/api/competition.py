@@ -1,4 +1,5 @@
 import unicodedata
+import jdatetime
 from datetime import datetime, timedelta, timezone
 from typing import Literal
 from zoneinfo import ZoneInfo
@@ -28,7 +29,57 @@ def period_start(now: datetime, period: str):
         day -= timedelta(days=1)
     if period == "weekly":
         day -= timedelta(days=(day.weekday() - 4) % 7)
+    if period == "monthly":
+        jalali = jdatetime.date.fromgregorian(date=day.date())
+        day = month_boundary(jalali.year, jalali.month)
     return day.astimezone(timezone.utc) if period != "all" else None
+
+
+def month_boundary(year, month):
+    date = jdatetime.date(year, month, 1).togregorian()
+    return datetime(date.year, date.month, date.day, 3, tzinfo=ZoneInfo("Asia/Tehran"))
+
+
+def previous_boundary(end, period):
+    if period == "weekly":
+        return end - timedelta(days=7)
+    jalali = jdatetime.date.fromgregorian(date=end.astimezone(ZoneInfo("Asia/Tehran")).date())
+    year, month = (jalali.year - 1, 12) if jalali.month == 1 else (jalali.year, jalali.month - 1)
+    return month_boundary(year, month).astimezone(timezone.utc)
+
+
+def boundary_label(value):
+    return jdatetime.date.fromgregorian(date=value.astimezone(ZoneInfo("Asia/Tehran")).date()).strftime("%Y/%m/%d")
+
+
+def competition_snapshot(db, boundary):
+    condition = CompetitionInterval.user_id == CompetitionMember.user_id
+    if boundary:
+        condition = and_(condition, CompetitionInterval.ended_at > boundary)
+    return db.execute(select(
+        CompetitionMember.user_id, CompetitionMember.username, CompetitionMember.running_since,
+        CompetitionInterval.started_at, CompetitionInterval.ended_at
+    ).select_from(CompetitionMember).join(User, User.id == CompetitionMember.user_id)
+      .outerjoin(CompetitionInterval, condition)
+      .where(User.role == "student", User.status == "active")).all()
+
+
+def rank_snapshot(records, boundary, end, viewer):
+    totals, identities = {}, {}
+    for person, username, running, first, last in records:
+        if person not in totals:
+            identities[person] = username
+            totals[person] = 0.0
+            if running:
+                start = max(aware(running), boundary) if boundary else aware(running)
+                totals[person] += max(0, (end - start).total_seconds())
+        if first:
+            start = max(aware(first), boundary) if boundary else aware(first)
+            totals[person] += max(0, (min(aware(last), end) - start).total_seconds())
+    rows = [{"username": name, "seconds": int(totals[person]), "is_me": person == viewer}
+            for person, name in identities.items()]
+    rows.sort(key=lambda row: (-row["seconds"], row["username"]))
+    return rows
 
 
 class Identity(BaseModel):
@@ -116,31 +167,42 @@ def pause(user=Depends(student), db: Session = Depends(get_db)):
 
 
 @router.get("/students/competition/leaderboard")
-def leaderboard(period: Literal["daily", "weekly", "all"] = "daily",
+def leaderboard(period: Literal["daily", "weekly", "monthly", "all"] = "daily",
                 user=Depends(student), db: Session = Depends(get_db)):
     now = utcnow()
     boundary = period_start(now, period)
-    join_condition = CompetitionInterval.user_id == CompetitionMember.user_id
-    if boundary:
-        join_condition = and_(join_condition, CompetitionInterval.ended_at > boundary)
-    records = db.execute(select(
-        CompetitionMember.user_id, CompetitionMember.username, CompetitionMember.running_since,
-        CompetitionInterval.started_at, CompetitionInterval.ended_at
-    ).select_from(CompetitionMember).join(User, User.id == CompetitionMember.user_id).outerjoin(CompetitionInterval, join_condition).where(
-        User.role == "student", User.status == "active"))
-    totals = {}
-    identities = {}
-    for person, username, running, first, last in records:
-        if person not in totals:
-            totals[person] = 0.0
-            identities[person] = username
-            if running:
-                running_start = max(aware(running), boundary) if boundary else aware(running)
-                totals[person] += max(0, (now - running_start).total_seconds())
-        if first:
-            first = max(aware(first), boundary) if boundary else aware(first)
-            totals[person] += max(0, (min(aware(last), now) - first).total_seconds())
-    rows = [{"username": name, "seconds": int(totals[person]), "is_me": person == user.id}
-            for person, name in identities.items()]
-    rows.sort(key=lambda row: (-row["seconds"], row["username"]))
+    rows = rank_snapshot(competition_snapshot(db, boundary), boundary, now, user.id)
     return {"success": True, "data": {"rows": rows, "server_time": now, "period_start": boundary}}
+
+
+@router.get("/students/competition/history")
+def history(period: Literal["weekly", "monthly"] = "weekly",
+            user=Depends(student), db: Session = Depends(get_db)):
+    now = utcnow()
+    current_start = period_start(now, period)
+    school_date = jdatetime.date.fromgregorian(date=now.astimezone(ZoneInfo("Asia/Tehran")).date())
+    school_year = school_date.year if school_date.month >= 7 else school_date.year - 1
+    academic_start = month_boundary(school_year, 7).astimezone(timezone.utc)
+    if now < academic_start:
+        school_year -= 1
+        academic_start = month_boundary(school_year, 7).astimezone(timezone.utc)
+    windows = []
+    end = current_start
+    # Include five complete recent periods and every complete period in this school year.
+    while len(windows) < 5 or end > academic_start:
+        start = previous_boundary(end, period)
+        windows.append((start, end))
+        end = start
+    snapshot = competition_snapshot(db, windows[-1][0])
+    recent, records = [], []
+    for index, (start, end) in enumerate(windows):
+        label = boundary_label(start) + " تا " + boundary_label(end - timedelta(seconds=1))
+        rows = [row for row in rank_snapshot(snapshot, start, end, user.id) if row["seconds"] > 0][:5]
+        if index < 5:
+            recent.append({"label": label, "start": start, "end": end, "rows": rows})
+        if start >= academic_start:
+            records.extend({**row, "label": label} for row in rows)
+    records.sort(key=lambda row: (-row["seconds"], row["username"], row["label"]))
+    return {"success": True, "data": {
+        "period": period, "academic_year": str(school_year) + "–" + str(school_year + 1),
+        "records": records[:5], "periods": recent}}

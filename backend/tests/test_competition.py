@@ -84,3 +84,63 @@ def test_migration_creates_and_removes_competition_tables():
         assert "competition_intervals" in inspect(connection).get_table_names()
         migration.downgrade()
         assert inspect(connection).get_table_names() == ["users"]
+
+def test_monthly_reset_and_history_clips_running_sessions(monkeypatch):
+    import jdatetime
+    zone = ZoneInfo("Asia/Tehran")
+    first = jdatetime.date(1405, 9, 1).togregorian()
+    boundary = datetime(first.year, first.month, first.day, 3, tzinfo=zone).astimezone(timezone.utc)
+    assert api.period_start(boundary, "monthly") == boundary
+    assert api.period_start(boundary - timedelta(seconds=1), "monthly") == api.previous_boundary(boundary, "monthly")
+    assert api.previous_boundary(api.month_boundary(1404, 1), "monthly") == api.month_boundary(1403, 12).astimezone(timezone.utc)
+    now = boundary + timedelta(hours=2)
+    Base.metadata.create_all(engine)
+    with SessionLocal() as db:
+        db.add(User(id="archive-student", phone="09991000003", role="student", full_name="PRIVATE_ARCHIVE"))
+        db.flush()
+        db.add(CompetitionMember(user_id="archive-student", username="archive_user", running_since=boundary-timedelta(hours=2)))
+        db.commit()
+    actor = SimpleNamespace(id="archive-student", role="student")
+    app = FastAPI()
+    app.include_router(api.router)
+    app.dependency_overrides[current_user] = lambda: actor
+    monkeypatch.setattr(api, "utcnow", lambda: now)
+    with TestClient(app) as c:
+        monthly=c.get("/students/competition/leaderboard?period=monthly")
+        assert monthly.status_code == 200
+        own=next(row for row in monthly.json()["data"]["rows"] if row["is_me"])
+        assert own["seconds"] == 7200
+        for period in ("weekly","monthly"):
+            response=c.get("/students/competition/history?period="+period)
+            assert response.status_code == 200, response.text
+            assert "PRIVATE_ARCHIVE" not in response.text
+            data=response.json()["data"]
+            assert len(data["periods"]) == 5
+            assert len(data["records"]) <= 5
+            assert all(len(entry["rows"])<=5 for entry in data["periods"])
+        history=c.get("/students/competition/history?period=monthly").json()["data"]
+        own=next(row for row in history["periods"][0]["rows"] if row["is_me"])
+        assert own["seconds"] == 7200  # Last month receives only its part of the active interval.
+        assert datetime.fromisoformat(history["periods"][0]["end"].replace("Z","+00:00")) == boundary
+        # Pausing after the boundary must preserve the already completed month.
+        before=history["periods"]
+        c.post("/students/competition/pause")
+        after=c.get("/students/competition/history?period=monthly").json()["data"]["periods"]
+        assert before == after
+
+def test_history_ranks_five_winners_and_best_completed_periods(monkeypatch):
+    now = datetime(2026,12,12,12,tzinfo=timezone.utc)
+    current = api.period_start(now, "weekly")
+    snapshot=[]
+    for week in range(1,7):
+        start=current-timedelta(days=week*7)+timedelta(hours=1)
+        for rank in range(7):
+            seconds=(7-rank)*3600+week
+            snapshot.append((str(rank), "name_"+str(rank), None, start, start+timedelta(seconds=seconds)))
+    monkeypatch.setattr(api, "utcnow", lambda: now)
+    monkeypatch.setattr(api, "competition_snapshot", lambda db,boundary:snapshot)
+    data=api.history("weekly",SimpleNamespace(id="0"),None)["data"]
+    assert len(data["periods"]) == 5
+    assert all([row["username"] for row in period["rows"]]==["name_"+str(i) for i in range(5)] for period in data["periods"])
+    assert [row["seconds"] for row in data["records"]] == [7*3600+week for week in range(6,1,-1)]
+    assert len({row["label"] for row in data["records"]}) == 5

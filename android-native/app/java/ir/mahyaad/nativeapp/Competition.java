@@ -45,8 +45,15 @@ final class Competition {
         app.layout("رقابت", "رقابتی درس بخون!", null);
         card = app.card(app.body());
         username = app.field(card, "نام کاربری رقابت", "", TEXT);
+        LinearLayout identity = new LinearLayout(app);
+        identity.setOrientation(LinearLayout.HORIZONTAL);
+        card.removeView(username);
+        card.addView(identity);
+        identity.addView(username, new LinearLayout.LayoutParams(0, -2, 1));
         app.text(card, "در رتبه‌بندی فقط نام کاربری تو نمایش داده می‌شود. از نام و نام خانوادگی خود استفاده نکن.", 12, MUTED, false);
-        save = app.action(card, "ثبت نام کاربری", false, null);
+        save = app.action(identity, "ثبت نام کاربری", false, null);
+        save.setLayoutParams(new LinearLayout.LayoutParams(-2, -2));
+        save.setTextSize(13);
         save.setEnabled(false);
         save.setOnClickListener(v -> {
             String name = value(username);
@@ -65,12 +72,17 @@ final class Competition {
         timer.setGravity(android.view.Gravity.CENTER);
         LinearLayout filters = app.card(app.body());
         app.text(filters, "رتبه‌بندی مطالعه", 18, INK, true);
-        String[] values = {"daily", "weekly", "all"}, labels = {"روزانه", "هفتگی", "کل زمان مطالعه"};
+        LinearLayout periods = new LinearLayout(app);
+        periods.setOrientation(LinearLayout.HORIZONTAL); filters.addView(periods);
+        String[] values = {"daily", "weekly", "monthly"}, labels = {"روزانه", "هفتگی", "ماهانه"};
         for (int i = 0; i < values.length; i++) {
             final String next = values[i];
-            app.action(filters, labels[i], false, () -> { period = next; ranking(); });
+            Button option = app.action(periods, labels[i], false, () -> { period = next; ranking(); });
+            option.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
+            option.setTextSize(14); option.setMinimumWidth(0);
         }
-        app.text(filters, "روزانه از ساعت ۳ صبح و هفتگی از ساعت ۳ صبح جمعه، به وقت تهران", 12, MUTED, false);
+        app.action(filters, "تاریخچه", false, () -> app.open(() -> new HistoryScreen(app).render()));
+        app.text(filters, "روزانه از ساعت ۳ صبح، هفتگی از ۳ صبح جمعه و ماهانه از ۳ صبح روز اول ماه شمسی", 12, MUTED, false);
         board = app.card(app.body());
         card.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             public void onViewAttachedToWindow(View v) { handler.removeCallbacks(tick); handler.post(tick); }
@@ -109,4 +121,55 @@ final class Competition {
             }
         });
     }
-}
+
+    private static final class HistoryScreen {
+        private final MainActivity app;
+        private LinearLayout content;
+        private String period = "weekly";
+        HistoryScreen(MainActivity app) { this.app = app; }
+        void render() {
+            app.layout("تاریخچهٔ رقابت", "", null);
+            LinearLayout options = app.card(app.body());
+            options.setOrientation(LinearLayout.HORIZONTAL);
+            String[] values = {"weekly", "monthly"}, labels = {"هفتگی", "ماهانه"};
+            for (int i = 0; i < values.length; i++) {
+                final String next = values[i];
+                Button button = app.action(options, labels[i], false, () -> { period = next; load(); });
+                button.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
+            }
+            content = new LinearLayout(app); content.setOrientation(LinearLayout.VERTICAL);
+            app.body().addView(content);
+            load();
+        }
+        void load() {
+            String requested = period;
+            content.removeAllViews();
+            app.load(() -> object(app.api().call("GET", "/students/competition/history?period=" + requested, null)), data -> {
+                if (!period.equals(requested)) return;
+                content.removeAllViews();
+                LinearLayout records = app.card(content);
+                app.text(records, "بالاترین رکوردهای " + (period.equals("weekly") ? "هفتگی" : "ماهانه")
+                    + " سال تحصیلی " + persian(data.optString("academic_year")), 17, INK, true);
+                rows(records, array(data.opt("records")));
+                JSONArray periods = array(data.opt("periods"));
+                for (int i = 0; i < periods.length(); i++) {
+                    JSONObject entry = periods.optJSONObject(i);
+                    LinearLayout section = app.card(content);
+                    app.text(section, persian(entry.optString("label")), 16, INK, true);
+                    rows(section, array(entry.opt("rows")));
+                }
+            });
+        }
+        void rows(LinearLayout parent, JSONArray rows) {
+            String[] medals = {"🥇", "🥈", "🥉", "🏅", "🏅"};
+            if (rows.length() == 0) app.text(parent, "هنوز رکوردی برای این بازه ثبت نشده است.", 14, MUTED, false);
+            for (int i = 0; i < rows.length(); i++) {
+                JSONObject row = rows.optJSONObject(i);
+                app.text(parent, medals[Math.min(i, 4)] + "  " + row.optString("username")
+                    + (row.optBoolean("is_me") ? " (شما)" : "") + "  ·  " + persian(duration(row.optLong("seconds"))),
+                    15, INK, row.optBoolean("is_me"));
+                if (!row.optString("label").isEmpty())
+                    app.text(parent, persian(row.optString("label")), 12, MUTED, false);
+            }
+        }
+    }}

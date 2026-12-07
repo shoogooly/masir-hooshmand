@@ -1,5 +1,6 @@
 import {useEffect, useState} from 'react'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {Link} from 'react-router-dom'
 import {api} from '../api'
 import '../styles/competition.css'
 
@@ -45,10 +46,36 @@ export default function CompetitionPage(){
     </div>
     {(state.error||action.error)&&<p role="alert">{(action.error||state.error)?.message}</p>}
     <section className="competition-card"><h2>رتبه‌بندی مطالعه</h2>
-      <div className="competition-periods" role="group" aria-label="بازه رتبه‌بندی">{[['daily','روزانه'],['weekly','هفتگی'],['all','کل زمان مطالعه']].map(([value,label])=><button type="button" key={value} aria-pressed={period===value} onClick={()=>setPeriod(value)}>{label}</button>)}</div>
-      <p className="competition-reset">روزانه از ساعت ۳ صبح و هفتگی از ساعت ۳ صبح جمعه، به وقت تهران</p>
+      <div className="competition-periods" role="group" aria-label="بازه رتبه‌بندی">{[['daily','روزانه'],['weekly','هفتگی'],['monthly','ماهانه']].map(([value,label])=><button type="button" key={value} aria-pressed={period===value} onClick={()=>setPeriod(value)}>{label}</button>)}</div>
+      <Link className="competition-history-link" to="/app/student/competition/history">تاریخچه</Link><p className="competition-reset">شروع روز ساعت ۳ صبح، هفته جمعه ساعت ۳ و ماه شمسی روز اول ساعت ۳ صبح، به وقت تهران</p>
       {board.isPending?<p role="status">در حال دریافت رتبه‌بندی…</p>:board.isError?<p role="alert">دریافت رتبه‌بندی ناموفق بود. <button onClick={()=>void board.refetch()}>تلاش دوباره</button></p>:<ol className="competition-board">{board.data.rows.map(row=><li key={row.username} className={row.is_me?'is-me':''}><b dir="auto">{row.username}{row.is_me?' (شما)':''}</b><span dir="ltr">{competitionTime(row.seconds)}</span></li>)}</ol>}
       {board.data?.rows.length===0&&<p>با ثبت نام کاربری، اولین نفر رقابت باش!</p>}
     </section>
+  </section>
+}
+
+type HistoryRow = {username:string;seconds:number;is_me:boolean;label?:string}
+type History = {academic_year:string;records:HistoryRow[];periods:{label:string;rows:HistoryRow[]}[]}
+const medals = ['🥇','🥈','🥉','🏅','🏅']
+function HistoryRanking({rows}:{rows:HistoryRow[]}) {
+  if (!rows.length) return <p>هنوز رکوردی برای این بازه ثبت نشده است.</p>
+  return <ol className="competition-board competition-medals">{rows.map((row,index)=><li key={row.username+'-'+index} className={row.is_me?'is-me':''}>
+    <b dir="auto"><span aria-hidden="true">{medals[index]}</span> {row.username}{row.is_me?' (شما)':''}</b>
+    <time dir="ltr">{competitionTime(row.seconds)}</time>
+    {row.label&&<small className="competition-record-date">{row.label}</small>}
+  </li>)}</ol>
+}
+export function CompetitionHistoryPage() {
+  const [period,setPeriod]=useState('weekly')
+  const history=useQuery({queryKey:['competition-history',period],queryFn:()=>api<History>('/students/competition/history?period='+period)})
+  return <section className="competition-page" dir="rtl">
+    <Link className="competition-history-link" to="/app/student/competition">بازگشت به رقابت</Link>
+    <h1>تاریخچهٔ رقابت</h1>
+    <div className="competition-periods" role="group" aria-label="بازه تاریخچه">{[['weekly','هفتگی'],['monthly','ماهانه']].map(([value,label])=><button type="button" key={value} aria-pressed={period===value} onClick={()=>setPeriod(value)}>{label}</button>)}</div>
+    {history.isPending?<p role="status">در حال دریافت تاریخچه…</p>:history.isError?<p role="alert">دریافت تاریخچه ناموفق بود. <button onClick={()=>void history.refetch()}>تلاش دوباره</button></p>:<>
+      <section className="competition-card"><h2>بالاترین رکوردهای {period==='weekly'?'هفتگی':'ماهانه'} سال تحصیلی <bdi>{history.data.academic_year}</bdi></h2>
+        <HistoryRanking rows={history.data.records}/></section>
+      {history.data.periods.map(entry=><section className="competition-card" key={entry.label}><h2>{entry.label}</h2><HistoryRanking rows={entry.rows}/></section>)}
+    </>}
   </section>
 }

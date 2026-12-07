@@ -29,7 +29,7 @@ function openAt(path: string) {
 test('offers the signed Android release and the iPhone installation guide', () => {
   openAt('/mobile')
   const download=screen.getByRole('link', { name: /دانلود نسخه آندروید/ })
-  expect(download.getAttribute('href')).toBe('/downloads/Mahyaad-1.5.apk')
+  expect(download.getAttribute('href')).toBe('/downloads/Mahyaad-1.6.apk')
   expect(download.hasAttribute('download')).toBe(true)
   fireEvent.click(screen.getByRole('link', { name: 'دانلود نسخه آیفون (وب‌اپ)' }))
   for (const instruction of ['Share', 'Add to Home Screen', 'Open as Web App', 'Add']) {
