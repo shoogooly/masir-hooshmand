@@ -1,0 +1,12 @@
+.competition-page{display:grid;gap:16px;max-width:760px;margin:auto;padding:20px;min-width:0;color:#25475c}
+.competition-page h1,.competition-page h2{margin:0}.competition-page h2{font-size:1.15rem}
+.competition-card{display:grid;gap:12px;padding:20px;border:1px solid #d5e5eb;border-radius:22px;background:#fff;min-width:0}
+.competition-identity{display:flex;flex-wrap:wrap;gap:8px}.competition-identity input{flex:1;min-width:120px;padding:12px;border:1px solid #b8d2df;border-radius:12px;font:inherit;background:#edf8fc}
+.competition-page small,.competition-reset{font-size:.82rem;color:#547083;line-height:1.9}
+.competition-timer{text-align:center;justify-items:center}.competition-toggle{width:100%;border:0;border-radius:16px;background:#168458;color:white;min-height:54px;font-family:inherit;font-weight:700;font-size:1.15rem;cursor:pointer}
+.competition-toggle.is-running{background:#bb7515}.competition-toggle:disabled{opacity:.55;cursor:default}
+.competition-timer output{font-size:clamp(2rem,7vw,3rem);font-variant-numeric:tabular-nums}
+.competition-periods{display:flex;gap:6px;flex-wrap:wrap}.competition-periods button{flex:1;min-height:44px;background:#e4f1f8;color:#315d7b;border:0;border-radius:12px;font:inherit;cursor:pointer}
+.competition-periods [aria-pressed=true]{background:#33698f;color:white}.competition-board{margin:0;padding:0 24px 0 0}
+.competition-board li{padding:14px 8px;border-bottom:1px solid #e4edf1}.competition-board li span{float:left;font-variant-numeric:tabular-nums}
+.competition-board .is-me{background:#edf8f4;border-radius:12px}.competition-board b{overflow-wrap:anywhere}

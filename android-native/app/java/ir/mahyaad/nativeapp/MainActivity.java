@@ -258,6 +258,7 @@ public final class MainActivity extends Activity {
             shortcut(shortcuts, "article", "آزمون گروهی", false, () -> open(() -> ExamForms.create(this,null)));
         } else {
             shortcut(shortcuts, "plan", studentCopy("برنامه من و گزارش کار","برنامه و گزارش کارم"), true, () -> tab(() -> plans(null,false)));
+            shortcut(shortcuts, "plan", "رقابت", false, () -> open(() -> Competition.show(this)));
             shortcut(shortcuts, "article", "آزمون‌ها", false, () -> open(() -> Exams.show(this, null)));
             shortcut(shortcuts, "plan", studentCopy("نتایج آزمون‌ها","نتیجه آزمون‌هام"), false, () -> open(() -> listing(studentCopy("نتایج آزمون‌ها","نتیجه آزمون‌هام"), "/results")));
             shortcut(shortcuts, "spark", studentCopy("گفتگو با هوش مصنوعی","گپ با هوش مصنوعی مهیاد (مهیار)"), false, () -> open(this::aiChat));

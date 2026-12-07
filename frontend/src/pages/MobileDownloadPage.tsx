@@ -40,7 +40,7 @@ export default function MobileDownloadPage({ iphone = false }: { iphone?: boolea
         </p>
         <Link className="mobile-entry-button is-primary" to="/mobile/start"><BookOpen /> باز کردن وب‌اپ مهیاد</Link>
       </> : <>
-        <a className="mobile-entry-button is-primary" href="/downloads/Mahyaad-1.3.apk" download="Mahyaad-1.3.apk"><Download /><span>دانلود نسخه آندروید<small>نسخه ۱.۳</small></span></a>
+        <a className="mobile-entry-button is-primary" href="/downloads/Mahyaad-1.4.apk" download="Mahyaad-1.4.apk"><Download /><span>دانلود نسخه آندروید<small>نسخه ۱.۴</small></span></a>
         <Link className="mobile-entry-button" to="/mobile/iphone"><Smartphone />دانلود نسخه آیفون (وب‌اپ)</Link>
       </>}
     </section>

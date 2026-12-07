@@ -28,7 +28,7 @@ const studentLinks = [
   ['progress', 'نتیجه آزمون‌هام', TrendingUp], ['ai-chat', 'گپ با هوش مصنوعی مهیاد (مهیار)', BrainCircuit],
   ['external-results', 'دفتر کارنامه‌های آزمون‌های آزمایشی', FilePenLine],
   ['academic-calendar', 'تقویم آموزشی', CalendarDays], ['books', 'قفسهٔ کتاب‌هام', BookOpen],
-  ['subscription', 'اشتراک و پرداخت‌ها', CreditCard],
+  ['competition', 'رقابت', TrendingUp], ['subscription', 'اشتراک و پرداخت‌ها', CreditCard],
 ] as const
 const advisorLinks = [
   ['students', 'دانش‌آموزان و برنامه‌ساز', Users], ['add-student', 'معرفی دانش‌آموز', UserPlus],
@@ -53,7 +53,7 @@ export function MobileAbout() {
   return <section className="mobile-entry-card mobile-about">
     <img className="mobile-entry-logo" src="/brand/mahyaad-logo.png" alt="مهیاد" />
     <h1>مسیر هوشمند یادگیری</h1>
-    <p>نسخه ۱.۳</p>
+    <p>نسخه ۱.۴</p>
     <a className="mobile-entry-button" href="/">ورود به سایت مهیاد</a>
   </section>
 }

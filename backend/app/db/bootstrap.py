@@ -9,7 +9,7 @@ from alembic import command
 from alembic.config import Config
 from sqlalchemy import inspect
 
-from app import ai_models, book_models, models  # noqa: F401
+from app import ai_models, book_models, competition_models, models  # noqa: F401
 from app.db.session import Base, engine
 
 

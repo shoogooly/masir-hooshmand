@@ -1,0 +1,54 @@
+import {useEffect, useState} from 'react'
+import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {api} from '../api'
+import '../styles/competition.css'
+
+type State = {username:string;running:boolean;session_seconds:number;server_time:string}
+type Board = {rows:{username:string;seconds:number;is_me:boolean}[]}
+export function competitionTime(seconds:number){
+  const n=Math.max(0,Math.floor(seconds))
+  return [Math.floor(n/3600),Math.floor(n/60)%60,n%60].map(v=>String(v).padStart(2,'0')).join(':')
+}
+export default function CompetitionPage(){
+  const cache=useQueryClient()
+  const [period,setPeriod]=useState('daily')
+  const [username,setUsername]=useState('')
+  const [edited,setEdited]=useState(false)
+  const [tick,setTick]=useState(Date.now())
+  const state=useQuery({queryKey:['competition-state'],queryFn:()=>api<State>('/students/competition'),refetchInterval:15000})
+  const board=useQuery({queryKey:['competition-board',period],queryFn:()=>api<Board>('/students/competition/leaderboard?period='+period),refetchInterval:15000})
+  useEffect(()=>{const timer=window.setInterval(()=>setTick(Date.now()),1000);return()=>window.clearInterval(timer)},[])
+  useEffect(()=>{if(!edited&&state.data)setUsername(state.data.username)},[state.data,edited])
+  const action=useMutation({
+    mutationFn:(kind:'username'|'start'|'pause')=>api<State>('/students/competition/'+kind,{
+      method:kind==='username'?'PUT':'POST',...(kind==='username'?{body:JSON.stringify({username})}:{})}),
+    onMutate:async()=>{await cache.cancelQueries({queryKey:['competition-state']})},
+    onSuccess:data=>{cache.setQueryData(['competition-state'],data);setEdited(false);void cache.invalidateQueries({queryKey:['competition-board']})},
+    onError:()=>{void cache.invalidateQueries({queryKey:['competition-state']})}
+  })
+  const seconds=(state.data?.session_seconds||0)+(state.data?.running?Math.max(0,(tick-state.dataUpdatedAt)/1000):0)
+  return <section className="competition-page" dir="rtl">
+    <h1>رقابتی درس بخون!</h1>
+    <form className="competition-card" onSubmit={e=>{e.preventDefault();action.mutate('username')}}>
+      <label htmlFor="competition-username">نام کاربری رقابت</label>
+      <div className="competition-identity"><input id="competition-username" autoComplete="off" minLength={3} maxLength={32} required value={username}
+        onChange={e=>{setEdited(true);setUsername(e.target.value);action.reset()}}/>
+        <button className="btn btn-outline" disabled={action.isPending||!state.data}>ثبت نام کاربری</button></div>
+      <small>در رتبه‌بندی فقط نام کاربری تو نمایش داده می‌شود. از نام و نام خانوادگی خود استفاده نکن.</small>
+    </form>
+    <div className="competition-card competition-timer">
+      <button type="button" className={'competition-toggle '+(state.data?.running?'is-running':'')} disabled={action.isPending||!state.data?.username||state.isError}
+        onClick={()=>action.mutate(state.data?.running?'pause':'start')}>{state.data?.running?'مکث':'شروع'}</button>
+      <small>وقتی مطالعه‌ت تمام شد مکث رو بزن</small>
+      <output aria-label="زمان مطالعه" dir="ltr">{competitionTime(seconds)}</output>
+      <small>{state.data?.running?'در حال مطالعه':'آمادهٔ شروع مطالعه'}</small>
+    </div>
+    {(state.error||action.error)&&<p role="alert">{(action.error||state.error)?.message}</p>}
+    <section className="competition-card"><h2>رتبه‌بندی مطالعه</h2>
+      <div className="competition-periods" role="group" aria-label="بازه رتبه‌بندی">{[['daily','روزانه'],['weekly','هفتگی'],['all','کل زمان مطالعه']].map(([value,label])=><button type="button" key={value} aria-pressed={period===value} onClick={()=>setPeriod(value)}>{label}</button>)}</div>
+      <p className="competition-reset">روزانه از ساعت ۳ صبح و هفتگی از ساعت ۳ صبح جمعه، به وقت تهران</p>
+      {board.isPending?<p role="status">در حال دریافت رتبه‌بندی…</p>:board.isError?<p role="alert">دریافت رتبه‌بندی ناموفق بود. <button onClick={()=>void board.refetch()}>تلاش دوباره</button></p>:<ol className="competition-board">{board.data.rows.map(row=><li key={row.username} className={row.is_me?'is-me':''}><b dir="auto">{row.username}{row.is_me?' (شما)':''}</b><span dir="ltr">{competitionTime(row.seconds)}</span></li>)}</ol>}
+      {board.data?.rows.length===0&&<p>با ثبت نام کاربری، اولین نفر رقابت باش!</p>}
+    </section>
+  </section>
+}
