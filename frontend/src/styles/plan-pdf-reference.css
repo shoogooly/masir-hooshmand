@@ -30,8 +30,8 @@
 .planner-pdf-sheet .print-plan-date span{font:900 15px/1.1 PlanTitr,"B Titr",Tahoma,sans-serif}
 .planner-pdf-sheet .print-plan-date b{font:900 23px/1.2 PlanTitr,"B Titr",Tahoma,sans-serif}
 .planner-pdf-sheet .print-plan-card .print-plan-card-title{flex-direction:column;font:800 18px/1.2 Vazirmatn,Tahoma,sans-serif}
-.planner-pdf-sheet .print-plan-card-first-line{display:block;font-weight:900;font-size:1.04em;line-height:1.18}
-.planner-pdf-sheet .print-plan-card-detail{display:block;font-weight:700;white-space:pre-wrap;line-height:1.15}
+.planner-pdf-sheet .print-plan-card-first-line{display:block;font-weight:900;font-size:1.04em;line-height:1.4}
+.planner-pdf-sheet .print-plan-card-detail{display:block;font-weight:700;white-space:pre-wrap;line-height:1.4}
 .planner-pdf-sheet .print-plan-date{position:relative;overflow:hidden}
 .planner-pdf-sheet .print-plan-date::before{content:"";position:absolute;left:0;top:0;bottom:0;width:9px;background:var(--day-border)}
 .planner-pdf-sheet .print-hero-tile{position:relative}
@@ -156,7 +156,7 @@
 .planner-pdf-sheet .print-plan-date b{font:900 23px/1.2 var(--pdf-title-font)}
 .planner-pdf-sheet .print-plan-date span{font:700 15px/1.1 var(--pdf-title-font)}
 .planner-pdf-sheet .print-plan-card .print-plan-time{font-family:var(--pdf-title-font)!important}
-.planner-pdf-sheet .print-plan-card .print-plan-card-title{font:400 18px/1.2 var(--pdf-body-font)}
+.planner-pdf-sheet .print-plan-card .print-plan-card-title{font:400 17px/1.4 var(--pdf-body-font)}
 .planner-pdf-sheet .print-plan-card-first-line,
 .planner-pdf-sheet .print-plan-card-detail{
  font-family:var(--pdf-body-font);

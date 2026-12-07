@@ -353,7 +353,7 @@ async function appendPlanPdfPage(element:HTMLElement,plan:WeeklyPlan,colored:boo
 export function fitPrintText(sheet:HTMLElement){
  for(const card of sheet.querySelectorAll<HTMLElement>('.print-plan-card:not(.print-plan-rest)')){
   const title=card.querySelector<HTMLElement>('.print-plan-card-title')!
-  let size=18
+  let size=parseFloat(getComputedStyle(title).fontSize)
   while(size>9&&(title.scrollHeight>title.clientHeight+1||title.scrollWidth>title.clientWidth+1)){
    size-=.5;title.style.fontSize=size+'px'
   }
