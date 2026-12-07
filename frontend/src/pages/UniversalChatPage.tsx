@@ -86,7 +86,7 @@ function Thread({user,person,unread,back}:{user:User;person:Contact;unread:numbe
     </div>
     <div className="mm-bottom">{blocked?<div className="mm-block"><Lock size={16}/> پاسخ‌دادن به این گفتگو قفل است.
       {user.role==='student'&&person.role==='super_admin'&&<button disabled={request.isPending||!person.chat_request_allowed} onClick={()=>request.mutate()}>{person.chat_requested_today?'درخواست امروز ثبت شده است':request.isPending?'در حال ثبت درخواست…':'درخواست چت با مدیریت سایت را دارم'}</button>}</div>:
-      <form className="mm-compose" onSubmit={e=>{e.preventDefault();submit()}}><textarea dir="auto" aria-label="متن پیام" rows={1} maxLength={3000} readOnly={send.isPending} value={draft} placeholder="پیام خود را بنویسید..." onChange={e=>setDraft(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();submit()}}}/><button disabled={!draft.trim()||send.isPending} aria-label="ارسال پیام">{isMobileApp()?(user.role==='student'?'بفرست بره!':'ارسال پیام'):<Send size={20}/>}</button></form>}
+      <form className="mm-compose" onSubmit={e=>{e.preventDefault();submit()}}><textarea dir="auto" aria-label="متن پیام" rows={1} maxLength={3000} readOnly={send.isPending} value={draft} placeholder="پیام خود را بنویسید..." onChange={e=>setDraft(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();submit()}}}/><button disabled={!draft.trim()||send.isPending} aria-label="ارسال پیام">{isMobileApp()?('ارسال پیام'):<Send size={20}/>}</button></form>}
       {(send.isError||request.isError||lock.isError)&&<p role="alert">عملیات انجام نشد. دوباره تلاش کنید.</p>}
     </div>
   </div>

@@ -8,7 +8,7 @@ export default function PlannerDialog({title,children,onClose}:{title:string;chi
     return ()=>dialog?.close()
   },[])
   return <dialog ref={ref} className="planner-phone-dialog" aria-label={title} onCancel={event=>{event.preventDefault();onClose()}}>
-    <header><strong>{title}</strong><img alt="" src="/mobile/study-cloud.webp"/></header>
+    <header><strong>{title}</strong><img alt="" src="/mobile/study-book.svg"/></header>
     <div className="planner-dialog-fields">{children}</div>
     <button className="planner-dismiss" type="button" onClick={onClose}>بستن</button>
   </dialog>

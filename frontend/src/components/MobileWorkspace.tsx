@@ -1,4 +1,4 @@
-import { BookOpen, BrainCircuit, CalendarDays, ClipboardCheck, Cloud, CreditCard, FilePenLine, Home, MessageSquare, Settings, TrendingUp, UserPlus, Users } from 'lucide-react'
+import { BookOpen, BrainCircuit, CalendarDays, ClipboardCheck, CreditCard, FilePenLine, Home, MessageSquare, Settings, TrendingUp, UserPlus, Users } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 import type { NotificationSummary } from './NotificationBell'
 
@@ -43,9 +43,9 @@ export function MobileDashboardLinks({ advisor = false }: { advisor?: boolean })
 }
 
 export function MobileDashboardHero({ advisor = false, days }: { advisor?: boolean; days?: number }) {
-  return <header className="mobile-dashboard-hero"><Cloud aria-hidden="true" />
-    <h1>{advisor ? 'میز کار مشاور' : 'خانه ابر کوچولو'}</h1>
-    <p>{advisor ? 'وضعیت دانش‌آموزان در یک نگاه' : days == null ? 'آسمان مطالعه من' : days.toLocaleString('fa-IR') + ' روز تا پایان اشتراکت باقی مانده'}</p>
+  return <header className="mobile-dashboard-hero"><BookOpen aria-hidden="true" />
+    <h1>{advisor ? 'میز کار مشاور' : 'خانهٔ من'}</h1>
+    <p>{advisor ? 'وضعیت دانش‌آموزان در یک نگاه' : days == null ? 'مسیر مطالعهٔ من' : days.toLocaleString('fa-IR') + ' روز تا پایان اشتراکت باقی مانده'}</p>
   </header>
 }
 
@@ -53,7 +53,7 @@ export function MobileAbout() {
   return <section className="mobile-entry-card mobile-about">
     <img className="mobile-entry-logo" src="/brand/mahyaad-logo.png" alt="مهیاد" />
     <h1>مسیر هوشمند یادگیری</h1>
-    <p>نسخه ۱.۱</p>
+    <p>نسخه ۱.۲</p>
     <a className="mobile-entry-button" href="/">ورود به سایت مهیاد</a>
   </section>
 }

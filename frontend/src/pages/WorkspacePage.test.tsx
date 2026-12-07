@@ -129,7 +129,7 @@ test('mobile student opens a weekly plan from the notebook before reporting',asy
   sessionStorage.setItem('mahyaad-mobile','1')
   try {
     setup()
-    expect(await screen.findByText('آسمان مطالعه من')).toBeTruthy()
+    expect(await screen.findByText('مسیر مطالعهٔ من')).toBeTruthy()
     fireEvent.click(screen.getByRole('link',{name:'برنامه من و گزارش کار'}))
     fireEvent.click(await screen.findByRole('button',{name:'باز کردن برنامه'}))
     expect(await screen.findByText('مطالعه ریاضی')).toBeTruthy()
@@ -149,7 +149,7 @@ test('mobile advisor goes from the queue to the exam list before opening the for
 test('mobile logo returns both roles to their home without the site sidebar',async()=>{
  sessionStorage.setItem('mahyaad-mobile','1')
  try {
-  for(const [user,route,home] of [[student,'/app/student/settings','آسمان مطالعه من'],[advisor,'/app/advisor/students','میز کار مشاور']] as const){
+  for(const [user,route,home] of [[student,'/app/student/settings','مسیر مطالعهٔ من'],[advisor,'/app/advisor/students','میز کار مشاور']] as const){
    setup(user,route)
    expect(screen.queryByRole('complementary')).toBeNull()
    fireEvent.click(screen.getByRole('button',{name:'رفتن به خانه مهیاد'}))

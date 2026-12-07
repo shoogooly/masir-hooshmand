@@ -28,7 +28,7 @@ export default function StudentAssignedExamsPage(){
   if(exams.error)return <ExamError error={exams.error}/>
   return <section className="assigned-exam-section">
     {isMobileApp()?<p>آزمون‌هایی که برات آماده شدن</p>:<div className="section-head compact"><div><h1>آزمون‌های ارسالی مشاور</h1><p>سؤالات را دانلود کنید و پاسخنامه آنلاین یا PDF تعیین‌شده توسط مشاور را تکمیل کنید.</p></div></div>}
-    {!exams.data?.length&&<div className="panel empty-state">{isMobileApp()?'ابر کوچولو هنوز آزمونی برات پیدا نکرده.':'هنوز آزمون PDF برای شما ثبت نشده است.'}</div>}
+    {!exams.data?.length&&<div className="panel empty-state">{isMobileApp()?'هنوز آزمونی برات ثبت نشده. وقتی آماده شد، همین‌جا می‌بینیش.':'هنوز آزمون PDF برای شما ثبت نشده است.'}</div>}
     {answerSent&&<div className="success-note exam-send-success"><FileCheck2/><b>ارسال شد</b><span>پاسخنامه شما با موفقیت برای مشاور ارسال شد.</span></div>}
     <div className="advisor-exam-history student-exam-history">{exams.data?.map(exam=><article className={`panel exam-history-item ${selected===exam.id?'open':''}`} key={exam.id}>
       <button type="button" className="exam-history-row" onClick={()=>setSelected(current=>current===exam.id?undefined:exam.id)}><span><BookOpen/></span><div><b>{exam.title}</b><small>{dateTime(exam.created_at)}{exam.duration_minutes>0?` · ${exam.duration_minutes.toLocaleString('fa-IR')} دقیقه`:''}</small></div><em>{exam.status==='analyzed'?'تحلیل‌شده':exam.answer_uploaded_at?'پاسخ تحویل شد':exam.question_downloaded_at?'دانلودشده':'جدید'}</em><ChevronDown/></button>

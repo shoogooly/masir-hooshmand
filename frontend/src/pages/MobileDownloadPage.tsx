@@ -1,4 +1,4 @@
-import { ArrowRight, Cloud, Download, GraduationCap, Smartphone, UserRound } from 'lucide-react'
+import { ArrowRight, BookOpen, Download, GraduationCap, Smartphone, UserRound } from 'lucide-react'
 import { useEffect } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
@@ -38,9 +38,9 @@ export default function MobileDownloadPage({ iphone = false }: { iphone?: boolea
           <strong lang="en" dir="ltr"> Open as Web App</strong> را روشن کن و <strong lang="en" dir="ltr">Add</strong> را بزن.
           بعد از آیکون مهیاد روی صفحهٔ اصلی، با همان حساب دانش‌آموز یا مشاور وارد شو.
         </p>
-        <Link className="mobile-entry-button is-primary" to="/mobile/start"><Cloud /> باز کردن وب‌اپ مهیاد</Link>
+        <Link className="mobile-entry-button is-primary" to="/mobile/start"><BookOpen /> باز کردن وب‌اپ مهیاد</Link>
       </> : <>
-        <a className="mobile-entry-button is-primary" href="/downloads/Mahyaad-1.1.apk" download><Download /><span>دانلود نسخه آندروید<small>نسخه ۱.۱</small></span></a>
+        <a className="mobile-entry-button is-primary" href="/downloads/Mahyaad-1.2.apk" download><Download /><span>دانلود نسخه آندروید<small>نسخه ۱.۲</small></span></a>
         <Link className="mobile-entry-button" to="/mobile/iphone"><Smartphone />دانلود نسخه آیفون (وب‌اپ)</Link>
       </>}
     </section>

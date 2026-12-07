@@ -47,12 +47,12 @@ export function AIChat({studentId}:{studentId?:string}){
    <p className="ai-disclosure"><ShieldCheck size={16}/> مشاور شما این گفت‌وگو را می‌بیند. برای پاسخ شخصی، اطلاعات درسی و گفت‌وگوهای شما به سرویس هوش مصنوعی منتخب مدیر ارسال می‌شود.</p>
    {state?.locked?<p className="ai-locked"><LockKeyhole/> مشاور شما این گفت‌وگو را قفل کرده است.</p>:state&&!state.enabled?<p className="ai-locked">این بخش پس از فعال‌سازی هوش مصنوعی توسط مدیر آماده می‌شود.</p>:state?.remaining===0?<p className="ai-locked">سهمیه این هفته تمام شده است؛ زمان تجدید سهمیه در بالا مشخص است.</p>:null}
    <label htmlFor="ai-message">پیام درسی شما</label><textarea id="ai-message" rows={3} maxLength={3000} value={text} disabled={disabled} onChange={e=>{setText(e.target.value);id.current=null;setNotice('')}} placeholder="مثلاً: در اجرای برنامه ریاضی عقب افتادم؛ از کجا شروع کنم؟"/>
-   <div className="ai-composer-actions"><small>هر پیام، حتی پیام نامرتبط، یک سهمیه مصرف می‌کند.</small><button className="btn btn-primary" disabled={disabled||!text.trim()}><Send size={18}/>{send.isPending||pending?'در حال دریافت پاسخ…':isMobileApp()?'بفرست بره!':'ارسال پیام'}</button></div>
+   <div className="ai-composer-actions"><small>هر پیام، حتی پیام نامرتبط، یک سهمیه مصرف می‌کند.</small><button className="btn btn-primary" disabled={disabled||!text.trim()}><Send size={18}/>{send.isPending||pending?'در حال دریافت پاسخ…':'ارسال پیام'}</button></div>
    {notice&&<p role="status">{notice}</p>}<ErrorMessage error={send.error}/>
   </form>}
  </section>
 }
-export function StudentAIPage(){return <div className="content-page ai-page">{isMobileApp()?<p>یه سؤال بردار و بیا گپ بزنیم!</p>:<Intro title="صحبت با هوش مصنوعی">همراهی برای اجرای بهتر برنامه و پیدا کردن قدم بعدی در درس‌ها.</Intro>}<AIChat/></div>}
+export function StudentAIPage(){return <div className="content-page ai-page">{isMobileApp()?<p>هر سؤالی داری، از مهیار بپرس.</p>:<Intro title="صحبت با هوش مصنوعی">همراهی برای اجرای بهتر برنامه و پیدا کردن قدم بعدی در درس‌ها.</Intro>}<AIChat/></div>}
 
 function EvidenceCards({title,items,tone}:{title:string;items:Evidence[];tone:string}){return <section className={'ai-review-section '+tone}><h3>{title}</h3>{items.length?items.map((x,i)=><article key={i}><b>{x.point}</b><p>{x.evidence}</p></article>):<p>شواهد کافی برای نتیجه‌گیری وجود ندارد.</p>}</section>}
 function TextList({title,items}:{title:string;items:string[]}){return items.length?<section className="ai-review-section"><h3>{title}</h3><ul>{items.map((x,i)=><li key={i}>{x}</li>)}</ul></section>:null}

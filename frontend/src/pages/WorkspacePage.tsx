@@ -94,7 +94,7 @@ export default function WorkspacePage({user}:{user:User}){
   const sub = screen.startsWith('students/') ? screen.split('/')[2] : ''
   const view = new URLSearchParams(location.search).get('view')
   const fileTitles:Record<string,string> = {file:'پرونده دانش‌آموز',report:'گزارش کار',plan:view==='draft'?'پیش‌نویس برنامه‌ها':view==='published'?'برنامه‌های ارسال‌شده':'برنامه‌ساز',exams:'آزمون‌ها',books:'کتاب‌ها',evaluation:'ارزیابی', 'renewal-billing':'هزینه تمدید', 'academic-calendar':'تقویم آموزشی', 'external-results':'کارنامه‌ها', 'school-schedule':'برنامه مدرسه'}
-  const screenTitle=fileTitles[sub] || titles[screen] || ({ai:'پیشنهادات هوش مصنوعی',requests:'درخواست‌های انتخاب',articles:'مقالات من','add-student':'معرفی دانش‌آموز','group-exams':'آزمون گروهی',about:'مشخصات برنامه'} as Record<string,string>)[screen] || (user.role==='advisor'?'صفحه اصلی':'خانه ابر کوچولو')
+  const screenTitle=fileTitles[sub] || titles[screen] || ({ai:'پیشنهادات هوش مصنوعی',requests:'درخواست‌های انتخاب',articles:'مقالات من','add-student':'معرفی دانش‌آموز','group-exams':'آزمون گروهی',about:'مشخصات برنامه'} as Record<string,string>)[screen] || (user.role==='advisor'?'صفحه اصلی':'خانهٔ من')
   if(mobileApp && location.pathname===base+"/about") content=<MobileAbout/>
   else if(user.role==='student'){
     const path=location.pathname
@@ -126,7 +126,7 @@ export default function WorkspacePage({user}:{user:User}){
     {['finance','operations_admin','super_admin'].includes(user.role)&&<><button className={active(`${adminBase}/finance`)?'selected':''} onClick={()=>go(`${adminBase}/finance`)}><CreditCard/>تعرفه‌ها و اشتراک</button><button className={active(`${adminBase}/ledger`)?'selected':''} onClick={()=>go(`${adminBase}/ledger`)}><CreditCard/>واریزی‌ها و مانده اشتراک</button></>}
     {user.role==='super_admin'&&<button className={active(`${adminBase}/integrations`)?'selected':''} onClick={()=>go(`${adminBase}/integrations`)}><CreditCard/>پیامک و پرداخت</button>}{user.role==='super_admin'&&<button className={active(`${adminBase}/bale`)?'selected':''} onClick={()=>go(`${adminBase}/bale`)}><Bot/>بازوی بله</button>}
     <button className={active(`${base}/settings`)?'selected':''} onClick={()=>go(`${base}/settings`)}><Settings/>تنظیمات</button>
-  </nav><button className="sidebar-logout" onClick={logout}><LogOut/>خروج</button></aside>}<main className="app-main">{mobileApp&&!rootTab&&<button className="phone-back" onClick={()=>location.key==="default"?go(base+"/overview"):nav(-1)}>{user.role==='advisor'?'بازگشت':'یه قدم برگرد'}</button>}<header className="app-header">{!mobileApp&&<button className="app-menu" onClick={()=>setMobile(true)}><Menu/></button>}{mobileApp&&<div className="mobile-identity"><button type="button" className="mobile-wordmark" aria-label="رفتن به خانه مهیاد" onClick={()=>go(base+"/overview")}><img src="/brand/mahyaad-logo.png" alt=""/>{screenTitle}</button><small>{user.full_name}</small></div>}{mobileApp?null:user.role==='advisor'?<AdvisorSearch key={user.id}/>:<div className="app-search"><Search/><input placeholder="جست‌وجو در مهیاد..."/></div>}<div className="app-user"><NotificationBell/><span className="avatar profile-avatar">{user.profile_photo?<img src={photoUrl(user.profile_photo)} alt="عکس پروفایل"/>:<UserRound/>}</span><p><b>{user.full_name}</b><small>{roleLabels[user.role]}</small></p></div></header>{content}{mobileApp&&location.pathname===base+"/settings"&&<div className="mobile-account-footer"><Link to={base+"/about"}>مشخصات برنامه</Link><button type="button" onClick={()=>void logout()}>خروج از حساب</button></div>}</main>{mobileApp&&(rootTab || Boolean(sub))&&<MobileBottomBar advisor={user.role==='advisor'} alerts={alerts}/>}<WorkspaceNavigationFeedback/></div>
+  </nav><button className="sidebar-logout" onClick={logout}><LogOut/>خروج</button></aside>}<main className="app-main">{mobileApp&&!rootTab&&<button className="phone-back" onClick={()=>location.key==="default"?go(base+"/overview"):nav(-1)}>{user.role==='advisor'?'بازگشت':'بازگشت'}</button>}<header className="app-header">{!mobileApp&&<button className="app-menu" onClick={()=>setMobile(true)}><Menu/></button>}{mobileApp&&<div className="mobile-identity"><button type="button" className="mobile-wordmark" aria-label="رفتن به خانه مهیاد" onClick={()=>go(base+"/overview")}><img src="/brand/mahyaad-logo.png" alt=""/>{screenTitle}</button><small>{user.full_name}</small></div>}{mobileApp?null:user.role==='advisor'?<AdvisorSearch key={user.id}/>:<div className="app-search"><Search/><input placeholder="جست‌وجو در مهیاد..."/></div>}<div className="app-user"><NotificationBell/><span className="avatar profile-avatar">{user.profile_photo?<img src={photoUrl(user.profile_photo)} alt="عکس پروفایل"/>:<UserRound/>}</span><p><b>{user.full_name}</b><small>{roleLabels[user.role]}</small></p></div></header>{content}{mobileApp&&location.pathname===base+"/settings"&&<div className="mobile-account-footer"><Link to={base+"/about"}>مشخصات برنامه</Link><button type="button" onClick={()=>void logout()}>خروج از حساب</button></div>}</main>{mobileApp&&(rootTab || Boolean(sub))&&<MobileBottomBar advisor={user.role==='advisor'} alerts={alerts}/>}<WorkspaceNavigationFeedback/></div>
 }
 
 function WorkspaceNavigationFeedback(){
@@ -183,8 +183,8 @@ function StudentDashboard({mobileApp=false}:{mobileApp?:boolean}={}){
     const questions = activities.reduce((total, item) => total + Math.max(0, item.test_count || 0), 0)
     const number = (value: number) => value.toLocaleString('fa-IR')
     return <div className="phone-home">
-      <section className="phone-sky"><img className="phone-cloud" src="/mobile/study-cloud.webp" alt=""/><h2>آسمان مطالعه من</h2><p>هر بار که تمرین می‌کنی، یک قدم جلوتر می‌روی!</p>
-        <div className="phone-totals"><div>چقدر درس خوندم؟<strong>{number(Math.floor(minutes / 60))} ساعت و {number(minutes % 60)} دقیقه</strong></div><div>چندتا سؤال حل کردم؟<strong>{number(questions)} سؤال</strong></div></div>
+      <section className="phone-sky"><img className="phone-book-mark" src="/mobile/study-book.svg" alt=""/><h2>مسیر مطالعهٔ من</h2><p>هر جلسه‌ای که جلو می‌ری، به هدفت نزدیک‌تر می‌شی.</p>
+        <div className="phone-totals"><div>زمان مطالعه‌ام<strong>{number(Math.floor(minutes / 60))} ساعت و {number(minutes % 60)} دقیقه</strong></div><div>سؤال‌های حل‌شده<strong>{number(questions)} سؤال</strong></div></div>
       </section>
       {subscription?.current && <p className="phone-days">{number(subscription.current.remaining_days)} روز تا پایان اشتراکت باقی مانده</p>}
       <MobileDashboardLinks/>
@@ -243,7 +243,7 @@ function AdvisorDashboard({mobileApp=false}:{mobileApp?:boolean}={}){
   const unread=alerts?.unread_by_sender??{}
 
   if (mobileApp) return <div className="phone-home"><section className="phone-sky">
-    <img className="phone-cloud" src="/mobile/study-cloud.webp" alt=""/><h2>میز کار مشاور</h2><p>وضعیت دانش‌آموزان در یک نگاه</p>
+    <img className="phone-book-mark" src="/mobile/study-book.svg" alt=""/><h2>میز کار مشاور</h2><p>وضعیت دانش‌آموزان در یک نگاه</p>
     <div className="phone-totals">{[['دانش‌آموزان',students.length],['برنامه‌های فعال',students.filter(student=>(student.plan_days_remaining ?? 0)>0).length],['گزارش دیروز',students.filter(student=>student.yesterday_report_submitted).length],['هشدارها',data.alerts]].map(([label,count])=><div key={label}>{label}<strong>{count.toLocaleString('fa-IR')}</strong></div>)}</div>
     </section><MobileDashboardLinks advisor/></div>
   return <div className="dashboard-page advisor-dashboard">

@@ -63,7 +63,7 @@
 }
 .phone-home .phone-sky {background:linear-gradient(115deg,#d4effc,#f1effe)}
 .phone-sky h2,.phone-summary h3,.phone-days,.phone-plan-list h3 {margin:0}
-.phone-cloud {float:left;width:24%;max-width:90px;mix-blend-mode:multiply}
+.phone-book-mark {float:left;width:24%;max-width:90px;mix-blend-mode:multiply}
 .phone-totals {clear:both;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
 .phone-totals div {padding:10px;border-radius:12px;background:#e4fcf6;font-size:13px}
 .phone-totals div:nth-child(even){background:#fff0d9}
@@ -116,8 +116,8 @@
 .mobile-workspace .app-header .app-menu,.mobile-workspace .app-user>p {display:none}
 .mobile-workspace .mobile-identity {display:grid;gap:4px;padding-block:6px;color:#294a60}
 .mobile-workspace .mobile-wordmark {border:none;background:none;padding:0;min-height:44px;font-family:inherit;text-align:right}
-.mobile-workspace .app-user::after {content:"";width:48px;height:40px;background:url('/mobile/study-cloud.webp') center / contain no-repeat;mask-image:radial-gradient(ellipse,#000 43%,transparent 73%)}
-.mobile-workspace .phone-cloud {mix-blend-mode:normal;mask-image:radial-gradient(ellipse,#000 46%,transparent 74%)}
+.mobile-workspace .app-user::after {content:"";width:48px;height:40px;background:url('/mobile/study-book.svg') center / contain no-repeat;mask-image:radial-gradient(ellipse,#000 43%,transparent 73%)}
+.mobile-workspace .phone-book-mark {mix-blend-mode:normal;mask-image:radial-gradient(ellipse,#000 46%,transparent 74%)}
 .mobile-workspace .mobile-app-bar a {background:#deeffb;color:#335f7e}
 .mobile-workspace .mobile-app-bar a[aria-current=page]{background:#33698f;color:white}
 .workspace.mobile-workspace {
