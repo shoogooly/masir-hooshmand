@@ -136,6 +136,8 @@ def advisor_profile_dict(db: Session, profile: AdvisorProfile | None, include_do
         "assigned_students": assigned, "remaining_capacity": remaining, "is_full": remaining <= 0,
         "documents_count": profile.documents_count,
         "profile_changes_pending": bool(json_value(profile.pending_changes_json, {}).get("new")),
+        "pending_changes": json_value(profile.pending_changes_json, {}),
+        "pending_changes_requested_at": profile.pending_changes_requested_at,
     }
     if include_documents:
         data["documents"] = json_value(profile.documents_json, [])
@@ -1593,6 +1595,99 @@ def admin_advisor(advisor_id: str, user: User = Depends(roles("operations_admin"
     students = [db.get(User, item.student_id) for item in assignments]
     return ok(user_dict(advisor) | {"profile": advisor_profile_dict(db, profile, include_documents=True),
         "students": [user_dict(item) for item in students if item]})
+
+
+@router.patch("/admin/students/{student_id}/profile")
+def admin_update_student_profile(student_id: str, payload: dict,
+        user: User = Depends(roles("operations_admin", "super_admin")), db: Session = Depends(get_db)):
+    student = db.get(User, student_id)
+    if not student or student.role != "student":
+        raise HTTPException(404, "دانش‌آموز یافت نشد")
+    profile = db.scalar(select(StudentProfile).where(StudentProfile.user_id == student.id))
+    if not profile:
+        raise HTTPException(404, "پرونده دانش‌آموز یافت نشد")
+    before = {"full_name": student.full_name, "phone": student.phone, **student_profile_dict(profile)}
+    user_fields = {"full_name": (student, "full_name"), "phone": (student, "phone")}
+    if "status" in payload:
+        if payload["status"] not in {"active", "suspended", "pending_approval", "pending_assignment"}:
+            raise HTTPException(422, "وضعیت حساب معتبر نیست")
+        student.status = payload["status"]
+    profile_fields = {"education_level", "grade", "major", "school", "goal", "national_code", "birth_date",
+        "parent_name", "parent_phone", "address", "average_grade7", "average_grade8", "average_grade9",
+        "average_grade10", "average_grade11", "average_grade12", "strengths", "weaknesses", "registration_review_status",
+        "registration_review_note", "advisor_approval_status", "admin_approval_status", "approval_note"}
+    for key, (obj, attr) in user_fields.items():
+        if key in payload:
+            value = str(payload[key]).strip()
+            if key == "phone" and (not re.fullmatch(r"09\d{9}", value) or db.scalar(select(User.id).where(User.phone == value, User.id != student.id))):
+                raise HTTPException(422, "شماره موبایل معتبر یا یکتا نیست")
+            setattr(obj, attr, value)
+    for key in profile_fields & payload.keys():
+        value = payload[key]
+        if key.startswith("average_grade"):
+            try: value = None if value in (None, "") else float(value)
+            except (TypeError, ValueError): raise HTTPException(422, "معدل باید عددی باشد")
+            if value is not None and not 0 <= value <= 20: raise HTTPException(422, "معدل باید بین صفر تا ۲۰ باشد")
+        setattr(profile, key, value)
+    if "school_schedule" in payload: profile.school_schedule_json = json.dumps(payload["school_schedule"], ensure_ascii=False)
+    if "extra_classes" in payload: profile.extra_classes_json = json.dumps(payload["extra_classes"], ensure_ascii=False)
+    after = {"full_name": student.full_name, "phone": student.phone, **student_profile_dict(profile)}
+    audit(db, user.id, "admin.student_profile_updated", "student_profile", profile.id, before=before, after=after)
+    db.commit()
+    return ok(admin_student_data(db, student))
+
+
+@router.patch("/admin/advisors/{advisor_id}/profile")
+def admin_update_advisor_profile(advisor_id: str, payload: dict,
+        user: User = Depends(roles("operations_admin", "super_admin")), db: Session = Depends(get_db)):
+    advisor = db.get(User, advisor_id)
+    profile = db.scalar(select(AdvisorProfile).where(AdvisorProfile.user_id == advisor_id))
+    if not advisor or advisor.role != "advisor" or not profile:
+        raise HTTPException(404, "پرونده مشاور یافت نشد")
+    before = {"full_name": advisor.full_name, "phone": advisor.phone, **advisor_profile_dict(db, profile)}
+    for key in ("full_name", "phone"):
+        if key in payload:
+            value = str(payload[key]).strip()
+            if key == "phone" and (not re.fullmatch(r"09\d{9}", value) or db.scalar(select(User.id).where(User.phone == value, User.id != advisor.id))):
+                raise HTTPException(422, "شماره موبایل معتبر یا یکتا نیست")
+            setattr(advisor, key, value)
+    if "status" in payload:
+        if payload["status"] not in {"active", "suspended", "pending_approval", "pending_assignment"}:
+            raise HTTPException(422, "وضعیت حساب معتبر نیست")
+        advisor.status = payload["status"]
+    allowed = {"national_code", "birth_date", "address", "education_degree", "education_field", "experience_years",
+        "education_level", "work_levels", "bio", "support_capacity", "academic_year", "approval_status",
+        "lead_approval_status", "admin_approval_status", "review_note"}
+    for key in allowed & payload.keys():
+        value = payload[key]
+        if key == "work_levels":
+            if not isinstance(value, list) or any(v not in {"lower_secondary", "upper_secondary"} for v in value):
+                raise HTTPException(422, "مقاطع تحصیلی معتبر نیست")
+            profile.work_levels_json = json.dumps(value, ensure_ascii=False)
+            profile.education_level = value[0] if value else "upper_secondary"
+        elif key in {"experience_years", "support_capacity"}:
+            try: value = int(value)
+            except (TypeError, ValueError): raise HTTPException(422, "مقدار ظرفیت یا سابقه معتبر نیست")
+            if value < 0: raise HTTPException(422, "مقدار نمی‌تواند منفی باشد")
+            setattr(profile, key, value)
+        else:
+            setattr(profile, key, str(value).strip() if value is not None else "")
+    after = {"full_name": advisor.full_name, "phone": advisor.phone, **advisor_profile_dict(db, profile)}
+    audit(db, user.id, "admin.advisor_profile_updated", "advisor_profile", profile.id, before=before, after=after)
+    db.commit()
+    return ok(user_dict(advisor) | {"profile": advisor_profile_dict(db, profile, include_documents=True)})
+
+
+@router.patch("/admin/settings/display-name")
+def admin_update_display_name(payload: dict, user: User = Depends(roles("operations_admin", "super_admin")), db: Session = Depends(get_db)):
+    name = str(payload.get("full_name", "")).strip()
+    if not name or len(name) > 120:
+        raise HTTPException(422, "نام مدیر باید بین ۱ تا ۱۲۰ نویسه باشد")
+    before = {"full_name": user.full_name}
+    user.full_name = name
+    audit(db, user.id, "admin.display_name_updated", "user", user.id, before=before, after={"full_name": name})
+    db.commit()
+    return ok(user_dict(user))
 
 
 @router.patch("/admin/advisors/{advisor_id}/review")

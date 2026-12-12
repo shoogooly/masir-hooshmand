@@ -23,6 +23,8 @@ export interface Profile extends User {
   strengths?:string; weaknesses?:string; profile_changes_pending?:boolean
   average_grade7?:number|null; average_grade8?:number|null; average_grade9?:number|null; average_grade10?:number|null; average_grade11?:number|null; average_grade12?:number|null
   education_level?:'lower_secondary'|'upper_secondary';lead_approval_status?:string;admin_approval_status?:string
+  advisor_approval_status?:string;approval_note?:string
+  pending_changes?:Record<string,unknown>;pending_changes_requested_at?:string|null
   work_levels?:('lower_secondary'|'upper_secondary')[]
   registration_review_status?:string;registration_review_note?:string;correction_return_step?:string
   lead_reviewed_by?:string;admin_reviewed_by?:string
