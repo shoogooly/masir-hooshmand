@@ -16,6 +16,8 @@ class SiteInformation(BaseModel):
     address: str = Field("", max_length=500)
     phone: str = Field("", max_length=80)
     email: str = Field("", max_length=200)
+    student_services: str = Field("", max_length=16000)
+    advisor_services: str = Field("", max_length=16000)
 
 
 @router.get("/public/site-information")

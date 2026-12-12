@@ -5,7 +5,7 @@ import { auth } from './api'
 import MobileDownloadPage, { MobileWelcome, isMobileApp } from './pages/MobileDownloadPage'
 import SubscriptionBoundary from './components/SubscriptionBoundary'
 const HomePage = lazy(() => import('./pages/HomePage'))
-import { AboutPage } from './pages/SiteInformation'
+import { AboutPage, WhatIsMahyaadPage } from './pages/SiteInformation'
 import HomePreviewPage from './pages/HomePreviewPage'
 const LoginPage = lazy(() => import('./pages/LoginPage'))
 const PasswordRecoveryPage = lazy(() => import('./pages/PasswordRecoveryPage'))
@@ -72,6 +72,7 @@ export default function App() {
     <Route path="/forgot-password" element={<PasswordRecoveryPage />} />
     <Route path="/register" element={<RegistrationPage />} />
     <Route path="/about" element={<AboutPage/>}/>
+    <Route path="/what-is-mahyaad" element={<WhatIsMahyaadPage/>}/>
     <Route path="/advisors" element={<PublicAdvisorsPage />} />
     <Route path="/articles" element={<PublicArticlesPage />} />
     <Route path="/bale-download/:token" element={<BaleDownloadPage />} />

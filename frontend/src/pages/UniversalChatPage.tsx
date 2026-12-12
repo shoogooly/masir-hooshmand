@@ -76,7 +76,7 @@ function Thread({user,person,unread,back}:{user:User;person:Contact;unread:numbe
   const blocked=person.locked&&user.role!=='super_admin'
   function submit(){if(draft.trim()&&!send.isPending&&!blocked)send.mutate(draft.trim())}
   return <div className="mm-thread">
-    <header className="mm-header"><button className="mm-back" onClick={back} aria-label="بازگشت به گفتگوها"><ArrowRight/></button><Avatar person={person}/><span className="mm-person"><strong>{person.full_name}</strong><small>{roles[person.role]||person.role} · <bdi>{faNumber(person.phone)}</bdi></small></span>
+    <header className="mm-header"><button className="mm-back" onClick={back} aria-label="بازگشت به گفتگوها"><ArrowRight/></button><Avatar person={person}/><span className="mm-person"><strong>{person.full_name}</strong><small>{roles[person.role]||person.role}</small></span>
       {user.role==='super_admin'&&<button className="mm-lock" disabled={lock.isPending} onClick={()=>lock.mutate()}>{person.locked?<Unlock size={15}/>:<Lock size={15}/>} {person.locked?'بازکردن گفتگو':'قفل پاسخ کاربر'}</button>}</header>
     <div className="mm-stream mm-wall" ref={list} onScroll={e=>{const box=e.currentTarget;follow.current=box.scrollHeight-box.scrollTop-box.clientHeight<80}}>
       {items.map((m,i)=>{const day=formatJalali(m.created_at),mine=m.sender_id===user.id;return <Fragment key={m.id}>
