@@ -11,6 +11,7 @@ from app.core.security import current_account, credential_tag, hash_password, ve
 from app.db.session import get_db
 from app.models import AuditLog, PasswordChallenge, RefreshToken, User, utcnow, uid
 from app.services import audit
+from app.integration_service import send_password_recovery_code
 
 router = APIRouter()
 
@@ -40,14 +41,7 @@ class RecoveryComplete(NewPassword):
 class PasswordChange(NewPassword):
     old_password: str = Field(min_length=1, max_length=128)
 
-def send_recovery_sms(phone: str, code: str):
-    # No fixed code and no simulated success outside the explicit local environment.
-    if settings.env not in {'development', 'test'}:
-        raise HTTPException(503, 'سرویس پیامک بازیابی هنوز پیکربندی نشده است؛ با پشتیبانی تماس بگیرید')
-
 def request_code(phone: str, request: Request, db: Session):
-    if settings.env not in {'development', 'test'}:
-        raise HTTPException(503, 'سرویس پیامک بازیابی هنوز پیکربندی نشده است؛ با پشتیبانی تماس بگیرید')
     now = utcnow()
     ip_hash = digest('ip:' + (request.client.host if request.client else 'unknown'))
     recent = PasswordChallenge.created_at > now - timedelta(hours=1)
@@ -64,7 +58,10 @@ def request_code(phone: str, request: Request, db: Session):
         code_hash=digest(challenge_id + ':' + code), credential_tag=credential_tag(user) if user else '', expires_at=now+timedelta(minutes=3))
     db.add(item)
     if user:
-        send_recovery_sms(phone, code)
+        if settings.env in {'development', 'test'}:
+            pass
+        else:
+            send_password_recovery_code(db, phone, code)
     db.commit()
     result = {'challenge_id': challenge_id, 'expires_in': 180, 'retry_after': 60,
         'message': 'اگر حساب فعالی با این شماره وجود داشته باشد، کد بازیابی ارسال می‌شود.'}
@@ -87,8 +84,6 @@ def replace_password(db, user, password, actor_id, action):
 
 @router.post('/auth/password-recovery/complete')
 def complete_recovery(payload: RecoveryComplete, response: Response, db: Session = Depends(get_db)):
-    if settings.env not in {'development', 'test'}:
-        raise HTTPException(503, 'سرویس پیامک بازیابی هنوز پیکربندی نشده است')
     now = utcnow()
     # Reserve one attempt in the database, including wrong codes; parallel requests cannot bypass the limit.
     reserved = db.execute(update(PasswordChallenge).where(PasswordChallenge.id == payload.challenge_id,

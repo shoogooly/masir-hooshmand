@@ -77,6 +77,18 @@ def _send_sms_ir_otp(api_key,phone,code,template,parameter="Code"):
    json={"mobile":phone,"templateId":int(template),"parameters":[{"name":parameter or "Code","value":code}]},timeout=8)
   _sms_ir_response(response)
  except (httpx.HTTPError,ValueError,TypeError) as exc:raise HTTPException(502,"ارسال کد ورود از مسیر Verify سرویس SMS.ir ناموفق بود") from exc
+
+def send_password_recovery_code(db,phone,code):
+ if not _sms_enabled(db):
+  raise HTTPException(503,"سرویس پیامک برای بازیابی رمز فعال نشده است؛ با پشتیبانی تماس بگیرید")
+ template=get(db,"sms_template").strip()
+ if not template:
+  raise HTTPException(503,"قالب پیامک تأیید در تنظیمات مهیاد ثبت نشده است؛ با پشتیبانی تماس بگیرید")
+ api_key=_sms_api_key(db)
+ if not api_key:
+  raise HTTPException(503,"کلید سرویس پیامک در تنظیمات مهیاد ثبت نشده است؛ با پشتیبانی تماس بگیرید")
+ _send_sms_ir_otp(api_key,phone,code,template,get(db,"sms_parameter","Code") or "Code")
+
 def send_otp(db,phone,purpose=None):
  purpose=purpose or otp_purpose(db,phone);now=utcnow()
  last=db.scalar(select(OTPChallenge).where(OTPChallenge.phone==phone,OTPChallenge.purpose==purpose).order_by(OTPChallenge.created_at.desc()))
