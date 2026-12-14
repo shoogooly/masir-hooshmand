@@ -124,3 +124,36 @@ test('copy previous week keeps weekday assignments after changing the start date
  expect(within(row as HTMLElement).getByRole('button',{name:'ویرایش بازه Saturday lesson'})).toBeTruthy()
  expect(within(rows[0] as HTMLElement).queryByRole('button',{name:'ویرایش بازه Saturday lesson'})).toBeNull()
 })
+test('published ranges follow exact dates across weeks and preserve local deletions',async()=>{
+ const plan=(student_id:string,status:string,published_at:string,title:string)=>({
+  student_id,status,published_at,
+  days:[{label:'سه‌شنبه',date:'۱۴۰۵/۰۷/۲۱'},{label:'سه‌شنبه',date:'1405/7/28',key:'day-7'}],
+  activities:[{day:'سه‌شنبه',title,start_time:'07:00',end_time:'08:00'},
+   {day:'day-7',title:'هفته دوم',start_time:'10:00',end_time:'11:00'}]
+ })
+ vi.mocked(api).mockImplementation(async(path:string)=>path==='/plans'?[
+  plan('other','published','2026-10-04','دانش‌آموز دیگر'),
+  plan('student','draft','2026-10-03','پیش‌نویس'),
+  plan('student','published','2026-10-01','قدیمی'),
+  plan('student','published','2026-10-02','جدید')
+ ]:null)
+ const {container}=setup()
+ const change=(name:string,value:string)=>fireEvent.change(screen.getByRole('combobox',{name}),{target:{value}})
+ change('سال','1405')
+ change('ماه','7')
+ change('روز','20')
+ change('تعداد روزهای برنامه','10')
+ const titles=()=>Array.from(container.querySelectorAll('.timeline-editor-day'),row=>
+  row.querySelector('.timeline-block')?.getAttribute('aria-label')||'')
+ await waitFor(()=>expect(titles()[1]).toBe('ویرایش بازه جدید'))
+ expect(titles()[8]).toBe('ویرایش بازه هفته دوم')
+ expect(titles().filter(Boolean)).toHaveLength(2)
+ change('روز','21')
+ expect(titles()[0]).toBe('ویرایش بازه جدید')
+ expect(titles()[7]).toBe('ویرایش بازه هفته دوم')
+ const block=screen.getByRole('button',{name:'ویرایش بازه جدید'})
+ fireEvent.click(within(block).getByRole('button',{name:'حذف بازه'}))
+ change('تعداد روزهای برنامه','5')
+ change('تعداد روزهای برنامه','10')
+ expect(titles().filter(Boolean)).toEqual(['ویرایش بازه هفته دوم'])
+})
