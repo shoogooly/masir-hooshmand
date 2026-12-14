@@ -4,7 +4,7 @@ import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 
 const apkName = 'downloads/Mahyaad-1.7.apk'
-const apkDigest = '5c38771d3dda45a8d62da4d0a7561bbe73433d7057c52f0b27c338a00a63756a'
+const apkDigest = '4a134256344ec963012527e06d6d6ebfd19bdd45e23e6dc93ba98e1802bd96af'
 
 // Assemble the original signed file at build time. Keep both parts out of the public directory.
 function androidDownload(): Plugin {

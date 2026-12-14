@@ -4,10 +4,10 @@ class StudyOrbit extends HTMLElement {
     const root = this.shadowRoot || this.attachShadow({mode:'open'})
     root.innerHTML = `<style>
 
-*{box-sizing:border-box}:host{display:block;height:310px;overflow:hidden;border-radius:18px;margin:0;background:radial-gradient(ellipse,#f4fffc,#e8f3fc);color:#21526b;font-family:Tahoma,sans-serif}main{height:100%;position:relative;overflow:hidden}svg{width:100%;height:100%}polygon{fill:none;stroke:#a8cbdc;stroke-width:1}polygon:first-child{fill:#e2faf1;stroke:#80cebb}aside{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;pointer-events:none;font-size:12px}strong{font-size:30px;color:#17795f}i{position:absolute;border-radius:100%;background:radial-gradient(circle at 30% 20%,white,#edfaffdc 38%,#b4dce4e0 78%,#faffff);border:1px solid #99c4d2;box-shadow:0 3px 8px #528b9b30;display:grid;place-items:center;font: bold 11px Tahoma,sans-serif;pointer-events:none}i span{max-width:92%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+*{box-sizing:border-box}:host{display:block;height:310px;overflow:hidden;border-radius:18px;margin:0;background:radial-gradient(ellipse,#f4fffc,#e8f3fc);color:#21526b;font-family:Tahoma,sans-serif}main{height:100%;position:relative;overflow:hidden}svg{width:100%;height:100%}path{fill:none;stroke:#a8cbdc;stroke-width:1}path:first-child{fill:#e2faf1;stroke:#80cebb}aside{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;pointer-events:none;font-size:12px}strong{font-size:30px;color:#17795f}i{position:absolute;border-radius:100%;background:radial-gradient(circle at 30% 20%,white,#edfaffdc 38%,#b4dce4e0 78%,#faffff);border:1px solid #99c4d2;box-shadow:0 3px 8px #528b9b30;display:grid;place-items:center;font: bold 11px Tahoma,sans-serif;pointer-events:none}i span{max-width:92%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-polygon:nth-child(2){stroke:#998bde}
-polygon:nth-child(3){stroke:#68cbb0}
+path:nth-child(2){stroke:#998bde}
+path:nth-child(3){stroke:#68cbb0}
 i{left:50%;top:50%;width:48px;height:48px;will-change:transform}
 i span{min-width:0;max-width:90%;text-align:center;overflow-wrap:anywhere;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 i.burst::after{content:'';position:absolute;inset:0;border:3px dotted #4ab89e;border-radius:50%;animation:pop .42s ease-out forwards}
@@ -16,9 +16,23 @@ aside{font-size:11px}
 </style><main><svg viewBox="-160 -160 320 320" aria-hidden="true"></svg><aside><strong>…</strong>نفر در حال مطالعه</aside></main>`
 
     const scene=root.querySelector('main'),svg=root.querySelector('svg'),count=root.querySelector('strong');
-    for(const radius of [50,82,109,135]){
-     const shape=document.createElementNS(svg.namespaceURI,'polygon');
-     shape.setAttribute('points',Array.from({length:6},(_,i)=>{const a=i*Math.PI/3-Math.PI/2;return [radius*Math.cos(a),radius*Math.sin(a)].join(',')}).join(' '));svg.append(shape)
+    const tracks = new Map()
+    for (const radius of [50, 82, 109, 135]) {
+      const corners = Array.from({length:6}, (_, index) => {
+        const angle = index * Math.PI / 3
+        return [radius * Math.sin(angle), -radius * Math.cos(angle)]
+      })
+      // Begin each curve a quarter of the way along its two adjacent sides.
+      const tangent = (vertex, neighbor) => vertex.map((v, axis) => .75*v + .25*neighbor[axis])
+      const path = document.createElementNS(svg.namespaceURI, 'path')
+      const segments = corners.map((vertex, index) => {
+        const entry = tangent(vertex, corners[(index + 5) % 6])
+        const exit = tangent(vertex, corners[(index + 1) % 6])
+        return `${index === 0 ? 'M' : 'L'} ${entry} Q ${vertex} ${exit}`
+      })
+      path.setAttribute('d', segments.join(' ') + ' Z')
+      svg.append(path)
+      tracks.set(radius, {path, length:path.getTotalLength()})
     }
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)') ?? {matches:false}
     const lanes = [82,135,135,82,135,82,135,135]
@@ -29,7 +43,7 @@ aside{font-size:11px}
       node.append(label)
       scene.append(node)
       const lane = lanes.map((r,i) => r === radius ? i : -1).filter(i => i >= 0)
-      return {node,label,radius,angle:phase + 2*Math.PI*lane.indexOf(index)/lane.length,
+      return {node,label,radius,track:tracks.get(radius),angle:phase + 2*Math.PI*lane.indexOf(index)/lane.length,
               speed:radius === 82 ? .21 : -.145,offset:Math.random()*6,name:'',born:0}
     })
     let names = [], nextSwap = 0, last = 0, elapsed = 0, previousLane = 0
@@ -73,11 +87,12 @@ aside{font-size:11px}
         if(slot.leaving && now-slot.leaving >= 420) assign(slot,choose(waiting()) || slot.name)
         const wave = Math.sin(elapsed*1.35 + slot.offset)
         const a = slot.angle + elapsed*slot.speed + .045*wave
-        const sector = Math.PI/3
-        const r = slot.radius*.866/Math.cos((a%sector+sector)%sector-sector/2)
+        const turns = a / (2 * Math.PI)
+        const {path, length} = slot.track
+        const {x, y} = path.getPointAtLength((turns - Math.floor(turns)) * length)
         const size = reduced.matches ? 1 : (.94+.07*wave)*Math.min(1,(now-slot.born)/330)
         slot.node.style.opacity = slot.leaving && !reduced.matches ? Math.max(0,1-(now-slot.leaving)/420) : 1
-        slot.node.style.transform = 'translate(-50%,-50%) translate('+r*Math.sin(a)*unit+'px,'+(-r*Math.cos(a)*unit)+'px) scale('+Math.max(0,size*unit)+')'
+        slot.node.style.transform = 'translate(-50%,-50%) translate('+x*unit+'px,'+y*unit+'px) scale('+Math.max(0,size*unit)+')'
       }
       this.animation = requestAnimationFrame(frame)
     }

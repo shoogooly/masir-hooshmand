@@ -9,6 +9,13 @@ import {api} from '../api'
 vi.mock('../api',()=>({api:vi.fn()}))
 afterEach(()=>{cleanup();vi.clearAllMocks()})
 test('registers a username and switches between start and pause using server time',async()=>{
+ // jsdom does not implement SVG path geometry.
+ const createElementNS=document.createElementNS.bind(document)
+ const svgFactory=vi.spyOn(document,'createElementNS').mockImplementation((namespace,tag)=>{
+  const element=createElementNS(namespace,tag)
+  if(tag==='path')Object.assign(element,{getTotalLength:()=>600,getPointAtLength:()=>({x:0,y:0})})
+  return element
+ })
  let running=false
  let username=''
  vi.mocked(api).mockImplementation(async(path,options)=>{
@@ -23,7 +30,10 @@ test('registers a username and switches between start and pause using server tim
  expect(await screen.findByText('anonymous_peer')).toBeTruthy()
  const orbit=await screen.findByRole('img',{name:'۲ نفر در حال مطالعه'})
  expect(document.querySelector('iframe')).toBeNull()
- expect(orbit.shadowRoot?.querySelectorAll('polygon')).toHaveLength(4)
+ const tracks=orbit.shadowRoot!.querySelectorAll('path')
+ svgFactory.mockRestore()
+ expect(tracks).toHaveLength(4)
+ for(const track of tracks) expect(track.getAttribute('d')?.match(/Q/g)).toHaveLength(6)
  await waitFor(()=>expect(orbit.shadowRoot?.querySelector('strong')?.textContent).toBe('۲'))
  expect(orbit.shadowRoot?.textContent).toContain('reader_one')
  expect(orbit.shadowRoot?.textContent).toContain('reader_two')
