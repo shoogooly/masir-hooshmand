@@ -12,7 +12,7 @@ test('registers a username and switches between start and pause using server tim
  let running=false
  let username=''
  vi.mocked(api).mockImplementation(async(path,options)=>{
-  if(path.includes('leaderboard'))return {rows:[{username:'anonymous_peer',seconds:3661,is_me:false}]} as never
+  if(path.includes('leaderboard'))return {active_usernames:['reader_one','reader_two'],rows:[{username:'anonymous_peer',seconds:3661,is_me:false}]} as never
   if(path.endsWith('/username'))username=JSON.parse(String(options?.body)).username
   if(path.endsWith('/start'))running=true
   if(path.endsWith('/pause'))running=false
@@ -21,6 +21,12 @@ test('registers a username and switches between start and pause using server tim
  const client=new QueryClient({defaultOptions:{queries:{retry:false},mutations:{retry:false}}})
  render(<QueryClientProvider client={client}><MemoryRouter><CompetitionPage/></MemoryRouter></QueryClientProvider>)
  expect(await screen.findByText('anonymous_peer')).toBeTruthy()
+ const orbit=await screen.findByRole('img',{name:'۲ نفر در حال مطالعه'})
+ expect(document.querySelector('iframe')).toBeNull()
+ expect(orbit.shadowRoot?.querySelectorAll('polygon')).toHaveLength(4)
+ await waitFor(()=>expect(orbit.shadowRoot?.querySelector('strong')?.textContent).toBe('۲'))
+ expect(orbit.shadowRoot?.textContent).toContain('reader_one')
+ expect(orbit.shadowRoot?.textContent).toContain('reader_two')
  fireEvent.change(screen.getByLabelText('نام کاربری رقابت'),{target:{value:'my_username'}})
  fireEvent.click(screen.getByRole('button',{name:'ثبت نام کاربری'}))
  await waitFor(()=>expect(screen.getByRole('button',{name:'شروع'}).hasAttribute('disabled')).toBe(false))
