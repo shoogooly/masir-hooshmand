@@ -20,6 +20,9 @@ final class Competition {
     private LinearLayout card, board;
     private EditText username;
     private TextView timer;
+    private android.webkit.WebView orbit;
+    private JSONArray activeNames;
+    private void updateOrbit(){ if(activeNames!=null) orbit.evaluateJavascript("window.updateOrbit && window.updateOrbit("+activeNames.toString()+")",null); }
     private Button toggle, save;
     private boolean running;
     private long seconds, syncedAt;
@@ -70,6 +73,14 @@ final class Competition {
         app.text(card, "وقتی مطالعه‌ت تمام شد مکث رو بزن", 12, MUTED, false);
         timer = app.text(card, "۰۰:۰۰:۰۰", 32, INK, true);
         timer.setGravity(android.view.Gravity.CENTER);
+        orbit = new android.webkit.WebView(app);
+        orbit.getSettings().setJavaScriptEnabled(true);
+        orbit.getSettings().setBlockNetworkLoads(true);
+        orbit.setWebViewClient(new android.webkit.WebViewClient(){
+            public void onPageFinished(android.webkit.WebView view,String url){updateOrbit();}
+        });
+        app.card(app.body()).addView(orbit,new LinearLayout.LayoutParams(-1,app.dp(310)));
+        orbit.loadUrl("file:///android_asset/study-orbit.html");
         LinearLayout filters = app.card(app.body());
         app.text(filters, "رتبه‌بندی مطالعه", 18, INK, true);
         LinearLayout periods = new LinearLayout(app);
@@ -111,6 +122,8 @@ final class Competition {
         String requested = period;
         app.load(() -> object(app.api().call("GET", "/students/competition/leaderboard?period=" + requested, null)), data -> {
             if (!requested.equals(period)) return;
+            activeNames=data.optJSONArray("active_usernames");
+            updateOrbit();
             board.removeAllViews();
             JSONArray rows = array(data.opt("rows"));
             if (rows.length() == 0) app.text(board, "با ثبت نام کاربری، اولین نفر رقابت باش!", 14, MUTED, false);

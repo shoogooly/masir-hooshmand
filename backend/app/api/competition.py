@@ -171,8 +171,10 @@ def leaderboard(period: Literal["daily", "weekly", "monthly", "all"] = "daily",
                 user=Depends(student), db: Session = Depends(get_db)):
     now = utcnow()
     boundary = period_start(now, period)
-    rows = rank_snapshot(competition_snapshot(db, boundary), boundary, now, user.id)
-    return {"success": True, "data": {"rows": rows, "server_time": now, "period_start": boundary}}
+    records = competition_snapshot(db, boundary)
+    active = sorted({username for _, username, running, _, _ in records if running})
+    rows = rank_snapshot(records, boundary, now, user.id)
+    return {"success": True, "data": {"rows": rows, "active_usernames": active, "server_time": now, "period_start": boundary}}
 
 
 @router.get("/students/competition/history")

@@ -54,6 +54,7 @@ if ($Native) {
     $assets = (New-Item -ItemType Directory -Path (Join-Path $work 'assets')).FullName
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot '..\frontend\public\fonts\plan-pdf\IRANSans.ttf') -Destination $assets
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot '..\frontend\public\brand\messenger-paper.png') -Destination $assets
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../frontend/public/study-orbit.html') -Destination $assets
     $frontend = Join-Path $PSScriptRoot '..\frontend'
     $pdfPackage = Join-Path $work 'pdf-package'
     $pdfAssets = Join-Path $pdfPackage 'assets/pdf'

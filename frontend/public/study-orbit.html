@@ -1,0 +1,85 @@
+<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse,#f4fffc,#e8f3fc);color:#21526b;font-family:Tahoma,sans-serif}main{height:100vh;position:relative;overflow:hidden}svg{width:100%;height:100%}polygon{fill:none;stroke:#a8cbdc;stroke-width:1}polygon:first-child{fill:#e2faf1;stroke:#80cebb}aside{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;pointer-events:none;font-size:12px}strong{font-size:30px;color:#17795f}i{position:absolute;border-radius:100%;background:radial-gradient(circle at 30% 20%,white,#edfaffdc 38%,#b4dce4e0 78%,#faffff);border:1px solid #99c4d2;box-shadow:0 3px 8px #528b9b30;display:grid;place-items:center;font: bold 11px Tahoma,sans-serif;pointer-events:none}i span{max-width:92%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+polygon:nth-child(2){stroke:#998bde}
+polygon:nth-child(3){stroke:#68cbb0}
+i{left:50%;top:50%;width:48px;height:48px;will-change:transform}
+i span{min-width:0;max-width:90%;text-align:center;overflow-wrap:anywhere;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+i.burst::after{content:'';position:absolute;inset:0;border:3px dotted #4ab89e;border-radius:50%;animation:pop .42s ease-out forwards}
+@keyframes pop{to{transform:scale(1.7);opacity:0}}
+aside{font-size:11px}
+</style><main><svg viewBox="-160 -160 320 320" aria-hidden="true"></svg><aside><strong>…</strong>نفر در حال مطالعه</aside></main>
+<script>
+const scene=document.querySelector('main'),svg=document.querySelector('svg'),count=document.querySelector('strong');
+for(const radius of [50,82,109,135]){
+ const shape=document.createElementNS(svg.namespaceURI,'polygon');
+ shape.setAttribute('points',Array.from({length:6},(_,i)=>{const a=i*Math.PI/3-Math.PI/2;return [radius*Math.cos(a),radius*Math.sin(a)].join(',')}).join(' '));svg.append(shape)
+}
+const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+const lanes = [82,135,135,82,135,82,135,135]
+const phase = Math.random() * Math.PI * 2
+const slots = lanes.map((radius,index) => {
+  const node = document.createElement('i')
+  const label = document.createElement('span')
+  node.append(label)
+  scene.append(node)
+  const lane = lanes.map((r,i) => r === radius ? i : -1).filter(i => i >= 0)
+  return {node,label,radius,angle:phase + 2*Math.PI*lane.indexOf(index)/lane.length,
+          speed:radius === 82 ? .21 : -.145,offset:Math.random()*6,name:'',born:0}
+})
+let names = [], nextSwap = 0, last = 0, elapsed = 0, previousLane = 0
+function choose(pool){return pool[Math.floor(Math.random()*pool.length)]}
+function assign(slot,name){
+  slot.name = name
+  slot.label.textContent = name
+  slot.label.style.fontSize = name.length > 10 ? '9px' : '11px'
+  slot.node.style.display = name ? 'grid' : 'none'
+  slot.node.classList.remove('burst')
+  slot.born = performance.now()
+  slot.leaving = 0
+}
+slots.forEach(slot => assign(slot,''))
+function waiting(){return names.filter(name => !slots.some(slot => slot.name === name))}
+window.updateOrbit = function(list){
+  names = [...new Set(list.filter(name => typeof name === 'string' && name))]
+  count.textContent = names.length.toLocaleString('fa-IR')
+  for(const slot of slots) if(slot.name && !names.includes(slot.name)) assign(slot,'')
+  const pool = waiting()
+  for(const slot of slots){
+    if(slot.name || !pool.length) continue
+    const name = choose(pool)
+    assign(slot,name)
+    pool.splice(pool.indexOf(name),1)
+  }
+}
+addEventListener('message',event => {
+  if(event.source === parent && event.origin === location.origin && event.data && Array.isArray(event.data.studyNames))
+    updateOrbit(event.data.studyNames)
+})
+function frame(now){
+  const unit = Math.min(scene.clientWidth,scene.clientHeight)/320
+  if(!reduced.matches) elapsed += Math.min((now-last)/1000,.1)
+  last = now
+  if(now > nextSwap && names.length > slots.length){
+    const slot = choose(slots.filter(s => s.radius !== previousLane))
+    previousLane = slot.radius
+    slot.leaving = now
+    if(!reduced.matches) slot.node.classList.add('burst')
+    nextSwap = now + 3200
+  }
+  for(const slot of slots){
+    if(!slot.name) continue
+    if(slot.leaving && now-slot.leaving >= 420) assign(slot,choose(waiting()) || slot.name)
+    const wave = Math.sin(elapsed*1.35 + slot.offset)
+    const a = slot.angle + elapsed*slot.speed + .045*wave
+    const sector = Math.PI/3
+    const r = slot.radius*.866/Math.cos((a%sector+sector)%sector-sector/2)
+    const size = reduced.matches ? 1 : (.94+.07*wave)*Math.min(1,(now-slot.born)/330)
+    slot.node.style.opacity = slot.leaving && !reduced.matches ? Math.max(0,1-(now-slot.leaving)/420) : 1
+    slot.node.style.transform = 'translate(-50%,-50%) translate('+r*Math.sin(a)*unit+'px,'+(-r*Math.cos(a)*unit)+'px) scale('+Math.max(0,size*unit)+')'
+  }
+  requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+</script></html>

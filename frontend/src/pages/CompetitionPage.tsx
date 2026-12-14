@@ -1,11 +1,11 @@
-import {useEffect, useState} from 'react'
+import {useEffect, useState, useRef} from 'react'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Link} from 'react-router-dom'
 import {api} from '../api'
 import '../styles/competition.css'
 
 type State = {username:string;running:boolean;session_seconds:number;server_time:string}
-type Board = {rows:{username:string;seconds:number;is_me:boolean}[]}
+type Board = {active_usernames?:string[];rows:{username:string;seconds:number;is_me:boolean}[]}
 export function competitionTime(seconds:number){
   const n=Math.max(0,Math.floor(seconds))
   return [Math.floor(n/3600),Math.floor(n/60)%60,n%60].map(v=>String(v).padStart(2,'0')).join(':')
@@ -27,6 +27,10 @@ export default function CompetitionPage(){
     onSuccess:data=>{cache.setQueryData(['competition-state'],data);setEdited(false);void cache.invalidateQueries({queryKey:['competition-board']})},
     onError:()=>{void cache.invalidateQueries({queryKey:['competition-state']})}
   })
+  const orbit=useRef<HTMLIFrameElement>(null)
+  const names=board.data?.active_usernames
+  const sendNames=()=>{if(names)orbit.current?.contentWindow?.postMessage({studyNames:names},location.origin)}
+  useEffect(sendNames,[names])
   const seconds=(state.data?.session_seconds||0)+(state.data?.running?Math.max(0,(tick-state.dataUpdatedAt)/1000):0)
   return <section className="competition-page" dir="rtl">
     <h1>رقابتی درس بخون!</h1>
@@ -45,6 +49,7 @@ export default function CompetitionPage(){
       <small>{state.data?.running?'در حال مطالعه':'آمادهٔ شروع مطالعه'}</small>
     </div>
     {(state.error||action.error)&&<p role="alert">{(action.error||state.error)?.message}</p>}
+    <iframe ref={orbit} src="/study-orbit.html" title="دانش‌آموزان در حال مطالعه" onLoad={sendNames} style={{width:"100%",height:310,border:0,borderRadius:18}}/>
     <section className="competition-card"><h2>رتبه‌بندی مطالعه</h2>
       <div className="competition-periods" role="group" aria-label="بازه رتبه‌بندی">{[['daily','روزانه'],['weekly','هفتگی'],['monthly','ماهانه']].map(([value,label])=><button type="button" key={value} aria-pressed={period===value} onClick={()=>setPeriod(value)}>{label}</button>)}</div>
       <Link className="competition-history-link" to="/app/student/competition/history">تاریخچه</Link><p className="competition-reset">شروع روز ساعت ۳ صبح، هفته جمعه ساعت ۳ و ماه شمسی روز اول ساعت ۳ صبح، به وقت تهران</p>
