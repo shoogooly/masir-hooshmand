@@ -439,17 +439,19 @@ def planner_topics(student_id: str, user: User = Depends(current_user), db: Sess
 def selected_topic_ids(db: Session, student_id: str, activities: list[dict]) -> list[list[str]]:
     """Reject foreign topic IDs and keep the structured selection independent of edited text."""
     requested = []
-    for item in activities:
+    for index, item in enumerate(activities):
         ids = item.get("calendar_topic_ids", [])
         if not isinstance(ids, list) or len(ids) > 20 or any(not isinstance(value, str) or len(value) != 36 for value in ids):
-            raise HTTPException(422, "فهرست مباحث بازه معتبر نیست")
+            raise HTTPException(422, {"message": "فهرست مباحث بازه معتبر نیست",
+                                      "details": [{"loc": ["activities", index]}]})
         ids = list(dict.fromkeys(ids))
         if item.get("book_topic_id"):
             book_topic = db.get(BookTopic, item["book_topic_id"])
             if book_topic and book_topic.calendar_topic_id and book_topic.calendar_topic_id not in ids:
                 ids.append(book_topic.calendar_topic_id)
         if len(ids) > 20:
-            raise HTTPException(422, "برای هر بازه حداکثر ۲۰ مبحث انتخاب کنید")
+            raise HTTPException(422, {"message": "برای هر بازه حداکثر ۲۰ مبحث انتخاب کنید",
+                                      "details": [{"loc": ["activities", index]}]})
         requested.append(ids)
     unique_ids = {value for ids in requested for value in ids}
     if unique_ids:
@@ -469,5 +471,6 @@ def selected_topic_ids(db: Session, student_id: str, activities: list[dict]) -> 
             allowed -= original_selected
             allowed.update(node["id"] for node in json.loads(selected.override_nodes_json))
         if not unique_ids <= allowed:
-            raise HTTPException(422, "یک یا چند مبحث برای پایه و رشته دانش‌آموز قابل انتخاب نیست")
+            raise HTTPException(422, {"message": "یک یا چند مبحث برای پایه و رشته دانش‌آموز قابل انتخاب نیست",
+                                      "details": [{"loc": ["activities", i]} for i, ids in enumerate(requested) if set(ids) - allowed]})
     return requested

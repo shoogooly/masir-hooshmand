@@ -104,7 +104,7 @@ async def http_error(request: Request, exc: HTTPException):
     detail = exc.detail if isinstance(exc.detail, dict) else {}
     return JSONResponse(status_code=exc.status_code, content={"success": False, "error": {
         "code": detail.get("code", f"HTTP_{exc.status_code}"),
-        "message": detail.get("message", str(exc.detail)), "details": [],
+        "message": detail.get("message", str(exc.detail)), "details": detail.get("details", []),
     }, "request_id": request.headers.get("X-Request-ID")}, headers={**(exc.headers or {}), "Cache-Control": "no-store"})
 
 

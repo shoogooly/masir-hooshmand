@@ -83,9 +83,9 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
       const detail=body.error.details[0]
       const field=detail.loc?.filter(part=>part!=='body').map(part=>typeof part==='number'?`ردیف ${part+1}`:({nodes:'نمودار درختی',items:'مباحث',title:'عنوان',subject:'نام درس',month:'ماه',day:'روز',major:'رشته',grade:'پایه'} as Record<string,string>)[part]||part).join(' ← ')
       const reason=detail.msg?.replace(/^Value error,\s*/i,'')
-      throw new Error([field,reason].filter(Boolean).join(': ')||body.error.message)
+      throw Object.assign(new Error([field,reason].filter(Boolean).join(': ')||body.error.message), {details: body.error?.details})
     }
-    throw new Error(body.error?.message || 'خطایی رخ داد')
+    throw Object.assign(new Error(body.error?.message || 'خطایی رخ داد'), {details: body.error?.details})
   }
   return body.data
 }

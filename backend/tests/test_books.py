@@ -178,3 +178,22 @@ def test_ai_draft_uses_owned_topic_and_rejects_exhausted_or_foreign_id(env,monke
     with SessionLocal() as db:
         with pytest.raises(Exception):validate_allocations(db,sid,[{"book_topic_id":tid,"book_question_count":31}])
         with pytest.raises(Exception):validate_allocations(db,"someone-else",[{"book_topic_id":tid,"book_question_count":1}])
+
+def test_range_error_details(monkeypatch):
+    import asyncio
+    import json
+    from fastapi import HTTPException, Request
+    from app import book_service
+    from app.main import http_error
+
+    topics = [{"id": "a", "title": "A", "available": 10},
+              {"id": "b", "title": "B", "available": 5}]
+    monkeypatch.setattr(book_service, "inventory", lambda *_: [{"topics": topics}])
+    activities = [{"book_topic_id": topic, "book_question_count": count}
+                  for topic, count in [("a", 6), ("b", 5), ("a", 6), ("missing", 1)]]
+    with pytest.raises(HTTPException) as exc:
+        book_service.validate_allocations(None, "student", activities)
+    response = asyncio.run(http_error(Request({"type": "http", "headers": []}), exc.value))
+    assert response.status_code == 422
+    details = json.loads(response.body)["error"]["details"]
+    assert [d["loc"] for d in details] == [["book_topic_id", "a"], ["book_topic_id", "missing"]]

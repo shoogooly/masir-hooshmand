@@ -64,9 +64,18 @@ def validate_allocations(db,student_id,activities,lock=False,exclude_plan_id=Non
         if not topic:
             if count:raise HTTPException(422,"برای تعداد سؤال باید مبحث کتاب را انتخاب کنید")
             continue
-        if topic not in available:raise HTTPException(422,"مبحث انتخاب‌شده در کتاب‌های فعلی این دانش‌آموز نیست")
         if count<1:raise HTTPException(422,"تعداد سؤال‌های بازه را وارد کنید")
         requested[topic]+=count
-    for topic,count in requested.items():
-        if count>available[topic]["available"]:
-            raise HTTPException(422,"تعداد سؤال‌های برنامه از موجودی قابل برنامه‌ریزی مبحث «"+available[topic]["title"]+"» بیشتر است")
+    # Publication may reload activities in a different order. Identify the whole
+    # allocation by topic, including ranges on other days.
+    errors = []
+    for topic, count in requested.items():
+        if topic not in available:
+            message = "مبحث انتخاب‌شده در کتاب‌های فعلی این دانش‌آموز نیست"
+        elif count > available[topic]["available"]:
+            message = f'تعداد سؤال‌های برنامه از موجودی قابل برنامه‌ریزی مبحث «{available[topic]["title"]}» بیشتر است'
+        else:
+            continue
+        errors.append({"loc": ["book_topic_id", topic], "msg": message})
+    if errors:
+        raise HTTPException(422, {"message": errors[0]["msg"], "details": errors})

@@ -233,3 +233,9 @@
 .manual-color{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.manual-color label{display:flex;align-items:center;gap:10px;font-size:13px}.manual-color input[type=color]{width:48px;height:32px;padding:2px;border:1px solid #ccb9dd;border-radius:7px;background:#fff;cursor:pointer}.manual-color button{font-size:11px;padding:6px 9px}
 
 .activity-book-fields{display:grid;gap:8px;font-size:12px}.activity-book-fields label{display:grid;gap:6px}.activity-book-fields select,.activity-book-fields input{width:100%;min-width:0;box-sizing:border-box;font:inherit;border:1px solid #d7c8e4;border-radius:7px;padding:8px}.on-chart-editor{max-height:75vh;overflow-y:auto}
+
+.timeline-editor-day .inline-timeline .timeline-block[aria-invalid="true"],
+.timeline-editor-day .phone-range[aria-invalid="true"] {
+  outline: 3px solid #dc2626 !important;
+  outline-offset: -3px;
+}

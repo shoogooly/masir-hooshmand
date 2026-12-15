@@ -2,7 +2,7 @@
 import {cleanup,fireEvent,render,screen,waitFor,within} from '@testing-library/react'
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query'
 import {afterEach,expect,test,vi} from 'vitest'
-import {PlanBuilder} from './OperationalPages'
+import {PlanBuilder,timelineIssues} from './OperationalPages'
 import {api} from '../api'
 vi.mock('../api',()=>({api:vi.fn(async(path:string)=>path==='/plans'?[]:null)}))
 let client:QueryClient
@@ -156,4 +156,26 @@ test('published ranges follow exact dates across weeks and preserve local deleti
  change('تعداد روزهای برنامه','5')
  change('تعداد روزهای برنامه','10')
  expect(titles().filter(Boolean)).toEqual(['ویرایش بازه هفته دوم'])
+})
+
+test('empty ranges are marked until their description is entered',()=>{
+ const {container}=setup()
+ fireEvent.click(screen.getAllByRole('button',{name:/افزودن بازه برای/})[0])
+ const invalid=()=>container.querySelectorAll('.timeline-block[aria-invalid="true"]')
+ expect(invalid()).toHaveLength(1)
+ editDescription('تمرین')
+ expect(invalid()).toHaveLength(0)
+})
+
+test('marks nested conflicts, unrelated errors and all allocations rejected by the server',()=>{
+ const range={dayId:'sat',title:'تمرین',start:'08:00',end:'11:00'}
+ const items=[
+  {...range,id:'a'}, {...range,id:'b',end:'09:00'}, {...range,id:'c',start:'10:00'},
+  {...range,id:'d',start:'11:00',end:'12:00'}, {...range,id:'e',dayId:'sun',title:''},
+  {...range,id:'f',dayId:'mon',book_topic_id:'topic',book_question_count:20},
+  {...range,id:'g',dayId:'tue',book_topic_id:'topic',book_question_count:30},
+ ]
+ const {issues}=timelineIssues(items,'08:00','24:00',false,{message:'موجودی کافی نیست',details:[{loc:['book_topic_id','topic']}]})
+ expect([...issues.keys()].sort()).toEqual(['a','b','c','e','f','g'])
+ expect(issues.get('f')).toContain('موجودی')
 })
