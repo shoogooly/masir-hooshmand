@@ -129,7 +129,7 @@ test('published ranges follow exact dates across weeks and preserve local deleti
   student_id,status,published_at,
   days:[{label:'سه‌شنبه',date:'۱۴۰۵/۰۷/۲۱'},{label:'سه‌شنبه',date:'1405/7/28',key:'day-7'}],
   activities:[{day:'سه‌شنبه',title,start_time:'07:00',end_time:'08:00'},
-   {day:'day-7',title:'هفته دوم',start_time:'10:00',end_time:'11:00'}]
+   {day:'day-7',title:'هفته دوم',start_time:'10:00',end_time:'09:00'}]
  })
  vi.mocked(api).mockImplementation(async(path:string)=>path==='/plans'?[
   plan('other','published','2026-10-04','دانش‌آموز دیگر'),
@@ -151,6 +151,9 @@ test('published ranges follow exact dates across weeks and preserve local deleti
  change('روز','21')
  expect(titles()[0]).toBe('ویرایش بازه جدید')
  expect(titles()[7]).toBe('ویرایش بازه هفته دوم')
+ fireEvent.click(screen.getByRole('button',{name:'ذخیره و انتشار برنامه'}))
+ expect(container.querySelectorAll('.timeline-block[aria-invalid="true"]')).toHaveLength(1)
+ expect(container.querySelector('.timeline-block[aria-invalid="true"]')?.getAttribute('aria-label')).toBe('ویرایش بازه هفته دوم')
  const block=screen.getByRole('button',{name:'ویرایش بازه جدید'})
  fireEvent.click(within(block).getByRole('button',{name:'حذف بازه'}))
  change('تعداد روزهای برنامه','5')
@@ -158,10 +161,15 @@ test('published ranges follow exact dates across weeks and preserve local deleti
  expect(titles().filter(Boolean)).toEqual(['ویرایش بازه هفته دوم'])
 })
 
-test('empty ranges are marked until their description is entered',()=>{
+test('only a failed publish marks an empty range and editing clears it',()=>{
  const {container}=setup()
  fireEvent.click(screen.getAllByRole('button',{name:/افزودن بازه برای/})[0])
  const invalid=()=>container.querySelectorAll('.timeline-block[aria-invalid="true"]')
+ expect(invalid()).toHaveLength(0)
+ const publish=screen.getByRole('button',{name:'ذخیره و انتشار برنامه'}) as HTMLButtonElement
+ expect(publish.disabled).toBe(false)
+ fireEvent.click(publish)
+ expect(screen.getByRole('alert').textContent).toContain('توضیحات')
  expect(invalid()).toHaveLength(1)
  editDescription('تمرین')
  expect(invalid()).toHaveLength(0)
@@ -178,4 +186,37 @@ test('marks nested conflicts, unrelated errors and all allocations rejected by t
  const {issues}=timelineIssues(items,'08:00','24:00',false,{message:'موجودی کافی نیست',details:[{loc:['book_topic_id','topic']}]})
  expect([...issues.keys()].sort()).toEqual(['a','b','c','e','f','g'])
  expect(issues.get('f')).toContain('موجودی')
+})
+
+test('clock popover keeps both time fields and closes with the corner button',()=>{
+ const {container}=setup()
+ fireEvent.click(screen.getAllByRole('button',{name:/افزودن بازه برای/})[0])
+ fireEvent.click(container.querySelector('.timeline-block small')!)
+ const dialog=screen.getByRole('dialog')
+ expect(dialog.classList.contains('compact-clock-panel')).toBe(true)
+ expect(dialog.querySelectorAll('input')).toHaveLength(4)
+ expect(within(dialog).getByRole('button',{name:'بستن'})).toBeTruthy()
+ fireEvent.click(within(dialog).getByRole('button',{name:'بستن پنجره ساعت'}))
+ expect(screen.queryByRole('dialog')).toBeNull()
+})
+
+test('includes previously sent ranges in the visible table and ignores hidden days',async()=>{
+ const posted=vi.fn()
+ vi.mocked(api).mockImplementation(async(path,options)=>{
+  if(path==='/plans'&&options?.method==='POST'){
+   posted(JSON.parse(String(options.body)))
+   return {id:'plan'}
+  }
+  return path==='/plans'?[]:null
+ })
+ client=new QueryClient({defaultOptions:{queries:{retry:false}}})
+ const draft={status:'draft',draft_state:{dayCount:1,items:[
+  {id:'a',dayId:'day-0',start:'08:00',end:'09:00',title:'قبلی'},
+  {id:'b',dayId:'day-0',start:'09:00',end:'10:00',title:'تمرین'},
+  {id:'c',dayId:'day-1',start:'08:00',end:'09:00',title:''},
+ ]}}
+ render(<QueryClientProvider client={client}><PlanBuilder studentId="student" initialPlan={draft as any}/></QueryClientProvider>)
+ fireEvent.click(screen.getByRole('button',{name:'ذخیره و انتشار برنامه'}))
+ await waitFor(()=>expect(posted).toHaveBeenCalledTimes(1))
+ expect(posted.mock.calls[0][0].activities.map((a:{id:string})=>a.id)).toEqual(['a','b'])
 })

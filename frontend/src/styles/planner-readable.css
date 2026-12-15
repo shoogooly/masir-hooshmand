@@ -239,3 +239,22 @@
   outline: 3px solid #dc2626 !important;
   outline-offset: -3px;
 }
+
+.range-popover.compact-clock-panel {
+  max-width: 340px;
+  padding: 8px 10px;
+}
+.compact-clock-panel .range-inline-times {justify-content: space-between}
+.range-close-actions {display: flex; gap: 5px; align-items: center}
+.compact-clock-panel .clock-close {
+  border: 0;
+  border-radius: 6px;
+  background: #e7f3f1;
+  color: #155e55;
+  font: 20px/1 sans-serif;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  cursor: pointer;
+}
+.compact-clock-panel .clock-close:hover {background: #cde7e2}

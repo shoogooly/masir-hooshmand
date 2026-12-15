@@ -502,7 +502,7 @@ function EditableDayTimeline({issues,items,rangeStart,rangeEnd,day,books,topics,
  useEffect(()=>{
    if(mobileEditor && selectedId && editorDialog.current && !editorDialog.current.open) editorDialog.current.showModal()
  },[mobileEditor,selectedId])
- const settingsPanel=selected&&panel&&<div className="range-popover" role="dialog" aria-label={`تنظیمات بازه ${day}`}><div className="range-inline-content"><div className="range-inline-head"><b>{day} · {subject}</b><button type="button" className="small-secondary" onClick={()=>setPanel(null)}>بستن</button></div>
+ const settingsPanel=selected&&panel&&<div className={panel==='time'&&!mobileEditor?'range-popover compact-clock-panel':'range-popover'} role="dialog" aria-label={`تنظیمات بازه ${day}`}><div className="range-inline-content"><div className="range-inline-head"><b>{day} · {subject}</b><div className="range-close-actions"><button type="button" className="small-secondary" onClick={()=>setPanel(null)}>بستن</button>{panel==='time'&&!mobileEditor&&<button type="button" className="clock-close" aria-label="بستن پنجره ساعت" onClick={()=>setPanel(null)}>×</button>}</div></div>
    {panel==='time'&&<div className="range-inline-times">{volume?<label>مدت بازه (دقیقه)<input type="number" min="1" max="1440" value={selected.duration??60} onChange={e=>onChange(selected.id,'duration',e.target.value)}/></label>:<><TimeSelect label="شروع بازه" value={selected.start} onChange={value=>onChange(selected.id,'start',value)} onComplete={()=>{endHourInput.current?.focus();endHourInput.current?.select()}}/><TimeSelect label="پایان بازه" value={selected.end} onChange={value=>onChange(selected.id,'end',value)} hourInputRef={endHourInput}/></>}</div>}
    {panel==='color'&&<div className="range-panel"><label>رنگ دلخواه<input type="color" aria-label="رنگ دلخواه بازه" value={subjectBlockStyle(selected.title,selected.subject,selected.color).background} onChange={e=>onChange(selected.id,'color',withSubjectColorMode(e.target.value,isDarkSubjectColor(selected.color)))}/></label><button type="button" className="small-secondary" aria-pressed={isDarkSubjectColor(selected.color)} onClick={()=>onChange(selected.id,'color',withSubjectColorMode(subjectBlockStyle(selected.title,selected.subject,selected.color).background,!isDarkSubjectColor(selected.color)))}>{isDarkSubjectColor(selected.color)?'حالت روشن':'حالت تیره · نوشته سفید'}</button><button type="button" className="small-secondary" onClick={()=>onChange(selected.id,'color','')}>رنگ خودکار درس</button>{detectSubjects(selected.title).length>1&&<div>{detectSubjects(selected.title).map(choice=><button type="button" className="small-secondary" key={choice.id} onClick={()=>{onChange(selected.id,'subject',choice.label);onChange(selected.id,'color',isDarkSubjectColor(selected.color)?withSubjectColorMode(subjectBlockStyle(choice.label).background,true):'')}}>{choice.label}</button>)}</div>}</div>}
    {panel==='book'&&<div className="range-panel"><label>کتاب و مبحث همین درس<select aria-label="منبع سؤال" value={selected.book_topic_id||''} onChange={e=>chooseBookTopic(e.target.value)}><option value="">بدون اتصال به کتاب</option>{bookOptions.map(book=><optgroup key={book.id} label={book.title}>{book.topics.filter(topic=>!topic.calendar_topic_id||availableTopics.some(node=>node.id===topic.calendar_topic_id)).map(topic=><option key={topic.id} value={topic.id}>{topic.title} · {topic.available.toLocaleString('fa-IR')} سؤال قابل برنامه‌ریزی · {(topic.assigned_count||0).toLocaleString('fa-IR')} بار داده شده</option>)}</optgroup>)}</select></label>{selected.book_topic_id&&<label>تعداد سؤال این بازه<input type="number" min="1" max="10000" value={selected.book_question_count||''} onChange={e=>onChange(selected.id,'book_question_count',e.target.value)}/></label>}{!bookOptions.length&&<small>برای این درس، کتابی در فهرست دانش‌آموز پیدا نشد.</small>}</div>}
@@ -781,9 +781,10 @@ export function PlanBuilder({studentId,studentName,advisorName,initialPlan,onDra
   }
   if(additions.length){
    next=[...next,...additions]
+   const timed=additions.filter(item=>timeToMinutes(item.start)<timeToMinutes(item.end))
    if(mode==='timed'){
-    setRangeStart(current=>[current,...additions.map(item=>item.start)].sort()[0])
-    setRangeEnd(current=>[current,...additions.map(item=>item.end)].sort().at(-1)!)
+    setRangeStart(current=>[current,...timed.map(item=>item.start)].sort()[0])
+    setRangeEnd(current=>[current,...timed.map(item=>item.end)].sort().at(-1)!)
    }
   }
   if(next!==items)setItems(next)
@@ -797,13 +798,13 @@ export function PlanBuilder({studentId,studentName,advisorName,initialPlan,onDra
  const dayKeys=new Map(tableDays.map((day,index)=>[day.id,planDays[index].key??day.label]))
  const visibleItems=items.filter(item=>dayKeys.has(item.dayId))
  const displayItems=volume?packedVolume(visibleItems):visibleItems
+ const [failedIds,setFailedIds]=useState<Set<string>|null>(null)
  const volumeEnd=minutesToTime(Math.min(1440,Math.max(60,...displayItems.map(a=>timeToMinutes(a.end)||0))))
  const clearImportedDays=()=>{
   datedDays.current.clear()
   savedDays.current.clear()
-  importedItems.current=new WeakSet<TimelineDraft>()
  }
- const resetDraft=()=>{clearImportedDays();setTitle('برنامه هفتگی');setWeek('');setMission('');setItems([]);setStartDate(initialJalali());setDayCount(7);setRangeStart('08:00');setRangeEnd('24:00');setMode('timed');setActiveId(undefined);setClipboard(null);setDraftEpoch(e=>e+1)}
+ const resetDraft=()=>{setFailedIds(null);clearImportedDays();setTitle('برنامه هفتگی');setWeek('');setMission('');setItems([]);setStartDate(initialJalali());setDayCount(7);setRangeStart('08:00');setRangeEnd('24:00');setMode('timed');setActiveId(undefined);setClipboard(null);setDraftEpoch(e=>e+1)}
  const refresh=()=>{void qc.invalidateQueries({queryKey:['plans']});void qc.invalidateQueries({queryKey:['books']});void qc.invalidateQueries({queryKey:['planner-topics',studentId]})}
  const lastAutosave=useRef('')
  const saveDraft=useMutation({mutationFn:()=>api<{id:string}>(activeId?`/plan-drafts/${activeId}`:'/plan-drafts',{method:activeId?'PUT':'POST',body:JSON.stringify({student_id:studentId,title:title.trim()||'پیش‌نویس برنامه',week_label:week,plan_mode:mode,draft_state:{title,week,mission,startDate,dayCount,rangeStart,rangeEnd,items,mode,datedDayIds:[...datedDays.current]}})}),onSuccess:plan=>{setActiveId(plan.id);setNotice(mobile?'پیش‌نویس در حساب مهیاد ذخیره شد.':'پیش‌نویس به‌صورت خودکار ذخیره شد و برای دانش‌آموز ارسال نشده است.');refresh()},onError:()=>{lastAutosave.current=''}})
@@ -816,7 +817,17 @@ export function PlanBuilder({studentId,studentName,advisorName,initialPlan,onDra
   await api(`/plans/${plan.id}/publish`,{method:'POST'})
   return plan
  },onSuccess:()=>{if(mobile){try{localStorage.removeItem(localKey)}catch{/* Storage may be disabled. */}}resetDraft();setNotice('برنامه برای دانش‌آموز ارسال شد و در برنامه‌های ارسال‌شده قرار گرفت.');refresh()},onError:refresh})
- const {error,issues}=timelineIssues(displayItems,volume?'00:00':rangeStart,volume?'24:00':rangeEnd,volume,create.error)
+ const {error,issues:detected}=timelineIssues(displayItems,volume?'00:00':rangeStart,volume?'24:00':rangeEnd,volume,create.error)
+ const issues=create.isError?detected:new Map([...detected].filter(([id])=>failedIds?.has(id)))
+ const message=failedIds?(issues.values().next().value||(!detected.size?error:'')):''
+ useEffect(()=>{if(!message)setFailedIds(null)},[message])
+ const publish=()=>{
+  setNotice('')
+  create.reset()
+  setFailedIds(error?new Set(detected.keys()):null)
+  if(!error)create.mutate()
+ }
+ useEffect(()=>{setFailedIds(null)},[startDate,dayCount,mode,draftEpoch])
  useEffect(()=>{if(create.isError)create.reset()},[items,rangeStart,rangeEnd,mode,startDate,dayCount])
  const autosaveReady=useRef(false)
  useEffect(()=>{if(!autosaveReady.current){autosaveReady.current=true;return}if(mobile||editingPublished)return;if(create.isPending||saveDraft.isPending)return;if(!activeId&&dayCount===7&&items.every(item=>importedItems.current.has(item))&&!mission.trim()&&title==='برنامه هفتگی')return;const fingerprint=JSON.stringify({title,week,mission,startDate,dayCount,rangeStart,rangeEnd,items,mode});if(lastAutosave.current===fingerprint)return;const timer=window.setTimeout(()=>{lastAutosave.current=fingerprint;saveDraft.mutate()},900);return()=>window.clearTimeout(timer)},[title,week,mission,startDate,dayCount,rangeStart,rangeEnd,items,mode,create.isPending,saveDraft.isPending])
@@ -911,9 +922,9 @@ export function PlanBuilder({studentId,studentName,advisorName,initialPlan,onDra
   {mobile?<div className="phone-planner-settings phone-planner-save">
    <button type="button" onClick={()=>{try{localStorage.setItem(localKey,JSON.stringify({title,week,mission,startDate,dayCount,rangeStart,rangeEnd,items,mode,datedDayIds:[...datedDays.current]}));setNotice('پیش‌نویس روی این گوشی ذخیره شد.')}catch{setNotice('ذخیره روی گوشی امکان‌پذیر نیست.')}}}>ذخیره روی گوشی</button>
    {!editingPublished&&<button type="button" disabled={saveDraft.isPending} onClick={()=>saveDraft.mutate()}>ذخیره در حساب مهیاد</button>}
-   <button type="button" className="publish-plan" disabled={pending||saveDraft.isPending||Boolean(error)} onClick={()=>create.mutate()}>انتشار برای دانش‌آموز</button>
-   {error&&visibleItems.length>0&&<small role="alert">{error}</small>}
-  </div>:  <div className="planner-actions"><span className={error?'timeline-error':''}>{error||`${visibleItems.length} بازه ${volume?'حجمی':'زمانی'} · ${saveDraft.isPending?'در حال ذخیره خودکار':'ذخیره خودکار فعال است'}`}</span><button type="button" className="small-secondary" onClick={()=>{if(items.length&&!window.confirm('فرم فعلی پاک شود؟ پیش‌نویس ذخیره‌شده در تاریخچه باقی می‌ماند.'))return;resetDraft();create.reset();saveDraft.reset();setNotice('')}}><Trash2/> پاک کردن فرم</button><button type="button" className="btn btn-outline" disabled={Boolean(error)} onClick={()=>void downloadDraft()}><Download/> دانلود PDF پیش‌نمایش</button><button type="button" className="btn btn-primary" disabled={pending||saveDraft.isPending||Boolean(error)} onClick={()=>create.mutate()}><Send/> ذخیره و انتشار برنامه</button></div>}
+   <button type="button" className="publish-plan" disabled={pending||saveDraft.isPending} onClick={publish}>انتشار برای دانش‌آموز</button>
+   {message&&<small role="alert">{message}</small>}
+  </div>:  <div className="planner-actions"><span role={message?'alert':undefined} className={message?'timeline-error':''}>{message||`${visibleItems.length} بازه ${volume?'حجمی':'زمانی'} · ${saveDraft.isPending?'در حال ذخیره خودکار':'ذخیره خودکار فعال است'}`}</span><button type="button" className="small-secondary" onClick={()=>{if(items.length&&!window.confirm('فرم فعلی پاک شود؟ پیش‌نویس ذخیره‌شده در تاریخچه باقی می‌ماند.'))return;resetDraft();create.reset();saveDraft.reset();setNotice('')}}><Trash2/> پاک کردن فرم</button><button type="button" className="btn btn-outline" disabled={Boolean(error)} onClick={()=>void downloadDraft()}><Download/> دانلود PDF پیش‌نمایش</button><button type="button" className="btn btn-primary" disabled={pending||saveDraft.isPending} onClick={publish}><Send/> ذخیره و انتشار برنامه</button></div>}
   {notice&&<div className="success-note" role="status">{notice}</div>}{create.error&&<ErrorBox error={create.error}/>} {saveDraft.error&&<ErrorBox error={saveDraft.error}/>}
  </div></fieldset>
 }
