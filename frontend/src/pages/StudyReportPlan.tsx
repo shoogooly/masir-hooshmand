@@ -1,3 +1,4 @@
+import {exportStudyReportPdf} from '../utils/studyReportPdf'
 import { isMobileApp } from '../utils/mobileApp'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -20,7 +21,7 @@ export default function StudyReportPlan({plan,student=false,studentName='دان�
  const canEdit=student&&Boolean(data?.editable)
  async function download(){
   if(!data)return;setExporting(true);setExportError('')
-  try{const {exportStudyReportPdf}=await import('../utils/studyReportPdf');await exportStudyReportPdf(plan,data,studentName,advisorName)}
+  try{await exportStudyReportPdf(plan,data,studentName,advisorName)}
   catch(e){setExportError(e instanceof Error?e.message:'ساخت PDF ناموفق بود')}
   finally{setExporting(false)}
  }

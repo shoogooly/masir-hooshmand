@@ -1,3 +1,4 @@
+import {loadPdfEngine} from './pdfLoader'
 import type { WeeklyPlan } from '../types'
 import { activityLines, dayLines, type StudyReports } from '../pages/studyReportTypes'
 import { singlePageSize } from './planPdf'
@@ -62,7 +63,7 @@ export function fitStudyReportSheet(sheet:HTMLElement){
  }
 }
 export async function buildStudyReportPdf(plan:WeeklyPlan,reports:StudyReports,studentName:string,advisorName:string){
- const [{default:html2canvas},{jsPDF}]=await Promise.all([import('html2canvas'),import('jspdf')])
+ const {html2canvas,jsPDF}=await loadPdfEngine()
  await document.fonts.ready
  const sheet=createStudyReportSheet(plan,reports,studentName,advisorName)
  const host=el('div','study-pdf-host');host.append(sheet);document.body.append(host)

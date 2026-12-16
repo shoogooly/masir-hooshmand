@@ -1,3 +1,4 @@
+import {schedulePdfLoad} from '../utils/pdfLoader'
 import CompetitionPage, {CompetitionHistoryPage} from './CompetitionPage'
 import { MobileAbout, MobileBottomBar, MobileDashboardLinks } from '../components/MobileWorkspace'
 import { isMobileApp } from '../utils/mobileApp'
@@ -78,6 +79,9 @@ export function WorkspacePageLegacy({user}:{user:User}){
 }
 
 export default function WorkspacePage({user}:{user:User}){
+  useEffect(()=>{
+    if(user.role==='advisor'||user.role==='student')return schedulePdfLoad()
+  },[user.role])
   const [mobile,setMobile]=useState(false);const nav=useNavigate();const location=useLocation();const qc=useQueryClient()
   const mobileApp=isMobileApp() && ['student','advisor'].includes(user.role)
   const logout=async()=>{await auth.logout();sessionStorage.removeItem('mahyaad-mobile');qc.clear();nav(mobileApp?'/mobile/start':'/')}

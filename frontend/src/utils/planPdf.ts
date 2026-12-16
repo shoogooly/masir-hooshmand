@@ -1,4 +1,5 @@
-import type {jsPDF as PdfDocument} from 'jspdf'
+import {loadPdfEngine} from './pdfLoader'
+import type {jsPDF} from 'jspdf'
 import {isDarkSubjectColor,lightSubjectBlockStyle,readableTextColor} from './subjectColors'
 import {timelineWeight} from './softTimeline'
 import type { WeeklyPlan } from '../types'
@@ -281,15 +282,15 @@ function drawShapedText(context:CanvasRenderingContext2D,scale:number,blocks:Ret
  context.restore()
 }
 
-export async function buildPlanPdf(element:HTMLElement,plan:WeeklyPlan,colored=false,appendTo?:PdfDocument){
+export async function buildPlanPdf(element:HTMLElement,plan:WeeklyPlan,colored=false,appendTo?:jsPDF){
  let pdf=await appendPlanPdfPage(element,plan,colored,plan.days.slice(0,DAYS_PER_PAGE),appendTo)
  for(let offset=DAYS_PER_PAGE;offset<plan.days.length;offset+=DAYS_PER_PAGE){
   pdf=await appendPlanPdfPage(element,plan,colored,plan.days.slice(offset,offset+DAYS_PER_PAGE),pdf)
  }
  return pdf
 }
-async function appendPlanPdfPage(element:HTMLElement,plan:WeeklyPlan,colored:boolean,pageDays:WeeklyPlan['days'],appendTo?:PdfDocument){
- const [{default:html2canvas},{jsPDF}]=await Promise.all([import('html2canvas'),import('jspdf')])
+async function appendPlanPdfPage(element:HTMLElement,plan:WeeklyPlan,colored:boolean,pageDays:WeeklyPlan['days'],appendTo?:jsPDF){
+ const {html2canvas,jsPDF}=await loadPdfEngine()
  const sheet=createPrintSheet(element,plan,colored,pageDays)
  const host=node('div','print-plan-host')
  host.append(sheet)
@@ -400,7 +401,7 @@ export async function exportPlanPdf(element:HTMLElement,plan:WeeklyPlan,colored=
 export async function exportArchivedPlans(plans:WeeklyPlan[],studentName:string,advisorName:string,colored=true){
  const source=document.createElement('div'),head=node('header','pdf-reference-header')
  head.dataset.studentName=studentName;head.dataset.advisorName=advisorName;source.append(head)
- let pdf:PdfDocument|undefined
+ let pdf:jsPDF|undefined
  for(const plan of plans)pdf=await buildPlanPdf(source,plan,colored,pdf)
  if(pdf){
   const filename=plans.length===1?`mahyaad-plan-${plans[0].id}.pdf`:'mahyaad-plan-history.pdf'

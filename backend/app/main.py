@@ -164,4 +164,7 @@ if static_root and (static_root / "index.html").is_file():
                              if requested.parent == static_root / "assets" else
                              "no-cache, must-revalidate")
             return FileResponse(requested, headers={"Cache-Control": cache_control})
+        # Missing hashed bundles are not SPA routes. Never serve HTML as JavaScript.
+        if full_path.startswith("assets/"):
+            raise HTTPException(404, "فایل پیدا نشد")
         return FileResponse(static_root / "index.html", headers={"Cache-Control": "no-cache, must-revalidate"})

@@ -1,3 +1,5 @@
+import {exportArchivedPlans} from '../utils/planPdf'
+import {exportStudyReportPdf} from '../utils/studyReportPdf'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronDown, Download, Trash2 } from 'lucide-react'
@@ -18,7 +20,7 @@ export default function AdvisorPlanArchive({studentId,studentName,advisorName,re
  const plans=(Array.isArray(data)?data:[]).filter(plan=>plan.student_id===studentId&&(reports?plan.status==='published':plan.status===category))
  async function downloadPlans(selected:WeeklyPlan[]){
   const id=selected.length===1?selected[0].id:'all';setBusy(id);setFailure(null)
-  try{const {exportArchivedPlans}=await import('../utils/planPdf');const file=await exportArchivedPlans(selected,studentName,advisorName);if(file)setReadyFile({url:URL.createObjectURL(file.blob),filename:file.filename})}
+  try{const file=await exportArchivedPlans(selected,studentName,advisorName);if(file)setReadyFile({url:URL.createObjectURL(file.blob),filename:file.filename})}
   catch(e){setFailure({id,message:e instanceof Error?e.message:'ساخت فایل ناموفق بود'})}finally{setBusy('')}
  }
  async function download(plan:WeeklyPlan){
@@ -26,7 +28,6 @@ export default function AdvisorPlanArchive({studentId,studentName,advisorName,re
   try{
    const values=await api<StudyReports>(`/plans/${plan.id}/study-reports`)
    qc.setQueryData(['study-reports',plan.id],values)
-   const {exportStudyReportPdf}=await import('../utils/studyReportPdf')
    await exportStudyReportPdf(plan,values,studentName,advisorName)
   }catch(e){setFailure({id:plan.id,message:e instanceof Error?e.message:'دانلود گزارش ناموفق بود'})}
   finally{setBusy('')}

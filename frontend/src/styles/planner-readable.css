@@ -245,7 +245,6 @@
   padding: 8px 10px;
 }
 .compact-clock-panel .range-inline-times {justify-content: space-between}
-.range-close-actions {display: flex; gap: 5px; align-items: center}
 .compact-clock-panel .clock-close {
   border: 0;
   border-radius: 6px;
@@ -258,3 +257,12 @@
   cursor: pointer;
 }
 .compact-clock-panel .clock-close:hover {background: #cde7e2}
+
+.range-layers {display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
+.range-layers button {
+  max-width:min(100%,240px);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+  border:1px solid #b7ceca;border-radius:6px;padding:4px 8px;
+  background:white;color:inherit;font:inherit;cursor:pointer;
+}
+.range-layers button[aria-pressed=true] {background:#ddf3ef;color:#135b54}
+.range-layers button[aria-invalid=true] {border-color:#dc2626}
