@@ -28,7 +28,7 @@ const studentLinks = [
   ['progress', 'نتیجه آزمون‌هام', TrendingUp], ['ai-chat', 'گپ با هوش مصنوعی مهیاد (مهیار)', BrainCircuit],
   ['external-results', 'دفتر کارنامه‌های آزمون‌های آزمایشی', FilePenLine],
   ['academic-calendar', 'تقویم آموزشی', CalendarDays], ['books', 'قفسهٔ کتاب‌هام', BookOpen],
-  ['competition', 'رقابت', TrendingUp], ['subscription', 'اشتراک و پرداخت‌ها', CreditCard],
+  ['competition', 'رقابت', TrendingUp], ['school-exams','برنامه امتحانات',CalendarDays], ['subscription', 'اشتراک و پرداخت‌ها', CreditCard],
 ] as const
 const advisorLinks = [
   ['students', 'دانش‌آموزان و برنامه‌ساز', Users], ['add-student', 'معرفی دانش‌آموز', UserPlus],

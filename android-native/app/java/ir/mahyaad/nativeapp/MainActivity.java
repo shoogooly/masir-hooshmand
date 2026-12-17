@@ -259,6 +259,7 @@ public final class MainActivity extends Activity {
         } else {
             shortcut(shortcuts, "plan", studentCopy("برنامه من و گزارش کار","برنامه و گزارش کارم"), true, () -> tab(() -> plans(null,false)));
             shortcut(shortcuts, "plan", "رقابت", false, () -> open(() -> Competition.show(this)));
+            shortcut(shortcuts, "plan", "برنامه امتحانات", false, () -> open(() -> SchoolExams.show(this, string(user,"id"))));
             shortcut(shortcuts, "article", "آزمون‌ها", false, () -> open(() -> Exams.show(this, null)));
             shortcut(shortcuts, "plan", studentCopy("نتایج آزمون‌ها","نتیجه آزمون‌هام"), false, () -> open(() -> listing(studentCopy("نتایج آزمون‌ها","نتیجه آزمون‌هام"), "/results")));
             shortcut(shortcuts, "spark", studentCopy("گفتگو با هوش مصنوعی","گپ با هوش مصنوعی مهیاد (مهیار)"), false, () -> open(this::aiChat));
@@ -445,11 +446,26 @@ public final class MainActivity extends Activity {
             List<JSONObject> students = rows(array(data.opt("students")));
             students.sort(Comparator.comparingInt(entry -> entry.optInt("plan_days_remaining", Integer.MAX_VALUE)));
             if (students.isEmpty()) empty("دانش‌آموزی در فهرست شما وجود ندارد.");
-            for (JSONObject entry : students) queueRow(entry);
+            EditText search = field(body, "جست‌وجوی نام دانش‌آموز", "", TEXT);
+            List<View> cards = new ArrayList<>();
+            for (JSONObject entry : students) cards.add(queueRow(entry));
+            search.addTextChangedListener(new android.text.TextWatcher() {
+                public void beforeTextChanged(CharSequence s,int start,int count,int after) {}
+                public void onTextChanged(CharSequence s,int start,int before,int count) {}
+                public void afterTextChanged(android.text.Editable s) {
+                    String query = searchName(s.toString());
+                    for (int i=0;i<students.size();i++)
+                        cards.get(i).setVisibility(searchName(string(students.get(i),"full_name")).contains(query) ? View.VISIBLE : View.GONE);
+                }
+            });
         }, this::pageError);
     }
 
-    private void queueRow(JSONObject entry) {
+    private static String searchName(String value) {
+        return value.replace('ي','ی').replace('ك','ک').replace("‌","").replace(" ","").toLowerCase(java.util.Locale.ROOT);
+    }
+
+    private View queueRow(JSONObject entry) {
         LinearLayout row = card(body);
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
@@ -475,6 +491,7 @@ public final class MainActivity extends Activity {
         boolean reported = entry.optBoolean("yesterday_report_submitted");
         text(row, reported ? "✓ گزارش دیروز ثبت شده" : "○ گزارش دیروز ثبت نشده", 12,
             reported ? 0xff17634c : MUTED, false);
+        return row;
     }
 
     private void student(JSONObject student) {
@@ -484,6 +501,7 @@ public final class MainActivity extends Activity {
         action(body, "برنامه‌های ارسال‌شده", false, () -> open(() -> plans(student,false)));
         action(body, "پیش‌نویس برنامه‌ها", false, () -> open(() -> plans(student,true)));
         action(body, "گزارش کار", false, () -> open(() -> ReportArchive.open(this, student)));
+        action(body, "برنامه امتحانات", false, () -> open(() -> SchoolExams.show(this, person)));
         action(body, "آزمون‌های دانش‌آموز", false, () -> open(() -> Exams.show(this, student)));
         action(body, "گفتگو", false, () -> open(() -> chat(student)));
         remote("/advisors/students/" + person + "/report", data -> {

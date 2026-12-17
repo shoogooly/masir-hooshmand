@@ -172,7 +172,11 @@ export function createPrintSheet(source:HTMLElement,plan:WeeklyPlan,colored=fals
    const time=node('small','print-plan-time')
    const timeText=node('span','print-plan-time-text')
    if(item.rest){timeText.dir='rtl';timeText.textContent=restDuration(item.end-item.start)}
-   else if(plan.plan_mode==='volume')timeText.textContent=restDuration(item.end-item.start)
+   else if(plan.plan_mode==='volume'){
+    timeText.dir='rtl'
+    timeText.classList.add('print-volume-duration')
+    timeText.textContent=restDuration(item.end-item.start)
+   }
    else{
     timeText.classList.add('print-plan-range-time')
     timeText.append(node('span','print-plan-time-start',faClock(item.start)),node('span','print-plan-time-separator',' تا '),node('span','print-plan-time-end',faClock(item.end)))
@@ -222,7 +226,7 @@ async function loadPlanPdfFonts(fonts:FontFaceSet){
  }
 }
 
-const shapedTextSelector='.print-plan-card-first-line,.print-plan-card-detail,.print-hero-quote,.print-hero-mission strong'
+const shapedTextSelector='.print-volume-duration,.print-plan-card-first-line,.print-plan-card-detail,.print-hero-quote,.print-hero-mission strong'
 
 function captureShapedText(sheet:HTMLElement){
  const origin=sheet.getBoundingClientRect()

@@ -536,3 +536,11 @@ class AuditLog(Base):
     before_json: Mapped[str] = mapped_column(Text, default="{}")
     after_json: Mapped[str] = mapped_column(Text, default="{}")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+
+class SchoolExam(Base):
+    __tablename__ = "school_exams"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
+    student_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    exam_date: Mapped[str] = mapped_column(String(10))
+    subject: Mapped[str] = mapped_column(String(100))

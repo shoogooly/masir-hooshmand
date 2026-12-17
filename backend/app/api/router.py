@@ -7,7 +7,7 @@ from datetime import datetime, time, timedelta, timezone
 from math import ceil
 import json
 import base64
-from fastapi import APIRouter, Cookie, Depends, File, Form, HTTPException, Response, UploadFile
+from fastapi import APIRouter, Query, Cookie, Depends, File, Form, HTTPException, Response, UploadFile
 from fastapi.responses import RedirectResponse
 from pydantic import ValidationError
 from sqlalchemy import case, func, literal, or_, select, union_all
@@ -1107,8 +1107,40 @@ def create_plan(payload: PlanCreate, user: User = Depends(roles("advisor", "supe
     return ok({"id": plan.id, "version": plan.version, "status": plan.status})
 
 
+def next_plan_number(db: Session, student_id: str):
+    numbers = select(WeeklyPlan.publication_number).where(
+        WeeklyPlan.student_id == student_id, WeeklyPlan.publication_number.is_not(None))
+    last = db.scalar(numbers.where(WeeklyPlan.status == "published").order_by(
+        WeeklyPlan.published_at.desc(), WeeklyPlan.created_at.desc()).limit(1)) or 0
+    candidate = last + 1
+    for used in db.scalars(numbers.where(WeeklyPlan.publication_number >= candidate)
+                            .order_by(WeeklyPlan.publication_number)):
+        if used != candidate:
+            break
+        candidate += 1
+    return candidate
+
+
+@router.get("/advisors/students/{student_id}/next-plan-number")
+def suggested_number(student_id: str, user: User = Depends(roles("advisor")), db: Session = Depends(get_db)):
+    if not assignment_for(db, user.id, student_id):
+        raise HTTPException(403, "دانش‌آموز به شما تخصیص داده نشده است")
+    return ok({"number": next_plan_number(db, student_id)})
+
+
+def assign_plan_number(db: Session, plan: WeeklyPlan, number: int | None):
+    db.scalar(select(User.id).where(User.id == plan.student_id).with_for_update())
+    if number is None:
+        number = next_plan_number(db, plan.student_id)
+    elif db.scalar(select(WeeklyPlan.id).where(
+            WeeklyPlan.student_id == plan.student_id, WeeklyPlan.id != plan.id,
+            WeeklyPlan.publication_number == number)):
+        raise HTTPException(409, "این شماره برنامه قبلاً برای این دانش‌آموز استفاده شده است.")
+    plan.publication_number = number
+
+
 @router.post("/plans/{plan_id}/publish")
-def publish_plan(plan_id: str, user: User = Depends(roles("advisor", "super_admin")), db: Session = Depends(get_db)):
+def publish_plan(plan_id: str, publication_number: int | None = Query(None, ge=1, le=2147483647), user: User = Depends(roles("advisor", "super_admin")), db: Session = Depends(get_db)):
     plan = db.scalar(select(WeeklyPlan).where(WeeklyPlan.id == plan_id).with_for_update())
     if not plan or (user.role == "advisor" and plan.advisor_id != user.id): raise HTTPException(404, "برنامه یافت نشد")
     if plan.status == "published":
@@ -1118,10 +1150,7 @@ def publish_plan(plan_id: str, user: User = Depends(roles("advisor", "super_admi
     if not plan.activities or any(not a.title.strip() for a in plan.activities):
         raise HTTPException(422, "برنامه پیش از انتشار باید حداقل یک بازه کامل داشته باشد")
     from app.api.motivational_quotes import quote_for_publication
-    # Lock the student's row so two advisors cannot assign the same publication number.
-    db.scalar(select(User.id).where(User.id == plan.student_id).with_for_update())
-    last_number = db.scalar(select(func.max(WeeklyPlan.publication_number)).where(WeeklyPlan.student_id == plan.student_id)) or 0
-    plan.publication_number = last_number + 1
+    assign_plan_number(db, plan, publication_number)
     before = plan.status; now = utcnow(); plan.status = "published"; plan.published_at = now
     plan.motivational_quote = quote_for_publication(db, now)
     plan.draft_state_json = "{}"

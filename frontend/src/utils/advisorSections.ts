@@ -1,6 +1,7 @@
 export const advisorStudentSections = [
   { key: 'report', label: 'گزارش عملکرد', aliases: ['گزارش کار', 'پیشرفت'] },
   { key: 'plan', label: 'برنامه ساز', aliases: ['برنامه درسی', 'برنامه هفتگی'] },
+  { key: 'school-exams', label: 'برنامه امتحانات' },
   { key: 'school-schedule', label: 'برنامه مدرسه' },
   { key: 'exams', label: 'آزمون‌ها' },
   { key: 'external-results', label: 'کارنامه آزمون‌های آزمایشی' },

@@ -265,3 +265,29 @@ test('overlaps keep clock positions, can be selected and only block publication'
  change('پایان بازه دقیقه','45')
  expect(day.querySelectorAll('.timeline-block[aria-invalid=true]')).toHaveLength(0)
 })
+
+test('week follows dates and manual numbers and school exams belong to the selected student',async()=>{
+ vi.mocked(api).mockImplementation(async(path,options)=>{
+  if(path.endsWith('/next-plan-number'))return {number:8}
+  if(path.endsWith('/school-exams'))return [{id:'exam',subject:'دینی',exam_date:'1405/09/26'}]
+  if(path==='/plans')return options?.method==='POST'?{id:'p'}:[]
+  return null
+ })
+ const {container}=setup()
+ const change=(name:string,value:string)=>fireEvent.change(screen.getByLabelText(name),{target:{value}})
+ change('سال','1405')
+ change('ماه','9')
+ change('روز','26')
+ change('تعداد روزهای برنامه','2')
+ const week=screen.getByLabelText<HTMLInputElement>('بازه هفته')
+ expect(week.readOnly).toBe(true)
+ expect(week.value).toBe('از ۱۴۰۵/۰۹/۲۶ تا ۱۴۰۵/۰۹/۲۷')
+ await waitFor(()=>expect(container.querySelector('.timeline-editor-day .planner-exam')?.textContent).toBe('امتحان دینی'))
+ expect(screen.getByLabelText<HTMLInputElement>('شماره برنامه').value).toBe('8')
+ change('شماره برنامه','۱۰۰abc')
+ expect(screen.getByLabelText<HTMLInputElement>('شماره برنامه').value).toBe('100')
+ fireEvent.click(screen.getAllByRole('button',{name:/افزودن بازه برای/})[0])
+ editDescription('تمرین')
+ fireEvent.click(screen.getByRole('button',{name:'ذخیره و انتشار برنامه'}))
+ await waitFor(()=>expect(api).toHaveBeenCalledWith('/plans/p/publish?publication_number=100',{method:'POST'}))
+})

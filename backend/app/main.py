@@ -30,6 +30,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.encoders import jsonable_encoder
 from app.api.extended import router as extended_router
+from app.api.school_exams import router as school_exams_router
 from app.api.admin_students_ext import router as admin_students_router
 from app.api.subscription_ext import router as subscription_router
 from app.api.router import router
@@ -124,6 +125,7 @@ app.include_router(academic_calendars_router, prefix="/api/v1", dependencies=[De
 app.include_router(plan_management_router, prefix="/api/v1", dependencies=[Depends(csrf_guard)])
 app.include_router(router, prefix="/api/v1", dependencies=[Depends(csrf_guard)])
 app.include_router(extended_router, prefix="/api/v1", dependencies=[Depends(csrf_guard)])
+app.include_router(school_exams_router, prefix="/api/v1", dependencies=[Depends(csrf_guard)])
 app.include_router(admin_students_router, prefix="/api/v1", dependencies=[Depends(csrf_guard)])
 app.include_router(subscription_router, prefix="/api/v1", dependencies=[Depends(csrf_guard)])
 app.include_router(accounts_router, prefix="/api/v1", dependencies=[Depends(csrf_guard)])

@@ -35,7 +35,10 @@ final class Planner {
     private boolean publishedPlan;
     private int scrollPosition;
     private EditText titleInput, weekInput, missionInput;
-    private JSONArray topicCache, bookCache;
+    private JSONArray topicCache, bookCache, exams;
+    private String number = "", suggested = "";
+    private EditText numberInput;
+    private final java.util.Map<String,LinearLayout> examSlots = new java.util.HashMap<>();
 
     static void start(MainActivity app, JSONObject student) {
         String person = string(student, "id");
@@ -68,6 +71,7 @@ final class Planner {
         end = state.optString("rangeEnd", "24:00");
         mode = state.optString("mode", "timed");
         publishedPlan = state.optBoolean("publishedPlan");
+        number = string(state,"manualNumber");
         count = Math.max(1, Math.min(14, state.optInt("dayCount", 7)));
         startDate = obj(state, "startDate");
         if (startDate.length() == 0) startDate = date(calendar());
@@ -100,7 +104,15 @@ final class Planner {
         app.layout("برنامه‌ساز", publishedPlan ? "ویرایش برنامه منتشرشده" : activeId.isEmpty() ? "برنامه جدید" : "ویرایش پیش‌نویس", null);
         LinearLayout form = app.card(app.body());
         titleInput = app.field(form, "عنوان برنامه", title, TEXT);
-        weekInput = app.field(form, "عنوان بازه برنامه", week, TEXT);
+        weekInput = app.field(form, "بازه هفته", weekLabel(), TEXT);
+        weekInput.setEnabled(false);
+        numberInput = app.field(form, "شماره برنامه", number.isEmpty()?suggested:number, NUMBER);
+        if (!publishedPlan && suggested.isEmpty() && number.isEmpty()) {
+            app.load(() -> object(app.api().call("GET","/advisors/students/"+id(student)+"/next-plan-number",null)), result -> {
+                suggested=string(result,"number");
+                if(value(numberInput).isEmpty()) numberInput.setText(suggested);
+            });
+        }
         missionInput = app.field(form, "مأموریت برنامه", mission, TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         app.action(form, "تاریخ شروع  ·  " + persian(formatted(startDate)), false, this::datePicker);
         app.action(form, "تعداد روزها  ·  " + persian(Integer.toString(count)), false, () -> {
@@ -137,7 +149,13 @@ final class Planner {
         app.action(form,"وارد کردن مدرسه و کلاس تقویتی",false,this::importSchool);
         Button previous = app.action(form, "کپی برنامه هفته قبل", false, null);
         previous.setOnClickListener(v -> copyPrevious(previous));
+        examSlots.clear();
         for (int i = 0; i < count; ++i) renderDay(i);
+        if (exams == null) app.load(() -> array(app.api().call("GET",SchoolExams.path(student),null)), data -> {
+            exams=data;
+            showExams();
+        });
+        else showExams();
         Button local = app.action(app.body(), "ذخیره روی گوشی", false, null);
         local.setOnClickListener(v -> {
             sync();
@@ -152,6 +170,13 @@ final class Planner {
         Button publish = app.action(app.body(), publishedPlan ? "ذخیره و ارسال ویرایش" : "انتشار برای دانش‌آموز", true, null);
         publish.setOnClickListener(v -> confirm(publishedPlan ? "ویرایش برای دانش‌آموز ارسال شود؟" : "برنامه برای دانش‌آموز منتشر شود؟", () -> submit(publish, true)));
         app.scrollTo(scrollPosition);
+    }
+
+    private void showExams() {
+        for (JSONObject exam : rows(exams)) {
+            LinearLayout slot=examSlots.get(string(exam,"exam_date"));
+            if(slot!=null) app.text(slot,"امتحان "+string(exam,"subject"),14,PURPLE,true);
+        }
     }
 
     private void renderDay(int day) {
@@ -172,6 +197,9 @@ final class Planner {
             copyingDay = true;
             app.toast("روز کپی شد. «جای‌گذاری» را در روز مقصد بزنید.");
         }, () -> paste(day));
+        LinearLayout examsForDay=app.column();
+        schedule.addView(examsForDay);
+        examSlots.put(formatted(date(offset(day))), examsForDay);
         for (JSONObject item : blocks) {
             LinearLayout block = app.card(schedule);
             decorate(app, block, item);
@@ -335,7 +363,7 @@ final class Planner {
         return json("title", string(plan,"title"), "week", string(plan,"week_label"), "mission", string(plan,"weekly_mission"),
             "mode",plan.optString("plan_mode","timed"),"startDate",firstDay,"rangeStart",plan.optString("day_start_time","08:00"),
             "rangeEnd",plan.optString("day_end_time","24:00"),"dayCount",days.isEmpty()?7:days.size(),"items",blocks,
-            "publishedPlan","published".equals(string(plan,"status")));
+            "manualNumber",string(plan,"publication_number"),"publishedPlan","published".equals(string(plan,"status")));
     }
 
     static JSONObject draftPreview(MainActivity app, JSONObject plan) {
@@ -625,6 +653,14 @@ final class Planner {
             return;
         }
         JSONObject state = state();
+        final String requested=number;
+        if(publish && !requested.isEmpty()){
+            try{
+                int n=Integer.parseInt(requested);
+                if(n<1)throw new NumberFormatException();
+                if(publishedPlan) payload.put("publication_number",n);
+            }catch(Exception invalid){app.toast("شماره برنامه باید عدد مثبت باشد.");return;}
+        }
         JSONObject draft = json("student_id", student, "title", title.isEmpty() ? "برنامه مطالعاتی" : title,
             "week_label", weekLabel(), "plan_mode", mode, "draft_state", state);
         String existing = activeId;
@@ -641,7 +677,7 @@ final class Planner {
             try {
                 if (publish) {
                     app.api().call("PUT", "/plans/" + id(target), payload);
-                    if (!alreadyPublished) app.api().call("POST", "/plans/" + id(target) + "/publish", null);
+                    if (!alreadyPublished) app.api().call("POST", "/plans/" + id(target) + "/publish" + (requested.isEmpty()?"":"?publication_number="+requested), null);
                 }
                 return json("id", target, "error", "");
             } catch (Exception error) {
@@ -668,7 +704,7 @@ final class Planner {
     private JSONObject state() {
         return json("title", title, "week", week, "mission", mission, "mode", mode, "startDate", startDate,
             "rangeStart", start, "rangeEnd", end, "dayCount", count, "items", new JSONArray(items), "activeId", activeId,
-            "publishedPlan", publishedPlan);
+            "publishedPlan", publishedPlan, "manualNumber", number);
     }
 
     private JSONObject published() {
@@ -708,24 +744,30 @@ final class Planner {
     }
 
     private String localKey() { return "planner:" + student; }
-    private String weekLabel() { return week.length() < 2 ? formatted(startDate) + " تا " + formatted(date(offset(count - 1))) : week; }
+    private String weekLabel() { return formatted(startDate) + " تا " + formatted(date(offset(count - 1))); }
     private boolean timed() { return "timed".equals(mode); }
 
     private void sync() {
         title = value(titleInput);
-        week = value(weekInput);
+        week = weekLabel();
+        String entered = latin(value(numberInput));
+        number = entered.equals(suggested) ? "" : entered;
         mission = value(missionInput);
     }
 
     private void refresh() { sync(); scrollPosition = app.scrollPosition(); render(); }
 
     private void datePicker() {
+        chooseDate(app, startDate, "تاریخ شروع شمسی", next -> {startDate=next; refresh();});
+    }
+
+    static void chooseDate(MainActivity app, JSONObject startDate, String title, MainActivity.Result<JSONObject> selected) {
         LinearLayout form = app.column();
         form.setPadding(app.dp(16), 0, app.dp(16), 0);
         EditText year = app.field(form, "سال شمسی", string(startDate, "year"), NUMBER);
         EditText month = app.field(form, "ماه", string(startDate, "month"), NUMBER);
         EditText day = app.field(form, "روز", string(startDate, "day"), NUMBER);
-        AlertDialog dialog = new AppDialog(app).setTitle("تاریخ شروع شمسی").setView(form)
+        AlertDialog dialog = new AppDialog(app).setTitle(title).setView(form)
             .setNegativeButton("انصراف", null).setPositiveButton("اعمال", null).create();
         dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             try {
@@ -736,9 +778,8 @@ final class Planner {
                 if (y < 1300 || y > 1500) throw new IllegalArgumentException();
                 date.set(y, m - 1, d, 12, 0, 0);
                 date.getTimeInMillis();
-                startDate = date(date);
                 dialog.dismiss();
-                refresh();
+                selected.use(date(date));
             } catch (IllegalArgumentException invalid) { app.toast("تاریخ شمسی را بررسی کنید."); }
         }));
         dialog.show();
@@ -784,15 +825,15 @@ final class Planner {
         return calendar;
     }
 
-    private static Calendar calendar() {
+    static Calendar calendar() {
         return Calendar.getInstance(TimeZone.getTimeZone("Asia/Tehran"), new ULocale("fa_IR@calendar=persian"));
     }
 
-    private static JSONObject date(Calendar calendar) {
+    static JSONObject date(Calendar calendar) {
         return json("year", calendar.get(Calendar.YEAR), "month", calendar.get(Calendar.MONTH) + 1, "day", calendar.get(Calendar.DAY_OF_MONTH));
     }
 
-    private static String formatted(JSONObject date) {
+    static String formatted(JSONObject date) {
         return String.format(Locale.US, "%04d/%02d/%02d", date.optInt("year"), date.optInt("month"), date.optInt("day"));
     }
 

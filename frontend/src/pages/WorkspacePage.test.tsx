@@ -159,3 +159,25 @@ test('mobile logo returns both roles to their home without the site sidebar',asy
   }
  } finally {sessionStorage.clear()}
 })
+
+test('mobile exam schedule is reachable by student and by advisor after queue search',async()=>{
+ sessionStorage.setItem('mahyaad-mobile','1')
+ try{
+  setup()
+  const competition=await screen.findByRole('link',{name:'رقابت'})
+  const schedule=screen.getByRole('link',{name:'برنامه امتحانات'})
+  expect(competition.nextElementSibling).toBe(schedule)
+  fireEvent.click(schedule)
+  expect(await screen.findByLabelText('نام درس')).toBeTruthy()
+  cleanup()
+  setup(advisor,'/app/advisor/students')
+  fireEvent.change(await screen.findByRole('searchbox'),{target:{value:'نمونه'}})
+  expect(screen.queryByText('دانش‌آموز دوم')).toBeNull()
+  fireEvent.click(screen.getByRole('button',{name:/دانش‌آموز نمونه.*روز باقی/}))
+  const report=await screen.findByRole('button',{name:'گزارش کار'})
+  const button=screen.getByRole('button',{name:'برنامه امتحانات'})
+  expect(report.nextElementSibling).toBe(button)
+  fireEvent.click(button)
+  expect(await screen.findByLabelText('نام درس')).toBeTruthy()
+ }finally{sessionStorage.clear()}
+})

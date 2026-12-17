@@ -1,3 +1,4 @@
+import SchoolExams,{useSchoolExams} from './SchoolExams'
 import SchoolEditor, { schoolDetails, validSchool } from '../components/SchoolEditor'
 import PlannerDialog from '../components/PlannerDialog'
 import { isMobileApp } from '../utils/mobileApp'
@@ -119,7 +120,7 @@ export function AdvisorStudentsPage() {
  if(isLoading)return <State/>
  if(error)return <ErrorBox error={error}/>
  if(isMobileApp()) return <section className="phone-plan-list"><p>برنامه‌ریزی و پیگیری</p>
-  <details><summary>جست‌وجوی دانش‌آموز</summary><input aria-label="نام دانش‌آموز" value={search} onChange={event=>setSearch(event.target.value)}/></details>
+  <input type="search" className="queue-search" placeholder="جست‌وجوی نام دانش‌آموز" aria-label="نام دانش‌آموز" value={search} onChange={event=>setSearch(event.target.value)}/>
   {rows.map(student=><article className="phone-queue-row" key={student.id}>
     <button className="queue-chat" aria-label={'گفتگو با '+student.full_name} onClick={()=>nav(advisorMessengerThread(student.id))}><MessageSquare/></button>
     <button className="queue-file" onClick={()=>nav(section?.key==='chat'?advisorMessengerThread(student.id):'/app/advisor/students/'+student.id+'/'+(section?.key||'file'))}>
@@ -180,9 +181,9 @@ export function StudentFilePage({user,studentId,tab}:{user:User;studentId:string
  if (tab === 'study-reports') return <Navigate to={`/app/advisor/students/${studentId}/report`} replace/>
  if(tab==='file' && isMobileApp()){
    const base='/app/advisor/students/'+encodeURIComponent(studentId)+'/'
-   const sections=[['plan?view=new','نوشتن برنامه جدید'],['plan?view=published','برنامه‌های ارسال‌شده'],['plan?view=draft','پیش‌نویس برنامه‌ها'],['report','گزارش کار'],['exams','آزمون‌های دانش‌آموز'],['chat','گفتگو'],...advisorStudentSections.filter(item=>!['plan','report','exams','chat'].includes(item.key)).map(item=>[item.key,item.label])]
+   const sections=[['plan?view=new','نوشتن برنامه جدید'],['plan?view=published','برنامه‌های ارسال‌شده'],['plan?view=draft','پیش‌نویس برنامه‌ها'],['report','گزارش کار'],['school-exams','برنامه امتحانات'],['exams','آزمون‌های دانش‌آموز'],['chat','گفتگو'],...advisorStudentSections.filter(item=>!['plan','report','school-exams','exams','chat'].includes(item.key)).map(item=>[item.key,item.label])]
    const link = ([key,label]:string[]) => <button key={key} onClick={()=>nav(key==='chat'?advisorMessengerThread(studentId):base+key)}>{label}</button>
-   return <section className="phone-plan-list student-file-menu"><h2>{data.student.full_name}</h2>{sections.slice(0,6).map(link)}<AdvisorStudentProfileSummary student={data.student} profile={data.profile}/><details><summary>سایر بخش‌های پرونده</summary>{sections.slice(6).map(link)}</details></section>
+   return <section className="phone-plan-list student-file-menu"><h2>{data.student.full_name}</h2>{sections.slice(0,7).map(link)}<AdvisorStudentProfileSummary student={data.student} profile={data.profile}/><details><summary>سایر بخش‌های پرونده</summary>{sections.slice(7).map(link)}</details></section>
 
  }
  return <div className="content-page">
@@ -191,7 +192,7 @@ export function StudentFilePage({user,studentId,tab}:{user:User;studentId:string
    <AdvisorStudentProfileSummary student={data.student} profile={data.profile}/>
   </header>
   <div className="file-tabs">{advisorStudentSections.map(({key,label})=><button key={key} className={tab===key?'active':''} onClick={()=>nav(key==='chat'?advisorMessengerThread(studentId):`/app/advisor/students/${studentId}/${key}`)}>{label}</button>)}</div></>}
-  {tab==='academic-calendar'?<AcademicCalendarPage mode="advisor" user={user} studentId={studentId}/>:tab==='external-results'?<ExternalResultsPage studentId={studentId}/>:tab==='school-schedule'?<SchoolSchedulePage studentId={studentId}/>:tab==='report'?<><AdvisorStudentPerformance key={studentId} studentId={studentId} studentName={data.student.full_name}/><details className="advisor-performance-totals"><summary>نمایش آمار کلی و نمودارهای پیشرفت</summary><ProgressPage studentId={studentId}/></details></>:tab==='plan'?<AdvisorPlanWorkspace view={isMobileApp()?fileParams.get("view"):null} key={studentId} studentId={studentId} studentName={data.student.full_name} advisorName={user.full_name}/>:tab==='renewal-billing'?<AdvisorRenewalBilling key={studentId} studentId={studentId} mode={data.student.renewal_billing_mode ?? (data.student.referred_by_advisor_id ? 'site_only' : 'full')}/>:tab==='books'?<BooksPage mode="advisor" studentId={studentId}/>:tab==='evaluation'?<AdvisorEvaluationPage key={studentId} studentId={studentId}/>:tab==='exams'?<AdvisorAssignedExamsPage studentId={studentId}/>:<ChatPanel counterpart={data.student} currentUser={user}/>}
+  {tab==='school-exams'?<SchoolExams key={studentId} studentId={studentId}/>:tab==='academic-calendar'?<AcademicCalendarPage mode="advisor" user={user} studentId={studentId}/>:tab==='external-results'?<ExternalResultsPage studentId={studentId}/>:tab==='school-schedule'?<SchoolSchedulePage studentId={studentId}/>:tab==='report'?<><AdvisorStudentPerformance key={studentId} studentId={studentId} studentName={data.student.full_name}/><details className="advisor-performance-totals"><summary>نمایش آمار کلی و نمودارهای پیشرفت</summary><ProgressPage studentId={studentId}/></details></>:tab==='plan'?<AdvisorPlanWorkspace view={isMobileApp()?fileParams.get("view"):null} key={studentId} studentId={studentId} studentName={data.student.full_name} advisorName={user.full_name}/>:tab==='renewal-billing'?<AdvisorRenewalBilling key={studentId} studentId={studentId} mode={data.student.renewal_billing_mode ?? (data.student.referred_by_advisor_id ? 'site_only' : 'full')}/>:tab==='books'?<BooksPage mode="advisor" studentId={studentId}/>:tab==='evaluation'?<AdvisorEvaluationPage key={studentId} studentId={studentId}/>:tab==='exams'?<AdvisorAssignedExamsPage studentId={studentId}/>:<ChatPanel counterpart={data.student} currentUser={user}/>}
  </div>
 }
 
@@ -717,7 +718,7 @@ function copyPublishedRange(activity:PlanActivity,dayId:string):TimelineDraft{
  }
 }
 
-type PlannerState={datedDayIds?:string[];dayCount:number;title:string;week:string;mission:string;startDate:JalaliSelection;rangeStart:string;rangeEnd:string;items:TimelineDraft[];mode:'timed'|'volume'}
+type PlannerState={manualNumber?:string;datedDayIds?:string[];dayCount:number;title:string;week:string;mission:string;startDate:JalaliSelection;rangeStart:string;rangeEnd:string;items:TimelineDraft[];mode:'timed'|'volume'}
 function restorePlanner(plan?:WeeklyPlan):PlannerState{
  const snapshot=(plan?.status==='published'?undefined:plan?.draft_state) as Partial<PlannerState>|undefined
  let date=initialJalali()
@@ -734,13 +735,18 @@ export function PlanBuilder({studentId,studentName,advisorName,initialPlan,onDra
   if(mobile){try{const stored=localStorage.getItem(localKey);if(stored)return restorePlanner({draft_state:JSON.parse(stored)} as WeeklyPlan)}catch{/* Use the account plan when device storage is unavailable. */}}
   return restorePlanner(initialPlan)
  })
- const [title,setTitle]=useState(initial.title),[week,setWeek]=useState(initial.week),[startDate,setStartDate]=useState(initial.startDate)
+ const [title,setTitle]=useState(initial.title),[startDate,setStartDate]=useState(initial.startDate)
  const [dayCount,setDayCount]=useState(initial.dayCount)
  const [rangeStart,setRangeStart]=useState(initial.rangeStart),[rangeEnd,setRangeEnd]=useState(initial.rangeEnd),[items,setItems]=useState(initial.items)
  const [mode,setMode]=useState(initial.mode),[mission,setMission]=useState(initial.mission),[draftEpoch,setDraftEpoch]=useState(0),[activeId,setActiveId]=useState(initialPlan?.id)
  useEffect(()=>onDraftIdChange?.(activeId),[activeId,onDraftIdChange])
  const [clipboard,setClipboard]=useState<{day:string;items:TimelineDraft[];kind:'day'|'range'}|null>(null),[notice,setNotice]=useState('')
  const tableDays=useMemo(()=>buildJalaliWeek(startDate,dayCount),[startDate,dayCount])
+ const week=`از ${tableDays[0].date} تا ${tableDays[tableDays.length-1].date}`
+ const {data:exams=[]}=useSchoolExams(studentId)
+ const [manualNumber,setManualNumber]=useState<string|undefined>(initial.manualNumber||undefined)
+ const numberKey=['next-plan-number',studentId]
+ const {data:suggestion}=useQuery({queryKey:numberKey,queryFn:()=>api<{number:number}>(`/advisors/students/${studentId}/next-plan-number`)})
  const editingPublished=initialPlan?.status==='published'&&activeId===initialPlan.id
  const previousRange=useRef({startDate,dayCount})
  const datedDays=useRef(new Set<string>(initial.datedDayIds??[]))
@@ -753,7 +759,6 @@ export function PlanBuilder({studentId,studentName,advisorName,initialPlan,onDra
   const previous=previousRange.current
   const moved=previous.startDate!==startDate
   const resized=previous.dayCount!==dayCount
-  if(!week||moved||resized)setWeek(`از ${tableDays[0].date} تا ${tableDays[tableDays.length-1].date}`)
   previousRange.current={startDate,dayCount}
   const oldDays=buildJalaliWeek(previous.startDate,14)
   const newDays=buildJalaliWeek(startDate,14)
@@ -815,6 +820,7 @@ export function PlanBuilder({studentId,studentName,advisorName,initialPlan,onDra
  const {data:library=[]}=useQuery({queryKey:['books','advisor',studentId],queryFn:()=>api<LibraryBook[]>('/advisors/students/'+studentId+'/books')})
  const {data:plannerTopics=[]}=useQuery({queryKey:['planner-topics',studentId],queryFn:()=>api<PlannerTopic[]>(`/students/${studentId}/planner-topics`)})
  const previousPlan=plans?.find(plan=>plan.student_id===studentId&&plan.status==='published')
+ const shownNumber=manualNumber??String((editingPublished?initialPlan?.publication_number:suggestion?.number)??1)
  const volume=mode==='volume'
  const planDays=toPlanDays(tableDays)
  const dayKeys=new Map(tableDays.map((day,index)=>[day.id,planDays[index].key??day.label]))
@@ -826,17 +832,20 @@ export function PlanBuilder({studentId,studentName,advisorName,initialPlan,onDra
   datedDays.current.clear()
   savedDays.current.clear()
  }
- const resetDraft=()=>{setFailedIds(null);clearImportedDays();setTitle('برنامه هفتگی');setWeek('');setMission('');setItems([]);setStartDate(initialJalali());setDayCount(7);setRangeStart('08:00');setRangeEnd('24:00');setMode('timed');setActiveId(undefined);setClipboard(null);setDraftEpoch(e=>e+1)}
+ const resetDraft=()=>{setFailedIds(null);clearImportedDays();setTitle('برنامه هفتگی');setManualNumber(undefined);setMission('');setItems([]);setStartDate(initialJalali());setDayCount(7);setRangeStart('08:00');setRangeEnd('24:00');setMode('timed');setActiveId(undefined);setClipboard(null);setDraftEpoch(e=>e+1)}
  const refresh=()=>{void qc.invalidateQueries({queryKey:['plans']});void qc.invalidateQueries({queryKey:['books']});void qc.invalidateQueries({queryKey:['planner-topics',studentId]})}
  const lastAutosave=useRef('')
- const saveDraft=useMutation({mutationFn:()=>api<{id:string}>(activeId?`/plan-drafts/${activeId}`:'/plan-drafts',{method:activeId?'PUT':'POST',body:JSON.stringify({student_id:studentId,title:title.trim()||'پیش‌نویس برنامه',week_label:week,plan_mode:mode,draft_state:{title,week,mission,startDate,dayCount,rangeStart,rangeEnd,items,mode,datedDayIds:[...datedDays.current]}})}),onSuccess:plan=>{setActiveId(plan.id);setNotice(mobile?'پیش‌نویس در حساب مهیاد ذخیره شد.':'پیش‌نویس به‌صورت خودکار ذخیره شد و برای دانش‌آموز ارسال نشده است.');refresh()},onError:()=>{lastAutosave.current=''}})
+ const saveDraft=useMutation({mutationFn:()=>api<{id:string}>(activeId?`/plan-drafts/${activeId}`:'/plan-drafts',{method:activeId?'PUT':'POST',body:JSON.stringify({student_id:studentId,title:title.trim()||'پیش‌نویس برنامه',week_label:week,plan_mode:mode,draft_state:{title,week,manualNumber,mission,startDate,dayCount,rangeStart,rangeEnd,items,mode,datedDayIds:[...datedDays.current]}})}),onSuccess:plan=>{setActiveId(plan.id);setNotice(mobile?'پیش‌نویس در حساب مهیاد ذخیره شد.':'پیش‌نویس به‌صورت خودکار ذخیره شد و برای دانش‌آموز ارسال نشده است.');refresh()},onError:()=>{lastAutosave.current=''}})
  const create=useMutation({mutationFn:async()=>{
   if(error)throw new Error(error)
   const activities=displayItems.map(item=>({id:item.id,day:dayKeys.get(item.dayId)!,subject:detectSubjectColor(item.title,item.subject).label,color:item.color||'',book_topic_id:item.book_topic_id||'',book_question_count:item.book_question_count||0,calendar_topic_ids:item.calendar_topic_ids||[],title:item.title.trim(),start_time:item.start,end_time:item.end,...(volume?{planned_minutes:item.duration}: {})}))
-  const body={student_id:studentId,title,week_label:week,weekly_mission:mission,plan_mode:mode,day_start_time:volume?'00:00':rangeStart,day_end_time:volume?'24:00':rangeEnd,days:planDays,time_slots:[],activities}
+  if(manualNumber&&(!/^[0-9]+$/.test(manualNumber)||Number(manualNumber)<1||Number(manualNumber)>2147483647))throw new Error('شماره برنامه باید عدد صحیح مثبت باشد.')
+  const body={student_id:studentId,title,week_label:week,...(editingPublished&&manualNumber?{publication_number:Number(manualNumber)}:{}),weekly_mission:mission,plan_mode:mode,day_start_time:volume?'00:00':rangeStart,day_end_time:volume?'24:00':rangeEnd,days:planDays,time_slots:[],activities}
   const plan=await api<{id:string}>(activeId?`/plans/${activeId}`:'/plans',{method:activeId?'PUT':'POST',body:JSON.stringify(body)})
   setActiveId(plan.id)
-  await api(`/plans/${plan.id}/publish`,{method:'POST'})
+  const suffix=manualNumber&&!editingPublished?'?publication_number='+Number(manualNumber):''
+  await api(`/plans/${plan.id}/publish`+suffix,{method:'POST'})
+  await qc.invalidateQueries({queryKey:numberKey})
   return plan
  },onSuccess:()=>{if(mobile){try{localStorage.removeItem(localKey)}catch{/* Storage may be disabled. */}}resetDraft();setNotice('برنامه برای دانش‌آموز ارسال شد و در برنامه‌های ارسال‌شده قرار گرفت.');refresh()},onError:refresh})
  const {error,issues:detected}=timelineIssues(displayItems,volume?'00:00':rangeStart,volume?'24:00':rangeEnd,volume,create.error)
@@ -852,7 +861,7 @@ export function PlanBuilder({studentId,studentName,advisorName,initialPlan,onDra
  useEffect(()=>{setFailedIds(null)},[startDate,dayCount,mode,draftEpoch])
  useEffect(()=>{if(create.isError)create.reset()},[items,rangeStart,rangeEnd,mode,startDate,dayCount])
  const autosaveReady=useRef(false)
- useEffect(()=>{if(!autosaveReady.current){autosaveReady.current=true;return}if(mobile||editingPublished)return;if(create.isPending||saveDraft.isPending)return;if(!activeId&&dayCount===7&&items.every(item=>importedItems.current.has(item))&&!mission.trim()&&title==='برنامه هفتگی')return;const fingerprint=JSON.stringify({title,week,mission,startDate,dayCount,rangeStart,rangeEnd,items,mode});if(lastAutosave.current===fingerprint)return;const timer=window.setTimeout(()=>{lastAutosave.current=fingerprint;saveDraft.mutate()},900);return()=>window.clearTimeout(timer)},[title,week,mission,startDate,dayCount,rangeStart,rangeEnd,items,mode,create.isPending,saveDraft.isPending])
+ useEffect(()=>{if(!autosaveReady.current){autosaveReady.current=true;return}if(mobile||editingPublished)return;if(create.isPending||saveDraft.isPending)return;if(!activeId&&!manualNumber&&dayCount===7&&items.every(item=>importedItems.current.has(item))&&!mission.trim()&&title==='برنامه هفتگی')return;const fingerprint=JSON.stringify({title,week,manualNumber,mission,startDate,dayCount,rangeStart,rangeEnd,items,mode});if(lastAutosave.current===fingerprint)return;const timer=window.setTimeout(()=>{lastAutosave.current=fingerprint;saveDraft.mutate()},900);return()=>window.clearTimeout(timer)},[title,week,manualNumber,mission,startDate,dayCount,rangeStart,rangeEnd,items,mode,create.isPending,saveDraft.isPending])
  const pending=create.isPending
  const addItem=(dayId:string,start:string,end:string,duration?:number)=>{const id=crypto.randomUUID();setItems(current=>[...current,{id,dayId,start,end,title:'',calendar_topic_ids:[],...(volume?{duration:duration||60}:{})}]);setNotice('');return id}
  const updateItem=(id:string,key:'start'|'end'|'title'|'subject'|'color'|'book_topic_id'|'book_question_count'|'duration',value:string)=>{setNotice('');setItems(current=>current.map(item=>item.id===id?{...item,[key]:['book_question_count','duration'].includes(key)?Number(value):value,...(key==='title'&&!isMobileApp()&&!detectSubjects(value).some(lesson=>lesson.label===item.subject)?{subject:undefined}:{})}:item))}
@@ -910,7 +919,10 @@ export function PlanBuilder({studentId,studentName,advisorName,initialPlan,onDra
   {activeId&&<p className="draft-badge">{editingPublished?'در حال ویرایش برنامه ارسال‌شده؛ با ذخیره و ارسال، جایگزین می‌شود.':'در حال ویرایش پیش‌نویس ذخیره‌شده'}</p>}
   <details className="ai-builder-disclosure"><summary><BrainCircuit size={18}/> طراحی با هوش مصنوعی <span>راهنمای مشاور و پیشنهاد برنامه</span></summary>{aiDesigner}</details></>}
   <div className="planner-setup">
-  <div className="planner-meta"><label>عنوان برنامه<input maxLength={160} value={title} onChange={e=>setTitle(e.target.value)}/></label><label>عنوان یا بازه هفته<input maxLength={60} value={week} onChange={e=>setWeek(e.target.value)}/></label><label className="mission-field">ماموریت هفته<textarea value={mission} maxLength={2000} onChange={e=>setMission(e.target.value)} placeholder="ماموریت و هدف اصلی این هفته را بنویسید..."/></label></div>
+  <div className="planner-meta numbered-meta">
+   <label>عنوان برنامه<input maxLength={160} value={title} onChange={e=>setTitle(e.target.value)}/></label>
+   <label>بازه هفته<input readOnly value={week}/></label>
+   <label>شماره برنامه<input inputMode="numeric" dir="ltr" maxLength={10} value={shownNumber} onFocus={e=>e.target.select()} onBlur={()=>{if(!manualNumber)setManualNumber(undefined)}} onChange={e=>setManualNumber(normalizeClock(e.target.value).replace(/[^0-9]/g,''))}/></label><label className="mission-field">ماموریت هفته<textarea value={mission} maxLength={2000} onChange={e=>setMission(e.target.value)} placeholder="ماموریت و هدف اصلی این هفته را بنویسید..."/></label></div>
   {mobile?<div className="phone-planner-settings">
    {settingButton('تاریخ شروع',tableDays[0].date)}
    {settingButton('تعداد روزها',faDigits(dayCount))}
@@ -937,12 +949,13 @@ export function PlanBuilder({studentId,studentName,advisorName,initialPlan,onDra
    </div>
   </div>}
   </div>
-  <button type="button" className="btn btn-outline" disabled={volume||!studentFile} onClick={importSchool}>وارد کردن مدرسه و کلاس تقویتی</button><div className="timeline-editor-list">{tableDays.map(day=>{const dayItems=displayItems.filter(i=>i.dayId===day.id);if(mobile&&!volume)dayItems.sort((a,b)=>a.start.localeCompare(b.start));const profile=studentFile?.profile;const dayActions=<div className="day-copy-actions"><button type="button" aria-label={'کپی برنامه '+day.label} disabled={!dayItems.length} onClick={()=>{setClipboard({day:day.label,items:dayItems.map(i=>({...i})),kind:'day'});setNotice(`برنامه ${day.label} کپی شد.`)}}><Copy size={14}/> کپی روز</button><button type="button" aria-label={'جایگذاری برنامه '+day.label} disabled={!clipboard} onClick={()=>paste(day)}><ClipboardPaste size={14}/> جایگذاری</button></div>;return <section className="timeline-editor-day" key={day.id}>
+  <button type="button" className="btn btn-outline" disabled={volume||!studentFile} onClick={importSchool}>وارد کردن مدرسه و کلاس تقویتی</button><div className="timeline-editor-list">{tableDays.map(day=>{const dayItems=displayItems.filter(i=>i.dayId===day.id);if(mobile&&!volume)dayItems.sort((a,b)=>a.start.localeCompare(b.start));const profile=studentFile?.profile;const dayActions=<><div className="day-copy-actions"><button type="button" aria-label={'کپی برنامه '+day.label} disabled={!dayItems.length} onClick={()=>{setClipboard({day:day.label,items:dayItems.map(i=>({...i})),kind:'day'});setNotice(`برنامه ${day.label} کپی شد.`)}}><Copy size={14}/> کپی روز</button><button type="button" aria-label={'جایگذاری برنامه '+day.label} disabled={!clipboard} onClick={()=>paste(day)}><ClipboardPaste size={14}/> جایگذاری</button></div>
+   {exams.filter(exam=>plannerDateKey(exam.exam_date)===plannerDateKey(day.date)).map(exam=><span className="planner-exam" key={exam.id}>امتحان {exam.subject}</span>)}</>;return <section className="timeline-editor-day" key={day.id}>
    {!mobile&&<header><b>{day.label}</b><span>{day.date}</span>{dayActions}</header>}
    <div className="timeline-editor-body">{(!mobile||profile?.school_schedule?.[day.label]?.some(Boolean)||profile?.extra_classes?.[day.label])&&<div className="day-school-schedule"><strong>مدرسه</strong>{profile?.school_schedule?.[day.label]?.filter(Boolean).length?profile.school_schedule[day.label].filter(Boolean).map((lesson,i)=><small key={i} title={`زنگ ${i+1}: ${lesson}`}>زنگ {(i+1).toLocaleString('fa-IR')}: {lesson}</small>):<small>ثبت نشده</small>}{profile?.extra_classes?.[day.label]&&<small title={profile.extra_classes[day.label]}>کلاس: {profile.extra_classes[day.label]}</small>}</div>}<EditableDayTimeline issues={issues} dayDate={day.date} dayActions={dayActions} key={draftEpoch} volume={volume} items={dayItems} books={library||[]} topics={plannerTopics} studentGrade={profile?.grade} day={day.label} rangeStart={volume?'00:00':rangeStart} rangeEnd={volume?volumeEnd:rangeEnd} onAdd={(start,end,duration)=>addItem(day.id,start,end,duration)} onChange={updateItem} onTopicsChange={updateTopics} onCopy={item=>{setClipboard({day:day.label,items:[{...item}],kind:'range'});setNotice(`بازه ${day.label} کپی شد.`)}} onDelete={id=>setItems(current=>current.filter(i=>i.id!==id))}/></div>
   </section>})}</div>
   {mobile?<div className="phone-planner-settings phone-planner-save">
-   <button type="button" onClick={()=>{try{localStorage.setItem(localKey,JSON.stringify({title,week,mission,startDate,dayCount,rangeStart,rangeEnd,items,mode,datedDayIds:[...datedDays.current]}));setNotice('پیش‌نویس روی این گوشی ذخیره شد.')}catch{setNotice('ذخیره روی گوشی امکان‌پذیر نیست.')}}}>ذخیره روی گوشی</button>
+   <button type="button" onClick={()=>{try{localStorage.setItem(localKey,JSON.stringify({title,week,manualNumber,mission,startDate,dayCount,rangeStart,rangeEnd,items,mode,datedDayIds:[...datedDays.current]}));setNotice('پیش‌نویس روی این گوشی ذخیره شد.')}catch{setNotice('ذخیره روی گوشی امکان‌پذیر نیست.')}}}>ذخیره روی گوشی</button>
    {!editingPublished&&<button type="button" disabled={saveDraft.isPending} onClick={()=>saveDraft.mutate()}>ذخیره در حساب مهیاد</button>}
    <button type="button" className="publish-plan" disabled={pending||saveDraft.isPending} onClick={publish}>انتشار برای دانش‌آموز</button>
    {message&&<small role="alert">{message}</small>}

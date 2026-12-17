@@ -299,3 +299,41 @@ def test_volume_invalid_duration_is_rejected():
         for duration in [0,-2,1500,1.5]:
             response=advisor.post('/api/v1/plans',json={**base,'activities':[{'day':'شنبه','title':'تمرین','planned_minutes':duration}]})
             assert response.status_code==422,response.text
+
+
+def test_school_exams_are_shared_and_scoped():
+    with TestClient(app) as advisor, TestClient(app) as student:
+        login(advisor,'09120000002','advisor')
+        sid=login(student,'09120000001','student')
+        path=f'/api/v1/students/{sid}/school-exams'
+        invalid=student.post(path,json={'subject':'دینی','exam_date':'1405/09/31'})
+        assert invalid.status_code==422
+        assert student.get('/api/v1/students/other/school-exams').status_code==403
+        assert advisor.get('/api/v1/students/other/school-exams').status_code==403
+        for writer, reader in [(advisor,student),(student,advisor)]:
+            data={'subject':'دینی','exam_date':'1405/09/26'}
+            result=writer.post(path,json=data)
+            assert result.status_code==200,result.text
+            exam=result.json()['data']
+            assert exam in reader.get(path).json()['data']
+            assert reader.delete(path+'/'+exam['id']).status_code==200
+            assert exam not in writer.get(path).json()['data']
+
+
+def test_custom_plan_number_continues_from_last_publication():
+    with TestClient(app) as advisor, TestClient(app) as student:
+        login(advisor,'09120000002','advisor')
+        sid=login(student,'09120000001','student')
+        payload={'student_id':sid,'title':'برنامه شمارشی','week_label':'هفته نمونه',
+                 'days':[{'label':'شنبه'}],
+                 'activities':[{'day':'شنبه','title':'تمرین','start_time':'08:00','end_time':'09:00'}]}
+        def draft():
+            return '/api/v1/plans/'+advisor.post('/api/v1/plans',json=payload).json()['data']['id']+'/publish'
+        suggestion=f'/api/v1/advisors/students/{sid}/next-plan-number'
+        first=draft()
+        assert advisor.post(first+'?publication_number=0').status_code==422
+        assert advisor.post(first+'?publication_number=100').json()['data']['publication_number']==100
+        assert advisor.get(suggestion).json()['data']['number']==101
+        second=draft()
+        assert advisor.post(second+'?publication_number=100').status_code==409
+        assert advisor.post(second).json()['data']['publication_number']==101

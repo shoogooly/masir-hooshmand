@@ -119,6 +119,9 @@ def complete_draft(plan_id: str, payload: PlanCreate, user: User = Depends(roles
         retained.append(activity)
     plan.activities = retained
     if plan.status == "published":
+        if payload.publication_number is not None:
+            from app.api.router import assign_plan_number
+            assign_plan_number(db, plan, payload.publication_number)
         from app.study_reporting import report_bounds
         plan.ends_at = report_bounds(plan)[1]
         plan.student_viewed_at = None

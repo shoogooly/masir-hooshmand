@@ -1,0 +1,13 @@
+.school-exams {display:grid;gap:14px;max-width:760px;margin:auto}
+.school-exams .panel {display:grid;gap:12px;padding:18px;min-width:0}
+.school-exams :is(h2,h3,p) {margin:0}
+.school-exams label {display:grid;gap:6px}
+.school-exams :is(input,select),.phone-plan-list .queue-search {
+  min-width:0;width:100%;border:1px solid #cddce7;border-radius:10px;
+  padding:10px;font:inherit;background:white;color:inherit;box-sizing:border-box
+}
+.school-exams .jalali-input>div {display:grid;grid-template-columns:1fr 1.3fr .8fr;gap:6px}
+.school-exam-row {display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px solid #dae5ed;padding-top:10px}
+.school-exam-row strong {flex:1;overflow-wrap:anywhere}
+.school-exam-row bdi {direction:ltr}
+.planner-exam {grid-column:1/-1;color:#974311;background:#fff0d9;border-radius:6px;padding:4px;font-size:12px;overflow-wrap:anywhere}

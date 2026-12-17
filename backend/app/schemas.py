@@ -263,6 +263,7 @@ def time_minutes(value: str) -> int:
     return hour * 60 + minute
 
 class PlanCreate(BaseModel):
+    publication_number: int | None = Field(default=None, ge=1, le=2147483647, strict=True)
     plan_mode: Literal["timed", "volume"] = "timed"
     student_id: str
     title: str = Field(min_length=2, max_length=160)

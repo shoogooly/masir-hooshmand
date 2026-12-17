@@ -24,7 +24,7 @@
 .planner-pdf-sheet .print-plan-range-time span{display:block;flex:none;direction:ltr;unicode-bidi:isolate;white-space:nowrap}
 .planner-pdf-sheet .print-plan-rest .print-plan-time{font-weight:900!important}
 .planner-pdf-sheet .print-plan-rest .print-plan-time{direction:rtl}
-.planner-pdf-sheet .print-plan-rest .print-plan-time-text{direction:rtl;unicode-bidi:isolate}
+.planner-pdf-sheet .print-volume-duration,.planner-pdf-sheet .print-plan-rest .print-plan-time-text{direction:rtl;unicode-bidi:isolate}
 .planner-pdf-sheet .print-hero-week{gap:2px}
 .planner-pdf-sheet .print-hero-week .print-hero-date{max-height:none;white-space:nowrap;font:900 16px/1.4 PlanTitr,"B Titr",Tahoma,sans-serif}
 .planner-pdf-sheet .print-hero-week .print-hero-date{flex:0 0 auto;max-width:100%}

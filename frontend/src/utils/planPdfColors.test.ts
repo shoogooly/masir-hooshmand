@@ -119,3 +119,12 @@ test.each([false,true])('PDF converts Latin and Arabic interval digits (colored=
  expect(title.textContent).toContain('۵۶')
  expect(title.textContent).not.toMatch(/[0-9٠-٩]/)
 })
+
+test('volume durations are rendered in one RTL text run',()=>{
+ const plan={title:'تمرین',week_label:'هفته',plan_mode:'volume',days:[{label:'شنبه'}],
+  activities:[{day:'شنبه',start_time:'00:00',end_time:'01:30',title:'ریاضی'}]} as WeeklyPlan
+ const sheet=createPrintSheet(document.createElement('div'),plan,true)
+ const duration=sheet.querySelector<HTMLElement>('.print-volume-duration')!
+ expect(duration.dir).toBe('rtl')
+ expect(duration.textContent).toBe('۱ ساعت و ۳۰ دقیقه')
+})

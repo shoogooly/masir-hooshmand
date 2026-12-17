@@ -266,3 +266,12 @@
 }
 .range-layers button[aria-pressed=true] {background:#ddf3ef;color:#135b54}
 .range-layers button[aria-invalid=true] {border-color:#dc2626}
+
+.timeline-planner .planner-meta.numbered-meta {grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(78px,.55fr)}
+.timeline-planner .numbered-meta label {min-width:0;display:grid}
+.timeline-planner .numbered-meta input {min-width:0;width:100%;height:32px;border:1px solid #d5c8ea;border-radius:8px;box-sizing:border-box;padding:4px 7px;font:inherit;font-size:13px}
+.timeline-planner .numbered-meta input[readonly] {background:#f6f7fb;text-align:center}
+@media(max-width:680px){
+  .timeline-planner .planner-meta.numbered-meta {grid-template-columns:minmax(0,1fr) 90px}
+  .timeline-planner .numbered-meta label:nth-child(2) {grid-area:2/1/3/-1}
+}
