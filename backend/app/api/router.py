@@ -1607,6 +1607,13 @@ def admin_update_student_profile(student_id: str, payload: dict,
     if not profile:
         raise HTTPException(404, "پرونده دانش‌آموز یافت نشد")
     before = {"full_name": student.full_name, "phone": student.phone, **student_profile_dict(profile)}
+    before["renewal_billing_mode"] = student.effective_renewal_billing_mode
+    if "renewal_billing_mode" in payload:
+        mode = payload["renewal_billing_mode"]
+        if mode not in ("full", "site_only"):
+            raise HTTPException(422, "نوع محاسبه هزینه معتبر نیست")
+        if mode != student.effective_renewal_billing_mode:
+            student.renewal_billing_mode = mode
     user_fields = {"full_name": (student, "full_name"), "phone": (student, "phone")}
     if "status" in payload:
         if payload["status"] not in {"active", "suspended", "pending_approval", "pending_assignment"}:
@@ -1632,6 +1639,7 @@ def admin_update_student_profile(student_id: str, payload: dict,
     if "school_schedule" in payload: profile.school_schedule_json = json.dumps(payload["school_schedule"], ensure_ascii=False)
     if "extra_classes" in payload: profile.extra_classes_json = json.dumps(payload["extra_classes"], ensure_ascii=False)
     after = {"full_name": student.full_name, "phone": student.phone, **student_profile_dict(profile)}
+    after["renewal_billing_mode"] = student.effective_renewal_billing_mode
     audit(db, user.id, "admin.student_profile_updated", "student_profile", profile.id, before=before, after=after)
     db.commit()
     return ok(admin_student_data(db, student))

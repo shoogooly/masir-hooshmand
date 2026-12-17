@@ -2,19 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api'
 import type { RenewalBillingMode } from '../types'
-
-const options = [
-  {
-    mode: 'full',
-    title: 'پرداخت کامل از طریق مهیاد',
-    description: 'دانش‌آموز برای تمدید اشتراک، تعرفه عادی مهیاد را به‌طور کامل پرداخت می‌کند. شما حق‌الزحمه مشاوره را از مدیریت مهیاد دریافت می‌کنید.',
-  },
-  {
-    mode: 'site_only',
-    title: 'پرداخت هزینه اشتراک به مهیاد و حق‌الزحمه به مشاور',
-    description: 'شما حق‌الزحمه مشاوره را مستقیماً از دانش‌آموز دریافت می‌کنید. دانش‌آموز برای تمدید حساب، فقط تعرفه اشتراک ویژه دانش‌آموزان معرفی‌شده را به مهیاد می‌پردازد.',
-  },
-] as const
+import { renewalBillingOptions } from '../utils/renewalBilling'
 
 export default function AdvisorRenewalBilling({ studentId, mode }: { studentId: string; mode: RenewalBillingMode }) {
   const client = useQueryClient()
@@ -36,7 +24,7 @@ export default function AdvisorRenewalBilling({ studentId, mode }: { studentId: 
     <form onSubmit={event => { event.preventDefault(); if (selection && selection !== mode) save.mutate(selection) }}>
       <fieldset className="advisor-billing-options" disabled={save.isPending}>
         <legend>روش پرداخت این دانش‌آموز</legend>
-        {options.map(option => <label key={option.mode}>
+        {renewalBillingOptions.map(option => <label key={option.mode}>
           <input type="radio" name="renewal-billing" value={option.mode}
             checked={(selection ?? mode) === option.mode}
             onChange={() => { save.reset(); setSelection(option.mode) }}/>
