@@ -11,6 +11,7 @@ ACCESS_AREAS = {
     "advisors": "مشاوران تحت نظر",
     "students": "پرونده دانش‌آموزان",
     "plans": "برنامه‌های هفتگی",
+    "exams": "آزمون‌ها",
     "chats": "مشاهده گفت‌وگوها",
     "messages": "ارسال پیام",
 }
@@ -18,11 +19,11 @@ ACCESS_LEVELS = {"none": 0, "view": 1, "edit": 2}
 DEFAULT_ACCESS = {
     "expert": {
         "advisors": "view", "students": "view", "plans": "view",
-        "chats": "view", "messages": "edit",
+        "exams": "none", "chats": "view", "messages": "edit",
     },
     "secretary": {
         "advisors": "view", "students": "view", "plans": "view",
-        "chats": "none", "messages": "edit",
+        "exams": "view", "chats": "none", "messages": "edit",
     },
 }
 
@@ -104,11 +105,11 @@ def advisor_for_student(db: Session, student_id: str):
 
 
 def expert_can_view_advisor(db: Session, user: User, advisor_id: str):
-    return user.role != "expert" or advisor_id in expert_advisor_ids(db, user.id)
+    return user.role not in {"expert", "secretary"} or advisor_id in expert_advisor_ids(db, user.id)
 
 
 def expert_can_view_student(db: Session, user: User, student_id: str):
-    if user.role != "expert":
+    if user.role not in {"expert", "secretary"}:
         return True
     advisor_id = advisor_for_student(db, student_id)
     return bool(advisor_id and advisor_id in expert_advisor_ids(db, user.id))

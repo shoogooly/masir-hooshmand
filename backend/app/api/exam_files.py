@@ -7,8 +7,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field, HttpUrl, model_validator
 from typing import Annotated
 from sqlalchemy import select, update
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
+from app.staff_access import expert_advisor_ids, require_access
 from app.core.security import current_user, roles
 from app.db.session import get_db
 from app.models import AdvisorAssignment, AssignedExam, AssignedExamSheet, Notification, User, utcnow
@@ -134,6 +135,9 @@ def access_exam(db: Session, exam_id: str, user: User):
     if not item:
         raise HTTPException(404, "آزمون یافت نشد")
     allowed = (user.role == "student" and item.student_id == user.id) or (user.role == "advisor" and item.advisor_id == user.id) or user.role == "super_admin"
+    if user.role == "secretary":
+        require_access(db, user, "exams")
+        allowed = item.advisor_id in expert_advisor_ids(db, user.id)
     if not allowed:
         raise HTTPException(403, "به این آزمون دسترسی ندارید")
     return item
@@ -150,6 +154,28 @@ def list_assigned_exams(student_id: str | None = Query(default=None), user: User
             if not assigned_student(db, user.id, student_id):
                 raise HTTPException(403, "این دانش‌آموز به شما تخصیص ندارد")
             stmt = stmt.where(AssignedExam.student_id == student_id)
+    elif user.role == "secretary":
+        require_access(db, user, "exams")
+        # Fetch only summary columns, never the PDFs or the full answer sheets.
+        advisor, student = aliased(User), aliased(User)
+        summary = (select(AssignedExam.id, AssignedExam.title, AssignedExam.created_at,
+                          AssignedExam.answer_uploaded_at, AssignedExam.answer_filename,
+                          AssignedExam.student_notes, AssignedExam.analysis_text,
+                          AssignedExamSheet.exam_id.is_not(None).label("has_online_sheet"),
+                          advisor.full_name.label("advisor_name"), student.full_name.label("student_name"))
+                   .select_from(AssignedExam)
+                   .join(advisor, advisor.id == AssignedExam.advisor_id)
+                   .join(student, student.id == AssignedExam.student_id)
+                   .outerjoin(AssignedExamSheet, AssignedExamSheet.exam_id == AssignedExam.id)
+                   .where(AssignedExam.advisor_id.in_(expert_advisor_ids(db, user.id)))
+                   .order_by(AssignedExam.created_at.desc()))
+        if student_id:
+            summary = summary.where(AssignedExam.student_id == student_id)
+        rows = [dict(row) for row in db.execute(summary).mappings()]
+        for row in rows:
+            row["advisor"] = {"full_name": row.pop("advisor_name")}
+            row["student"] = {"full_name": row.pop("student_name")}
+        return ok(rows)
     elif user.role != "super_admin":
         raise HTTPException(403, "دسترسی به آزمون‌ها مجاز نیست")
     return ok([exam_dict(db, item) for item in db.scalars(stmt).all()])
@@ -214,7 +240,7 @@ def upload_answer(exam_id: str, payload: AnswerUpload, user: User = Depends(role
 
 
 @router.get("/assigned-exams/{exam_id}/answer-file")
-def download_answer(exam_id: str, user: User = Depends(roles("advisor", "super_admin")), db: Session = Depends(get_db)):
+def download_answer(exam_id: str, user: User = Depends(roles("advisor", "super_admin", "secretary")), db: Session = Depends(get_db)):
     item = access_exam(db, exam_id, user)
     if not item.answer_base64:
         raise HTTPException(404, "پاسخنامه‌ای بارگذاری نشده است")
@@ -272,6 +298,10 @@ def get_online_sheet(exam_id: str, user: User = Depends(current_user), db: Sessi
     sheet = db.get(AssignedExamSheet, item.id)
     if not sheet:
         raise HTTPException(404, "این آزمون پاسخنامه آنلاین ندارد")
+    if user.role == "secretary":
+        if not sheet.submitted_at:
+            raise HTTPException(403, "هنوز نتیجه آزمون ثبت نشده است")
+        return ok({"result": json.loads(sheet.result_json) if sheet.result_json else None})
     return ok(sheet_data(item, sheet, user))
 
 

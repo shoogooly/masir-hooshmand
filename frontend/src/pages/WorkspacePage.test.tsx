@@ -9,6 +9,10 @@ import type { User } from '../types'
 vi.mock('../api',()=>({
   auth:{logout:vi.fn()},
   api:vi.fn((path:string)=>{
+    if(path==='/management/access')return Promise.resolve({levels:{advisors:'view',students:'view',plans:'view',exams:'view',chats:'none',messages:'none'}})
+    if(path==='/management/advisors')return Promise.resolve([advisor])
+    if(path==='/management/students')return Promise.resolve([{...student,advisor_id:advisor.id},{...student,id:'other',advisor_id:'other',full_name:'غیرمرتبط'}])
+    if(path==='/assigned-exams')return Promise.resolve([{id:'exam',title:'آزمون زیست',student,advisor,created_at:'2026-12-01T10:00:00Z',answer_uploaded_at:'2026-12-01T12:00:00Z',analysis_text:'تحلیل نمونه'}])
     if(path==='/notifications/summary')return Promise.resolve({unread_messages:2,unseen_plans:0,unseen_exams:0,expired_student_ids:[],unread_by_sender:{'student-1':2},pending_advisor_requests:1,unread_ai_analyses:1})
     if(path==='/advisors/dashboard')return Promise.resolve({
       user:advisor,alerts:0,weekly_plans:2,pending_insights:0,
@@ -180,4 +184,18 @@ test('mobile exam schedule is reachable by student and by advisor after queue se
   fireEvent.click(button)
   expect(await screen.findByLabelText('نام درس')).toBeTruthy()
  }finally{sessionStorage.clear()}
+})
+
+test('secretary sees assigned students, both plan downloads and completed exams',async()=>{
+  setup({...advisor,role:'secretary',id:'secretary',full_name:'منشی'},'/app/management/overview')
+  fireEvent.click(await screen.findByRole('button',{name:advisor.full_name}))
+  expect(await screen.findByText(student.full_name)).toBeTruthy()
+  for(const name of ['غیرمرتبط','تنظیمات','بانک سؤال','نمای کلی'])expect(screen.queryByText(name)).toBeNull()
+  fireEvent.click(screen.getByRole('button',{name:'برنامه‌های دانش‌آموزان'}))
+  expect(await screen.findByText('دانلود PDF رنگی')).toBeTruthy()
+  expect(screen.getByText('دانلود PDF سیاه و سفید')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button',{name:'آزمون‌ها'}))
+  fireEvent.click(await screen.findByText(/آزمون زیست/))
+  expect(screen.getByText(/تحلیل نمونه/)).toBeTruthy()
+  expect(screen.getByText('دانلود PDF نتیجه')).toBeTruthy()
 })

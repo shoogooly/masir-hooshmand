@@ -224,9 +224,9 @@ def manager_level(user: User):
 
 
 def can_view_student(db: Session, viewer: User, student_id: str):
-    if viewer.role in {"super_admin", "operations_admin", "secretary"}:
+    if viewer.role in {"super_admin", "operations_admin"}:
         return True
-    if viewer.role == "expert":
+    if viewer.role in {"expert", "secretary"}:
         return expert_can_view_student(db, viewer, student_id)
     level = manager_level(viewer)
     student = db.get(User, student_id)
@@ -1057,6 +1057,16 @@ def list_plans(user: User = Depends(current_user), db: Session = Depends(get_db)
         stmt = stmt.where(WeeklyPlan.student_id.in_([profile.user_id for profile in profiles]))
     elif user.role == "secretary":
         require_access(db, user, "plans")
+        from sqlalchemy.orm import aliased
+        advisor, student = aliased(User), aliased(User)
+        rows = db.execute(select(WeeklyPlan.id, WeeklyPlan.title, WeeklyPlan.week_label,
+            WeeklyPlan.publication_number, WeeklyPlan.published_at, advisor.full_name.label("advisor_name"),
+            student.full_name.label("student_name"))
+            .join(advisor, advisor.id == WeeklyPlan.advisor_id)
+            .join(student, student.id == WeeklyPlan.student_id)
+            .where(WeeklyPlan.status == "published", WeeklyPlan.advisor_id.in_(expert_advisor_ids(db, user.id)))
+            .order_by(WeeklyPlan.published_at.desc()))
+        return ok([dict(row) for row in rows.mappings()])
     elif user.role not in {"super_admin", "operations_admin"}:
         raise HTTPException(403, "دسترسی به برنامه‌ها مجاز نیست")
     plans = db.scalars(stmt).all()
@@ -1072,7 +1082,8 @@ def get_plan(plan_id: str, user: User = Depends(current_user), db: Session = Dep
     allowed = ((user.role == "student" and plan.student_id == user.id and plan.status == "published") or
         (user.role == "advisor" and plan.advisor_id == user.id) or
         (user.role == "expert" and expert_can_view_advisor(db, user, plan.advisor_id)) or
-        user.role in {"secretary", "super_admin", "operations_admin"} or
+        (user.role == "secretary" and plan.status == "published" and expert_can_view_advisor(db, user, plan.advisor_id)) or
+        user.role in {"super_admin", "operations_admin"} or
         (manager_level(user) is not None and can_view_student(db, user, plan.student_id)))
     if not allowed: raise HTTPException(403, "دسترسی به برنامه مجاز نیست")
     return ok(plan_dict(plan))
@@ -1243,6 +1254,8 @@ def approve_question(question_id: str, user: User = Depends(roles("reviewer", "s
 
 @router.get("/exams")
 def list_exams(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    if user.role == "secretary":
+        raise HTTPException(403, "فقط آزمون‌های ارسالی مشاوران تحت نظر در دسترس است")
     exams = db.scalars(select(Exam).where(Exam.status == "published").order_by(Exam.created_at.desc())).all()
     if user.role == "student": exams = [x for x in exams if not json.loads(x.audience_json) or user.id in json.loads(x.audience_json)]
     sessions = db.scalars(select(ExamSession).where(ExamSession.student_id == user.id)).all() if user.role == "student" else []
@@ -1304,6 +1317,8 @@ def submit_exam(session_id: str, user: User = Depends(roles("student")), db: Ses
 
 @router.get("/results")
 def results(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    if user.role == "secretary":
+        raise HTTPException(403, "فقط نتایج آزمون‌های مشاوران تحت نظر در دسترس است")
     stmt = select(ExamSession).where(ExamSession.status == "submitted").order_by(ExamSession.submitted_at.desc())
     if user.role == "student": stmt = stmt.where(ExamSession.student_id == user.id)
     items = db.scalars(stmt.limit(50)).all()
@@ -1898,8 +1913,8 @@ def admin_update_staff_access(payload: StaffAccessUpdate, user: User = Depends(r
 def admin_expert_advisors(expert_id: str, user: User = Depends(roles("super_admin")),
                           db: Session = Depends(get_db)):
     expert = db.get(User, expert_id)
-    if not expert or expert.role != "expert":
-        raise HTTPException(404, "کارشناس یافت نشد")
+    if not expert or expert.role not in STAFF_ROLES:
+        raise HTTPException(404, "کارشناس یا منشی یافت نشد")
     selected = expert_advisor_ids(db, expert.id)
     advisors = db.scalars(select(User).where(User.role == "advisor").order_by(User.full_name)).all()
     return ok({"expert": user_dict(expert), "selected_ids": list(selected), "advisors": [user_dict(item) for item in advisors]})
@@ -1910,10 +1925,10 @@ def admin_update_expert_advisors(expert_id: str, payload: ExpertAdvisorUpdate,
                                  user: User = Depends(roles("super_admin")),
                                  db: Session = Depends(get_db)):
     expert = db.get(User, expert_id)
-    if not expert or expert.role != "expert":
-        raise HTTPException(404, "کارشناس یافت نشد")
+    if not expert or expert.role not in STAFF_ROLES:
+        raise HTTPException(404, "کارشناس یا منشی یافت نشد")
     selected = save_expert_advisors(db, expert.id, payload.advisor_ids, user.id)
-    audit(db, user.id, "admin.expert_advisors_updated", "user", expert.id, after={"advisor_ids": selected})
+    audit(db, user.id, f"admin.{expert.role}_advisors_updated", "user", expert.id, after={"advisor_ids": selected})
     db.commit()
     return ok({"expert_id": expert.id, "advisor_ids": selected})
 
@@ -1983,6 +1998,11 @@ def management_messages(first_id: str, second_id: str,
 @router.get("/management/advisors")
 def management_advisors(user: User = Depends(roles("secretary", "expert", "super_admin")), db: Session = Depends(get_db)):
     require_access(db, user, "advisors")
+    if user.role == "secretary":
+        rows = db.execute(select(User.id, User.full_name).where(
+            User.role == "advisor", User.status == "active",
+            User.id.in_(expert_advisor_ids(db, user.id))).order_by(User.full_name))
+        return ok([dict(row) for row in rows.mappings()])
     stmt = select(AdvisorProfile).order_by(AdvisorProfile.created_at.desc())
     profiles = db.scalars(stmt).all()
     if user.role == "expert":
@@ -2052,6 +2072,14 @@ def advisor_assignment_decision(assignment_id: str, payload: AssignmentDecision,
 @router.get("/management/students")
 def management_students(user: User = Depends(roles("secretary", "expert", "super_admin")), db: Session = Depends(get_db)):
     require_access(db, user, "students")
+    if user.role == "secretary":
+        require_access(db, user, "advisors")
+        rows = db.execute(select(User.id, User.full_name, AdvisorAssignment.advisor_id)
+            .join(AdvisorAssignment, AdvisorAssignment.student_id == User.id)
+            .where(User.role == "student", User.status != "deleted", AdvisorAssignment.active.is_(True),
+                   AdvisorAssignment.approval_status == "approved",
+                   AdvisorAssignment.advisor_id.in_(expert_advisor_ids(db, user.id))).order_by(User.full_name))
+        return ok([dict(row) for row in rows.mappings()])
     students = db.scalars(select(User).where(User.role == "student", User.status != "deleted").order_by(User.full_name)).all()
     rows = []
     for student in students:

@@ -16,8 +16,12 @@ SECTIONS = [{"title":"ریاضی","correct_answers":[2,3,1,4]},{"title":"فیز�
 def login(client, phone, role):
     payload={"phone":phone,"role":role,"code":"123456"}
     if role=="super_admin":
-        payload["mfa_code"]="654321"
-    data=client.post("/api/v1/auth/verify-otp",json=payload).json()["data"]
+        response=client.post("/api/v1/auth/staff-login",json={"phone":phone,"code":"123456"})
+    else:
+        response=client.post("/api/v1/auth/verify-otp",json=payload)
+    assert response.status_code==200, response.text
+    data=response.json()["data"]
+    assert data["user"]["role"]==role
     return data["user"], {"X-CSRF-Token":data["csrf_token"]}
 
 
