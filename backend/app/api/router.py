@@ -1,3 +1,4 @@
+from app.pricing import pricing, quote, rates, order_name
 import re
 from app.account_deletion import WINDOW, deadline as deletion_deadline, expired
 from app.chat_access import chat_locked
@@ -301,8 +302,8 @@ def registration_options(education_level: str | None = None, db: Session = Depen
         advisors.append(user_dict(advisor) | advisor_profile_dict(
             db, profile, assigned_count=assigned_counts.get(profile.user_id, 0)))
     return ok({
-        "plans": [{"id": item.id, "name": item.name, "period": item.period, "price": item.price,
-            "referral_price": item.referral_price or item.price, "active": item.active, "duration_days": item.duration_days, "features": json_value(item.features_json, [])} for item in plans],
+        "plans": [{"id": item.id, "period": item.period, **pricing(db, item),
+                   "duration_days": item.duration_days, "features": json_value(item.features_json, [])} for item in plans],
         "advisors": advisors,
         "school_days": SCHOOL_DAYS,
     })
@@ -315,6 +316,8 @@ def student_registration_options(education_level: str | None = None,
     if user.role == "student" and not user.referred_by_advisor_id:
         result["data"]["advisors"] = []
     if user.role == "student" and user.referred_by_advisor_id:
+        for option in result["data"]["plans"]:
+            option.update(name=option["referral_name"], active=option["referral_active"], price=option["referral_price"])
         plan = db.get(SubscriptionPlan, "referral-free")
         used = db.scalar(select(Subscription.id).where(
             Subscription.user_id == user.id, Subscription.plan_id == "referral-free"))
@@ -349,7 +352,7 @@ def register_student(payload: StudentRegistration, db: Session = Depends(get_db)
         extra_classes_json=json.dumps(payload.extra_classes, ensure_ascii=False),
         advisor_selection_mode="admin", preferred_advisor_id=None,
     ))
-    order = Order(user_id=student.id, plan_id=plan.id, amount=plan.price,
+    order = Order(user_id=student.id, plan_id=plan.id, **quote(db, plan, False),
         idempotency_key=f"registration:{student.id}:{plan.id}")
     db.add(order)
     db.flush()
@@ -694,7 +697,7 @@ def onboarding_status(user: User = Depends(current_account), db: Session = Depen
         data["paid"] = registered_subscription is not None
         if data["paid"] and order:
             paid_plan = db.get(SubscriptionPlan, order.plan_id)
-            data["paid_plan"] = {"id": paid_plan.id, "name": paid_plan.name, "period": paid_plan.period, "duration_days": paid_plan.duration_days, "price": order.amount, "referral_price": order.amount, "features": []}
+            data["paid_plan"] = {"id": paid_plan.id, "name": order_name(paid_plan, order), "period": paid_plan.period, "duration_days": paid_plan.duration_days, "price": order.amount, "referral_price": order.amount, "features": []}
             if paid_plan.period == "referral_free":
                 data["paid_plan"]["duration_days"] = (registered_subscription.expires_at - registered_subscription.starts_at).days
         data["rejected_advisor_ids"] = list(db.scalars(select(AdvisorAssignment.advisor_id).where(AdvisorAssignment.student_id == user.id, AdvisorAssignment.approval_status == "rejected")).all())
@@ -703,7 +706,11 @@ def onboarding_status(user: User = Depends(current_account), db: Session = Depen
             referred_advisor = db.get(User, user.referred_by_advisor_id)
             data["referred_advisor"] = user_dict(referred_advisor) if referred_advisor else None
         if order and order.status in {"pending", "failed"} and user.onboarding_step == "payment" and profile and profile.advisor_approval_status == "approved":
-            data["payment"] = {"order_id": order.id, "amount": order.amount, "signature": order.provider_reference}
+            selected = db.get(SubscriptionPlan, order.plan_id)
+            offer = pricing(db, selected, bool(user.referred_by_advisor_id))
+            amount = offer["referral_price"] if user.referred_by_advisor_id else offer["price"]
+            data["payment"] = {"order_id": order.id, "amount": amount if selected.period == "yearly" else order.amount,
+                               "name": offer["name"], "active": offer["active"], "signature": order.provider_reference}
     elif user.role == "advisor":
         stmt = select(AdvisorProfile).where(AdvisorProfile.user_id == user.id)
         if user.onboarding_step not in {"profile", "rejected"}:
@@ -803,7 +810,7 @@ def onboarding_student_selection(payload: StudentOnboardingSelection,
         for old in db.scalars(select(Order).where(Order.user_id == user.id, Order.status.in_(["pending", "failed", "awaiting_advisor"]))).all():
             old.status = "cancelled"
             old.provider_reference = None
-        order = Order(user_id=user.id, plan_id=plan.id, amount=(plan.referral_price or plan.price) if user.referred_by_advisor_id else plan.price,
+        order = Order(user_id=user.id, plan_id=plan.id, **quote(db, plan, bool(user.referred_by_advisor_id)),
             status="awaiting_advisor", idempotency_key=f"onboarding:{user.id}:{utcnow().timestamp()}")
         db.add(order)
     if plan.period == "referral_free" and not paid:
@@ -1359,7 +1366,7 @@ def review_suggestion(insight_id: str, payload: InsightReview, user: User = Depe
 @router.get("/subscriptions/plans")
 def subscription_plans(db: Session = Depends(get_db)):
     items = db.scalars(select(SubscriptionPlan).where(SubscriptionPlan.period != "referral_free")).all()
-    return ok([{"id": x.id, "name": x.name, "period": x.period, "price": x.price, "referral_price": x.referral_price or x.price, "active": x.active, "features": json.loads(x.features_json)} for x in items])
+    return ok([{"id": x.id, "period": x.period, **pricing(db, x), "features": json.loads(x.features_json)} for x in items])
 
 
 @router.post("/payments/orders")
@@ -1373,10 +1380,15 @@ def create_order(payload: OrderCreate, user: User = Depends(current_account), db
         return ok({"order_id": duplicate.id, "status": duplicate.status, "signature": duplicate.provider_reference, "duplicate": True})
     plan = db.get(SubscriptionPlan, payload.plan_id)
     if not plan or not plan.active or plan.period == "referral_free": raise HTTPException(404, "پلن فعال نیست")
-    amount = (plan.referral_price or plan.price) if user.effective_renewal_billing_mode == "site_only" else plan.price
+    terms = quote(db, plan, user.effective_renewal_billing_mode == "site_only")
+    amount = terms["amount"]
+    if terms["custom_expires_at"] and db.scalar(select(Subscription.id).where(
+        Subscription.user_id == user.id, Subscription.status == "active",
+        Subscription.expires_at >= terms["custom_expires_at"])):
+        raise HTTPException(409, "اشتراک فعلی شما تا این تاریخ اعتبار دارد")
     if payload.expected_amount is not None and payload.expected_amount != amount:
         raise HTTPException(409, "تعرفه تمدید تغییر کرده است. مبلغ جدید را بررسی کنید و دوباره تلاش کنید.")
-    order = Order(user_id=user.id, plan_id=plan.id, amount=amount, idempotency_key=payload.idempotency_key)
+    order = Order(user_id=user.id, plan_id=plan.id, **terms, idempotency_key=payload.idempotency_key)
     db.add(order); db.flush()
     real_gateway = zarinpal_ready(db) or settings.env not in {"development", "test"}
     payment = create_zarinpal(db, order, user) if real_gateway else payment_provider.create(order.id, order.amount)
@@ -1391,6 +1403,12 @@ def start_payment(payload: PaymentStart, user: User = Depends(current_account), 
     if order.status not in {"pending","failed"}: raise HTTPException(409,"این سفارش قابل پرداخت نیست")
     plan=db.get(SubscriptionPlan,order.plan_id)
     if not plan or not plan.active or plan.period == "referral_free": raise HTTPException(409,"این طرح فعلاً در دسترس نیست")
+    if plan.period == "yearly" and user.status != "active" and order.idempotency_key.startswith(("registration:", "onboarding:")):
+        terms = quote(db, plan, bool(user.referred_by_advisor_id))
+        if payload.expected_amount is not None and terms["amount"] != payload.expected_amount:
+            raise HTTPException(409, "تعرفه تغییر کرده است. مبلغ جدید را بررسی کنید.")
+        order.amount = terms["amount"]
+        order.custom_expires_at = terms["custom_expires_at"]
     real_gateway=zarinpal_ready(db) or settings.env not in {"development", "test"}
     payment=create_zarinpal(db,order,user) if real_gateway else payment_provider.create(order.id,order.amount)
     if not real_gateway:order.provider_reference=payment["signature"]
@@ -1843,7 +1861,8 @@ def admin_finance(user: User = Depends(roles("finance", "operations_admin", "sup
     users = {item.id: item for item in db.scalars(select(User).where(
         User.id.in_([order.user_id for order in orders]))).all()} if orders else {}
     return ok({
-        "plans": [{"id": item.id, "name": item.name, "period": item.period, "price": item.price, "referral_price": item.referral_price or item.price,
+        "plans": [{"id": item.id, "name": item.name, "period": item.period, "price": item.price, "referral_price": item.referral_price,
+            "annual_rates": rates(db, item),
             "active": item.active, "duration_days": item.duration_days, "features": json_value(item.features_json, [])} for item in plans],
         "orders": [{"id": item.id, "user_id": item.user_id,
             "user_name": users[item.user_id].full_name if item.user_id in users else "—",

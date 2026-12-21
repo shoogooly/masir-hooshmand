@@ -59,7 +59,7 @@ def change_subscription(student_id: str, payload: SubscriptionAdjust, user: User
 
 @router.get("/subscriptions/pending-offer")
 def pending_subscription_offer(user: User = Depends(roles("student")), db: Session = Depends(get_db)):
-    order = db.scalar(select(Order).where(Order.user_id == user.id, Order.status == "pending", Order.custom_expires_at.is_not(None)).order_by(Order.created_at.desc()))
+    order = db.scalar(select(Order).where(Order.user_id == user.id, Order.status == "pending", Order.custom_expires_at.is_not(None), Order.idempotency_key.startswith("admin-offer:")).order_by(Order.created_at.desc()))
     if not order:
         return ok(None)
     return ok({"order_id": order.id, "amount": order.amount, "expires_at": order.custom_expires_at, "signature": order.provider_reference})

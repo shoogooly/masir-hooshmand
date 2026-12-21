@@ -32,13 +32,14 @@ export default function RenewalPage({user}:{user:User}){
     <main><LockKeyhole/><h1>اشتراک شما به پایان رسیده است</h1>
       <p>{user.full_name} عزیز، برای دسترسی دوباره به برنامه، آزمون‌ها، گزارش و گفت‌وگو اشتراک خود را تمدید کنید.</p>
       <div className="renewal-plans">{plans.data?.map(plan => {
-        const amount = siteOnly ? plan.referral_price || plan.price : plan.price
-        return <article key={plan.id} className={plan.active === false ? 'subscription-unavailable' : ''}>
-          <CreditCard/><h2>{subscriptionPlanName(plan)}</h2>
+        const amount = siteOnly ? plan.referral_price ?? plan.price : plan.price
+        const active=siteOnly ? plan.referral_active ?? plan.active : plan.active
+        return <article key={plan.id} className={active === false ? 'subscription-unavailable' : ''}>
+          <CreditCard/><h2>{siteOnly && plan.referral_name || subscriptionPlanName(plan)}</h2>
           <b>{amount > 0 ? amount.toLocaleString('fa-IR') + ' تومان' : 'تعرفه اعلام نشده'}</b>
           <small>{plan.features.join(' · ')}</small>
-          {plan.active === false && <span className="subscription-unavailable-note">این طرح فعلاً در دسترس نیست</span>}
-          <button className="btn btn-primary" disabled={pay.isPending || plan.active === false}
+          {active === false && <span className="subscription-unavailable-note">این طرح فعلاً در دسترس نیست</span>}
+          <button className="btn btn-primary" disabled={pay.isPending || active === false}
             onClick={()=>pay.mutate({planId: plan.id, amount})}>پرداخت و فعال‌سازی</button>
         </article>
       })}</div>

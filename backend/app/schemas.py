@@ -1,3 +1,4 @@
+from datetime import date
 from typing import Any, Literal
 import base64
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -462,12 +463,25 @@ class PaymentCallback(BaseModel):
     signature: str
 
 class PaymentStart(BaseModel):
+    expected_amount: int | None = None
     order_id: str = Field(min_length=36, max_length=36)
 
 class AdvisorReferralCreate(BaseModel):
     phone: str = Field(pattern=r"^09\d{9}$")
 
+class AnnualRate(BaseModel):
+    mode: Literal["fixed", "daily"] = "fixed"
+    daily: int = Field(default=0, ge=0, le=2_000_000_000)
+    end: date | None = None
+
+
+class AnnualRates(BaseModel):
+    regular: AnnualRate
+    referral: AnnualRate
+
+
 class SubscriptionPlanUpdate(BaseModel):
+    annual_rates: AnnualRates | None = None
     price: int = Field(ge=0, le=2_000_000_000)
     referral_price: int = Field(ge=0, le=2_000_000_000)
     active: bool = True

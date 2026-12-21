@@ -197,6 +197,9 @@ def update_subscription_plan(plan_id: str, payload: SubscriptionPlanUpdate, user
         if payload.duration_days is None:
             raise HTTPException(422, "مدت طرح رایگان را به روز وارد کنید")
         plan.duration_days = payload.duration_days
+    elif plan.period == "yearly":
+        from app.pricing import save_rates
+        save_rates(db, plan, payload, user.id)
     elif payload.active and (payload.price <= 0 or payload.referral_price <= 0):
         raise HTTPException(422, "برای فعال‌کردن طرح، هر دو مبلغ عادی و معرفی مشاور باید بیشتر از صفر باشند")
     plan.price, plan.referral_price, plan.active = payload.price, payload.referral_price, payload.active

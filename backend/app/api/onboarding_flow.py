@@ -94,7 +94,9 @@ def advance_student(db, student, profile=None):
             # Preserve the duration selected at registration, not later admin edits.
             days = (paid.expires_at - paid.starts_at).days
         paid.starts_at = utcnow()
-        paid.expires_at = paid.starts_at + timedelta(days=days)
+        purchase = db.get(Order, paid.order_id) if paid.order_id else None
+        if not purchase or not purchase.custom_expires_at:
+            paid.expires_at = paid.starts_at + timedelta(days=days)
         paid.status = "active"
     student.status, student.onboarding_step = "active", "completed"
     return True

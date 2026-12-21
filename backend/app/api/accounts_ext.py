@@ -225,16 +225,18 @@ def set_chat_lock(user_id: str, payload: LockUpdate, admin: User = Depends(roles
 def student_subscription_overview(user: User = Depends(roles("student")), db: Session = Depends(get_db)):
     subscriptions = db.scalars(select(Subscription).where(Subscription.user_id == user.id).order_by(Subscription.created_at.desc())).all()
     orders = db.scalars(select(Order).where(Order.user_id == user.id).order_by(Order.created_at.desc())).all()
+    from app.pricing import order_name
+    by_id = {o.id: o for o in orders}
     plans = {item.id:item for item in db.scalars(select(SubscriptionPlan).where(SubscriptionPlan.id.in_({x.plan_id for x in subscriptions + orders}))).all()} if subscriptions or orders else {}
     now = utcnow()
     current = next((item for item in subscriptions if item.status == "active" and (item.expires_at if item.expires_at.tzinfo else item.expires_at.replace(tzinfo=timezone.utc)) > now), None)
     return ok({
-        "current": ({"id": current.id, "plan_name": plans[current.plan_id].name if current.plan_id in plans else "اشتراک",
+        "current": ({"id": current.id, "plan_name": order_name(plans[current.plan_id], by_id.get(current.order_id)) if current.plan_id in plans else "اشتراک",
             "starts_at": current.starts_at, "expires_at": current.expires_at,
             "remaining_days": max(0, ceil(((current.expires_at if current.expires_at.tzinfo else current.expires_at.replace(tzinfo=timezone.utc))-now).total_seconds()/86400)),
             "status": current.status} if current else None),
-        "subscriptions": [{"id": item.id, "plan_name": plans[item.plan_id].name if item.plan_id in plans else "اشتراک", "starts_at": item.starts_at, "expires_at": item.expires_at, "status": item.status} for item in subscriptions],
-        "payments": [{"id": item.id, "plan_name": plans[item.plan_id].name if item.plan_id in plans else "اشتراک", "amount": item.amount, "status": item.status, "created_at": item.created_at} for item in orders],
+        "subscriptions": [{"id": item.id, "plan_name": order_name(plans[item.plan_id], by_id.get(item.order_id)) if item.plan_id in plans else "اشتراک", "starts_at": item.starts_at, "expires_at": item.expires_at, "status": item.status} for item in subscriptions],
+        "payments": [{"id": item.id, "plan_name": order_name(plans[item.plan_id], item) if item.plan_id in plans else "اشتراک", "amount": item.amount, "status": item.status, "created_at": item.created_at} for item in orders],
         "approval": {"admin": getattr(db.scalar(select(StudentProfile).where(StudentProfile.user_id == user.id)), "admin_approval_status", "pending"),
                      "advisor": getattr(db.scalar(select(StudentProfile).where(StudentProfile.user_id == user.id)), "advisor_approval_status", "pending")}
     })
@@ -258,6 +260,8 @@ def admin_user_detail(user_id: str, admin: User = Depends(roles("super_admin", "
             profile["documents"] = json.loads(item.documents_json or "[]")
     orders = db.scalars(select(Order).where(Order.user_id == target.id).order_by(Order.created_at.desc())).all()
     subscriptions = db.scalars(select(Subscription).where(Subscription.user_id == target.id).order_by(Subscription.created_at.desc())).all()
+    from app.pricing import order_name
+    by_id = {o.id: o for o in orders}
     plans = {item.id:item for item in db.scalars(select(SubscriptionPlan).where(SubscriptionPlan.id.in_({x.plan_id for x in subscriptions + orders}))).all()} if subscriptions or orders else {}
     assignment = db.scalar(select(AdvisorAssignment).where(AdvisorAssignment.student_id == target.id).order_by(AdvisorAssignment.updated_at.desc())) if target.role == "student" else None
     advisor = db.get(User, assignment.advisor_id) if assignment else None
@@ -267,8 +271,8 @@ def admin_user_detail(user_id: str, admin: User = Depends(roles("super_admin", "
         "can_restore": bool(target.status == "deleted" and deadline and deadline > utcnow())}
     return ok(basic(target) | deletion | {"created_at": target.created_at, "profile": profile, "advisor": basic(advisor) if advisor else None,
         "assignment": {"approval_status": assignment.approval_status, "active": assignment.active} if assignment else None,
-        "payments": [{"id":x.id,"plan_name":plans[x.plan_id].name if x.plan_id in plans else "اشتراک","amount":x.amount,"status":x.status,"created_at":x.created_at} for x in orders],
-        "subscriptions": [{"id":x.id,"plan_name":plans[x.plan_id].name if x.plan_id in plans else "اشتراک","starts_at":x.starts_at,"expires_at":x.expires_at,"status":x.status} for x in subscriptions]})
+        "payments": [{"id":x.id,"plan_name":order_name(plans[x.plan_id], x) if x.plan_id in plans else "اشتراک","amount":x.amount,"status":x.status,"created_at":x.created_at} for x in orders],
+        "subscriptions": [{"id":x.id,"plan_name":order_name(plans[x.plan_id], by_id.get(x.order_id)) if x.plan_id in plans else "اشتراک","starts_at":x.starts_at,"expires_at":x.expires_at,"status":x.status} for x in subscriptions]})
 
 
 @router.patch("/admin/users/{user_id}/profile-photo-review")

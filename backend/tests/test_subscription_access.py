@@ -182,3 +182,49 @@ def test_inactive_plan_remains_visible_but_cannot_be_purchased(access):
         db.commit()
     payment = client.post("/api/v1/payments/start", json={"order_id": "00000000-0000-0000-0000-000000000001"})
     assert payment.status_code == 409
+
+@pytest.mark.parametrize("referred", [False, True])
+def test_yearly_rate_registration_renewal_and_expiry(access, monkeypatch, referred):
+    from app import pricing
+    from app.api.extended import update_subscription_plan
+    from app.api.router import student_registration_options
+    from app.schemas import SubscriptionPlanUpdate
+    from datetime import timezone
+
+    client, factory, _ = access
+    day = pricing.today()
+    end = day + timedelta(days=4)
+    daily = {"mode": "daily", "daily": 2100, "end": end.isoformat()}
+    fixed = {"mode": "fixed"}
+    with factory() as db:
+        admin = User(id="admin", role="super_admin", phone="09000000000")
+        db.add(admin)
+        student = db.get(User, "student")
+        if referred:
+            student.referred_by_advisor_id = "advisor"
+        plan = db.get(SubscriptionPlan, "plan")
+        plan.period = "yearly"
+        update_subscription_plan("plan", SubscriptionPlanUpdate(price=90000, referral_price=70000,
+            annual_rates={"regular": fixed if referred else daily, "referral": daily if referred else fixed}), admin, db)
+        option = student_registration_options(None, student, db)["data"]["plans"][0]
+        assert option["name"] == pricing.annual_name(end)
+        assert option["price"] == 10500
+    def public():
+        return client.get("/api/v1/subscriptions/plans").json()["data"][0]
+    assert public()["price" if referred else "referral_price"] == (90000 if referred else 70000)
+    assert public()["name" if referred else "referral_name"] == pricing.FIXED_NAME
+    monkeypatch.setattr(pricing, "today", lambda: end)
+    request = {"plan_id": "plan", "idempotency_key": "yearly-rate-test", "expected_amount": 10500}
+    assert client.post("/api/v1/payments/orders", json=request).status_code == 409
+    request["expected_amount"] = 2100
+    payment = client.post("/api/v1/payments/orders", json=request).json()["data"]
+    assert client.post("/api/v1/payments/callback", json={"order_id": payment["order_id"],
+        "success": True, "signature": payment["signature"]}).status_code == 200
+    with factory() as db:
+        sub = db.scalar(select(Subscription))
+        assert sub.expires_at.replace(tzinfo=timezone.utc).astimezone(pricing.TEHRAN).date() == end + timedelta(days=1)
+    monkeypatch.setattr(pricing, "today", lambda: end + timedelta(days=1))
+    assert public()["referral_active" if referred else "active"] is False
+    assert public()["active" if referred else "referral_active"] is True
+    request["idempotency_key"] = "expired-yearly-test"
+    assert client.post("/api/v1/payments/orders", json=request).status_code == 409
