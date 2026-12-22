@@ -51,3 +51,5 @@
 @media(max-width:850px){.form-grid{grid-template-columns:1fr}.form-grid>label.wide,.form-grid>.wide{grid-column:auto}.school-schedule-editor{grid-template-columns:repeat(5,180px)}.advisor-admin-grid{grid-template-columns:1fr}.detail-grid{grid-template-columns:1fr 1fr}.settings-averages{grid-template-columns:1fr 1fr}.school-settings section{grid-template-columns:1fr 1fr}.admin-detail{inset:2vh 2vw}.admin-card-list>button{grid-template-columns:auto 1fr}.admin-card-list>button>.admin-badge,.admin-card-list>button>strong{grid-column:2}.advisor-choice,.assign-box,.admin-toolbar{flex-direction:column;align-items:stretch}.admin-toolbar select{width:100%}}
 /* Mahyaad brand asset */
 .brand-logo{width:40px;height:40px;object-fit:contain;flex:none;filter:drop-shadow(0 5px 10px rgba(106,60,205,.24))}.brand strong em{font-style:normal;font-size:.48em;font-weight:600;opacity:.72}.screen-loader .brand-logo{width:44px;height:44px}
+
+@media(min-width:1051px){.metric-grid.admin-metrics{grid-template-columns:repeat(auto-fit,minmax(165px,1fr))}}

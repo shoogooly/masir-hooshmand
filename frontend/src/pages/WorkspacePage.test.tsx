@@ -9,6 +9,7 @@ import type { User } from '../types'
 vi.mock('../api',()=>({
   auth:{logout:vi.fn()},
   api:vi.fn((path:string)=>{
+    if(path==='/admin/dashboard')return Promise.resolve({counts:{users:18},service:{}})
     if(path==='/management/access')return Promise.resolve({levels:{advisors:'view',students:'view',plans:'view',exams:'view',chats:'none',messages:'none'}})
     if(path==='/management/advisors')return Promise.resolve([advisor])
     if(path==='/management/students')return Promise.resolve([{...student,advisor_id:advisor.id},{...student,id:'other',advisor_id:'other',full_name:'غیرمرتبط'}])
@@ -41,6 +42,7 @@ const advisor:User={id:'advisor-1',phone:'09000000002',full_name:'مشاور ن�
 afterEach(cleanup)
 function setup(user:User=student,route='/app/student/overview'){
   const client=new QueryClient({defaultOptions:{queries:{retry:false}}})
+  if(user.role==='super_admin')client.setQueryData(['web-presence',user.id],{online_users:12})
   return render(<QueryClientProvider client={client}><MemoryRouter initialEntries={[route]}><WorkspacePage user={user}/></MemoryRouter></QueryClientProvider>)
 }
 
@@ -198,4 +200,11 @@ test('secretary sees assigned students, both plan downloads and completed exams'
   fireEvent.click(await screen.findByText(/آزمون زیست/))
   expect(screen.getByText(/تحلیل نمونه/)).toBeTruthy()
   expect(screen.getByText('دانلود PDF نتیجه')).toBeTruthy()
+})
+
+test('admin dashboard displays the unique online count next to total users',async()=>{
+  setup({...advisor,role:'super_admin'},'/app/admin/overview')
+  const card=(await screen.findByText('کاربران آنلاین')).closest('article')!
+  expect(within(card).getByText('۱۲')).toBeTruthy()
+  expect(card.previousElementSibling?.textContent).toContain('کل کاربران')
 })

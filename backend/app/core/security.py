@@ -62,6 +62,7 @@ def decode_token(token: str, expected_type: str = "access") -> dict:
 
 RENEWAL_ACCOUNT_ROUTES = frozenset({
     ("GET", "/api/v1/auth/me"),
+    ("POST", "/api/v1/auth/presence"),
     ("POST", "/api/v1/auth/logout"),
     ("POST", "/api/v1/auth/change-password"),
     ("POST", "/api/v1/payments/orders"),

@@ -4,10 +4,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import SubscriptionBoundary from './SubscriptionBoundary'
-import { auth, SUBSCRIPTION_REQUIRED_EVENT } from '../api'
+import { api, auth, SUBSCRIPTION_REQUIRED_EVENT } from '../api'
 import type { User } from '../types'
 
-vi.mock('../api', () => ({ auth: { me: vi.fn(), logout: vi.fn() }, SUBSCRIPTION_REQUIRED_EVENT: 'masir:subscription-required' }))
+vi.mock('../api', () => ({ api:vi.fn(async()=>({})), auth: { me: vi.fn(), logout: vi.fn() }, SUBSCRIPTION_REQUIRED_EVENT: 'masir:subscription-required' }))
 vi.mock('../pages/RenewalPage', () => ({ default: () => <h1>Renew subscription</h1> }))
 const me = vi.mocked(auth.me)
 const student: User = { id:'student',phone:'09123456789',full_name:'Student',role:'student',status:'active',subscription_expired:true,subscription:null }
@@ -87,4 +87,17 @@ test('advisor does not need a student subscription',async()=>{
   me.mockResolvedValue({...student,role:'advisor'})
   setup('/app/advisor/overview')
   expect(await screen.findByText('Private workspace')).toBeTruthy()
+})
+
+test('a hidden page reports presence only after becoming visible',async()=>{
+  const hidden=vi.spyOn(document,'hidden','get').mockReturnValue(true)
+  try {
+    me.mockResolvedValue({...student,...validSubscription(),subscription_expired:false})
+    setup()
+    await screen.findByText('Private workspace')
+    expect(api).not.toHaveBeenCalled()
+    hidden.mockReturnValue(false)
+    act(()=>{document.dispatchEvent(new Event('visibilitychange'))})
+    await waitFor(()=>expect(api).toHaveBeenCalledWith('/auth/presence',{method:'POST'}))
+  } finally {hidden.mockRestore()}
 })

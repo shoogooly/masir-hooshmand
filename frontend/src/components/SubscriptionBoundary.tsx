@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Navigate, useLocation } from 'react-router-dom'
-import { auth, SUBSCRIPTION_REQUIRED_EVENT } from '../api'
+import { api, auth, SUBSCRIPTION_REQUIRED_EVENT } from '../api'
 import RenewalPage from '../pages/RenewalPage'
 import type { User } from '../types'
 
@@ -15,6 +15,21 @@ export default function SubscriptionBoundary({ children }: { children: ReactNode
     refetchInterval: query => query.state.data?.role === 'student' && query.state.data?.status === 'active' ? 15_000 : false,
   })
   const user = session.data
+  const [visible,setVisible] = useState(!document.hidden)
+  useEffect(() => {
+    const update = () => setVisible(!document.hidden)
+    document.addEventListener('visibilitychange', update)
+    return () => document.removeEventListener('visibilitychange', update)
+  }, [])
+  useQuery({
+    queryKey: ['web-presence', user?.id],
+    queryFn: () => api<{online_users?:number}>('/auth/presence', {method:'POST'}),
+    enabled: !!user && !session.isError && visible,
+    retry: false,
+    refetchInterval: 30_000,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: 'always',
+  })
   const activeStudent = user?.role === 'student' && user.status === 'active'
   const locked = activeStudent && (user.subscription_expired !== false || !user.subscription || user.subscription.status !== 'active' || !Number.isFinite(Date.parse(user.subscription.expires_at)) || deadlineReached)
   const privatePage = location.pathname.startsWith('/app')

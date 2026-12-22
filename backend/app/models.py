@@ -475,6 +475,12 @@ class Subscription(Base, TimeMixin):
     status: Mapped[str] = mapped_column(String(20), default="active")
 
 
+class WebPresence(Base):
+    __tablename__ = "web_presence"
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
 class SiteSetting(Base, TimeMixin):
     __tablename__ = "site_settings"
     key: Mapped[str] = mapped_column(String(80), primary_key=True)

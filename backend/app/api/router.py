@@ -3,7 +3,7 @@ import re
 from app.account_deletion import WINDOW, deadline as deletion_deadline, expired
 from app.chat_access import chat_locked
 from app.study_reporting import IRAN, aware, ensure_report_editable, report_bounds, report_day_key, schedule_date
-from app.models import StudyReport
+from app.models import StudyReport, WebPresence
 from datetime import datetime, time, timedelta, timezone
 from math import ceil
 import json
@@ -1494,6 +1494,28 @@ def payment_callback(payload: PaymentCallback, db: Session = Depends(get_db)):
     db.commit()
     return ok({"order_id": order.id, "subscription_id": sub.id, "status": sub.status,
         "user_status": registered_user.status if registered_user else None})
+
+
+@router.post("/auth/presence")
+def web_presence(user: User = Depends(current_account), db: Session = Depends(get_db)):
+    # An atomic upsert keeps simultaneous tabs and different server workers in sync.
+    if db.get_bind().dialect.name == "sqlite":
+        from sqlalchemy.dialects.sqlite import insert
+    else:
+        from sqlalchemy.dialects.postgresql import insert
+    now = utcnow()
+    stmt = insert(WebPresence).values(user_id=user.id, seen_at=now)
+    db.execute(stmt.on_conflict_do_update(
+        index_elements=[WebPresence.user_id], set_={"seen_at": now},
+        where=WebPresence.seen_at < now - timedelta(seconds=20)))
+    data = {}
+    if user.role in {"super_admin", "operations_admin"}:
+        data["online_users"] = db.scalar(select(func.count()).select_from(WebPresence)
+            .join(User, User.id == WebPresence.user_id)
+            .where(WebPresence.seen_at > now - timedelta(seconds=90),
+                   User.status.notin_(["deleted", "suspended"])))
+    db.commit()
+    return ok(data)
 
 
 @router.get("/admin/dashboard")
