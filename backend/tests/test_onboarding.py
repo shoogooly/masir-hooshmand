@@ -1,3 +1,4 @@
+import pytest
 from fastapi.testclient import TestClient
 import json
 
@@ -55,10 +56,11 @@ def decide(client, csrf, student_id, decision, note=""):
     return client.patch(f"/api/v1/advisors/assignment-requests/{assignment['id']}",headers={"X-CSRF-Token":csrf},json={"decision":decision,"note":note})
 
 
-def test_password_registration_and_student_steps():
+@pytest.mark.parametrize("period", ["monthly", "yearly"])
+def test_password_registration_and_student_steps(period):
     with TestClient(app) as client:
         payload = {
-            "phone": "09121112233", "role": "student", "sms_code": "123456",
+            "phone": "09121112233" if period=="monthly" else "09121112234", "role": "student", "sms_code": "123456",
             "password": "SafePass123", "password_confirm": "SafePass123",
         }
         assert client.post("/api/v1/auth/register", json={**payload, "sms_code": "000000"}).status_code == 400
@@ -73,7 +75,7 @@ def test_password_registration_and_student_steps():
         assert client.get("/api/v1/onboarding/status").json()["data"]["step"] == "profile"
         schedule = {day: ["ریاضی", "فارسی", "علوم", "ورزش"] for day in ["شنبه", "یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه"]}
         profile = client.post("/api/v1/onboarding/student/profile", headers={"X-CSRF-Token": csrf}, json={
-            "full_name": "دانش آموز آزمایشی", "national_code": "1234567890", "birth_date": "1388/01/01",
+            "full_name": "دانش آموز آزمایشی", "national_code": "1234567890" if period=="monthly" else "1234567891", "birth_date": "1388/01/01",
             "parent_name": "ولی آزمایشی", "parent_phone": "09123334455", "address": "نشانی کامل دانش آموز آزمایشی",
             "grade": "دهم", "major": "تجربی", "school": "مدرسه نمونه", "goal": "پزشکی",
             "average_grade9": 19, "school_schedule": schedule, "extra_classes": {"شنبه": "کلاس زبان"},
@@ -90,7 +92,7 @@ def test_password_registration_and_student_steps():
         assert "signature" not in selected.json()["data"]
         assert client.get("/api/v1/onboarding/status").json()["data"]["step"] == "advisor_assignment"
         with TestClient(app) as admin, TestClient(app) as advisor:
-            admin_result = admin.post("/api/v1/auth/verify-otp", json={"phone":"09120000003","code":"123456","role":"super_admin","mfa_code":"654321"})
+            admin_result = admin.post("/api/v1/auth/staff-login", json={"phone":"09120000003","code":"123456"})
             admin_headers = {"X-CSRF-Token":admin_result.json()["data"]["csrf_token"]}
             advisor_data = login_advisor(advisor)
             assigned = admin.post(f"/api/v1/admin/students/{student_id}/assign-advisor", headers=admin_headers, json={"advisor_id":advisor_data["user"]["id"]})
@@ -105,7 +107,11 @@ def test_password_registration_and_student_steps():
             assert client.post("/api/v1/onboarding/back",headers={"X-CSRF-Token":csrf}).status_code == 200
             assert client.post("/api/v1/onboarding/back",headers={"X-CSRF-Token":csrf}).status_code == 200
             assert client.post("/api/v1/payments/callback",json={"order_id":payment["order_id"],"signature":payment["signature"],"success":True}).status_code in {400,409}
-            assert client.post("/api/v1/onboarding/student/selection",headers={"X-CSRF-Token":csrf},json={"plan_id":options["plans"][0]["id"],"advisor_selection_mode":"self","advisor_id":advisor_data["user"]["id"]}).status_code == 200
+            plan = next(p for p in options["plans"] if p["period"] == period)
+            assert client.post("/api/v1/onboarding/student/selection", headers={"X-CSRF-Token":csrf},
+                               json={"plan_id":plan["id"], "advisor_selection_mode":"admin"}).status_code == 200
+            assert admin.post(f"/api/v1/admin/students/{student_id}/assign-advisor", headers=admin_headers,
+                              json={"advisor_id":advisor_data["user"]["id"]}).status_code == 200
             assert decide(advisor,advisor_data["csrf_token"],student_id,"approved").status_code == 200
             payment = client.get("/api/v1/onboarding/status").json()["data"]["payment"]
             paid = client.post("/api/v1/payments/callback",json={"order_id":payment["order_id"],"signature":payment["signature"],"success":True})
@@ -116,7 +122,14 @@ def test_password_registration_and_student_steps():
 
         overview = client.get("/api/v1/students/subscription-overview")
         assert overview.status_code == 200
-        assert overview.json()["data"]["current"]["remaining_days"] in {30, 31}
+        if period == "monthly":
+            assert overview.json()["data"]["current"]["remaining_days"] in {30, 31}
+        else:
+            from app import pricing
+            from datetime import datetime
+            current = overview.json()["data"]["current"]
+            assert current["plan_name"] == plan["name"] == payment["name"]
+            assert pricing.last_day(datetime.fromisoformat(current["expires_at"])) == pricing.academic_end(pricing.today())
         assert overview.json()["data"]["subscriptions"][0]["status"] == "active"
 
 
@@ -146,8 +159,8 @@ def test_advisor_steps_end_in_manager_review():
         advisor_id = status["user"]["id"]
 
         with TestClient(app) as admin:
-            manager = admin.post("/api/v1/auth/verify-otp", json={
-                "phone": "09120000003", "code": "123456", "role": "super_admin", "mfa_code": "654321",
+            manager = admin.post("/api/v1/auth/staff-login", json={
+                "phone": "09120000003", "code": "123456",
             }).json()["data"]
             headers = {"X-CSRF-Token": manager["csrf_token"]}
             notifications = admin.get("/api/v1/notifications").json()["data"]

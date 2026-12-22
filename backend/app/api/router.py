@@ -1,4 +1,4 @@
-from app.pricing import pricing, quote, rates, order_name
+from app.pricing import annual_name, last_day, pricing, quote, rates, order_name, purchase_expiry, persian_date, academic_end, today
 import re
 from app.account_deletion import WINDOW, deadline as deletion_deadline, expired
 from app.chat_access import chat_locked
@@ -1382,6 +1382,8 @@ def create_order(payload: OrderCreate, user: User = Depends(current_account), db
     if not plan or not plan.active or plan.period == "referral_free": raise HTTPException(404, "پلن فعال نیست")
     terms = quote(db, plan, user.effective_renewal_billing_mode == "site_only")
     amount = terms["amount"]
+    if plan.period == "yearly" and payload.expected_plan_name and payload.expected_plan_name != annual_name(last_day(terms["custom_expires_at"])):
+        raise HTTPException(409, "تاریخ پایان اشتراک تغییر کرده است. تاریخ جدید را بررسی کنید.")
     if terms["custom_expires_at"] and db.scalar(select(Subscription.id).where(
         Subscription.user_id == user.id, Subscription.status == "active",
         Subscription.expires_at >= terms["custom_expires_at"])):
@@ -1405,6 +1407,8 @@ def start_payment(payload: PaymentStart, user: User = Depends(current_account), 
     if not plan or not plan.active or plan.period == "referral_free": raise HTTPException(409,"این طرح فعلاً در دسترس نیست")
     if plan.period == "yearly" and user.status != "active" and order.idempotency_key.startswith(("registration:", "onboarding:")):
         terms = quote(db, plan, bool(user.referred_by_advisor_id))
+        if payload.expected_plan_name and payload.expected_plan_name != annual_name(last_day(terms["custom_expires_at"])):
+            raise HTTPException(409, "تاریخ پایان اشتراک تغییر کرده است. تاریخ جدید را بررسی کنید.")
         if payload.expected_amount is not None and terms["amount"] != payload.expected_amount:
             raise HTTPException(409, "تعرفه تغییر کرده است. مبلغ جدید را بررسی کنید.")
         order.amount = terms["amount"]
@@ -1420,10 +1424,9 @@ def activate_verified_order(db,order,reference=""):
     if existing:return existing
     plan=db.get(SubscriptionPlan,order.plan_id);order.status="paid"
     if reference:order.provider_reference=reference
-    days=365 if plan.period=="yearly" else 90 if plan.period in {"quarterly","three_months"} else 30
     current=db.scalar(select(Subscription).where(Subscription.user_id==order.user_id).order_by(Subscription.expires_at.desc()))
     current_end=current.expires_at if current else utcnow();current_end=current_end if current_end.tzinfo else current_end.replace(tzinfo=timezone.utc)
-    expiry=order.custom_expires_at or (max(utcnow(),current_end)+timedelta(days=days))
+    expiry = purchase_expiry(order, plan, max(utcnow(), current_end))
     registered=db.get(User,order.user_id)
     sub=Subscription(user_id=order.user_id,plan_id=plan.id,order_id=order.id,starts_at=utcnow(),expires_at=expiry)
     if registered and registered.role=="student" and registered.status!="active":sub.status="pending_activation"
@@ -1474,12 +1477,11 @@ def payment_callback(payload: PaymentCallback, db: Session = Depends(get_db)):
         raise HTTPException(400, "تایید پرداخت ناموفق بود")
     plan = db.get(SubscriptionPlan, order.plan_id)
     order.status = "paid"
-    days = 365 if plan.period == "yearly" else 90 if plan.period in {"quarterly", "three_months"} else 30
     current_sub = db.scalar(select(Subscription).where(Subscription.user_id == order.user_id).order_by(Subscription.expires_at.desc()))
     current_end = current_sub.expires_at if current_sub else utcnow()
     current_end = current_end if current_end.tzinfo else current_end.replace(tzinfo=timezone.utc)
     starts_from = max(utcnow(), current_end)
-    target_expiry = order.custom_expires_at or (starts_from + timedelta(days=days))
+    target_expiry = purchase_expiry(order, plan, starts_from)
     sub = Subscription(user_id=order.user_id, plan_id=plan.id, order_id=order.id,
         starts_at=utcnow(), expires_at=target_expiry)
     registered_user = db.get(User, order.user_id)
@@ -1632,7 +1634,7 @@ def admin_student_data(db: Session, student: User):
         "created_at": student.created_at,
         "profile": student_profile_dict(profile),
         "advisor": user_dict(advisor) if advisor else None,
-        "subscription": {"id": subscription.id, "plan_name": subscription_plan.name,
+        "subscription": {"id": subscription.id, "plan_name": order_name(subscription_plan, None, subscription.expires_at),
             "expires_at": subscription.expires_at, "status": subscription.status} if subscription and subscription_plan else None,
     }
 
@@ -1884,7 +1886,7 @@ def admin_finance(user: User = Depends(roles("finance", "operations_admin", "sup
         User.id.in_([order.user_id for order in orders]))).all()} if orders else {}
     return ok({
         "plans": [{"id": item.id, "name": item.name, "period": item.period, "price": item.price, "referral_price": item.referral_price,
-            "annual_rates": rates(db, item),
+            "annual_rates": rates(db, item), "fixed_end_label": persian_date(academic_end(today())) if item.period == "yearly" else None,
             "active": item.active, "duration_days": item.duration_days, "features": json_value(item.features_json, [])} for item in plans],
         "orders": [{"id": item.id, "user_id": item.user_id,
             "user_name": users[item.user_id].full_name if item.user_id in users else "—",

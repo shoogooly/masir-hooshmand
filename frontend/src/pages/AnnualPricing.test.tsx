@@ -28,10 +28,17 @@ test('annual settings submit independent daily and fixed prices',async()=>{
 })
 
 test('referral renewal uses the referral date and availability',async()=>{
-  const name='اشتراک از الان تا تاریخ ۱۴۰۶/۰۳/۳۱'
+  const name='اشتراک از الان تا تاریخ (۱۵ تیر ۱۴۰۶)'
   vi.mocked(api).mockResolvedValue([{...plan,active:false,referral_name:name,referral_active:true}])
   show(<RenewalPage user={{id:'student',role:'student',status:'active',phone:'',full_name:'نمونه',renewal_billing_mode:'site_only'}}/>)
-  expect(await screen.findByText(name)).toBeTruthy()
+  expect((await screen.findByText('(۱۵ تیر ۱۴۰۶)')).tagName).toBe('SMALL')
   expect(screen.getByText(/۴٬۰۰۰ تومان/)).toBeTruthy()
   expect(screen.queryByText(plan.name)).toBeNull()
+})
+
+test('regular renewal shows the fixed cutoff in small type',async()=>{
+  vi.mocked(api).mockResolvedValue([{...plan,name:plan.name+' (۳۱ خرداد ۱۴۰۶)'}])
+  show(<RenewalPage user={{id:'student',role:'student',status:'active',phone:'',full_name:'نمونه'}}/>)
+  const title=await screen.findByRole('heading',{name:/پایان سال تحصیلی/})
+  expect(within(title).getByText('(۳۱ خرداد ۱۴۰۶)').tagName).toBe('SMALL')
 })

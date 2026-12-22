@@ -1,5 +1,5 @@
 import json
-from datetime import timedelta, timezone
+from datetime import timezone
 from math import ceil
 from typing import Literal
 
@@ -34,8 +34,6 @@ def basic(user: User):
             "profile_photo": photo(user.profile_photo_json), "pending_profile_photo": photo(user.pending_profile_photo_json),
             "profile_photo_pending": bool(user.pending_profile_photo_json)}
 
-def plan_days(plan: SubscriptionPlan):
-    return 365 if plan.period == "yearly" else 90 if plan.period in {"quarterly", "three_months"} else 30
 
 def finalize_student_registration(db: Session, student: User, profile: StudentProfile | None = None):
     return advance_student(db, student, profile)
@@ -231,11 +229,11 @@ def student_subscription_overview(user: User = Depends(roles("student")), db: Se
     now = utcnow()
     current = next((item for item in subscriptions if item.status == "active" and (item.expires_at if item.expires_at.tzinfo else item.expires_at.replace(tzinfo=timezone.utc)) > now), None)
     return ok({
-        "current": ({"id": current.id, "plan_name": order_name(plans[current.plan_id], by_id.get(current.order_id)) if current.plan_id in plans else "اشتراک",
+        "current": ({"id": current.id, "plan_name": order_name(plans[current.plan_id], by_id.get(current.order_id), current.expires_at) if current.plan_id in plans else "اشتراک",
             "starts_at": current.starts_at, "expires_at": current.expires_at,
             "remaining_days": max(0, ceil(((current.expires_at if current.expires_at.tzinfo else current.expires_at.replace(tzinfo=timezone.utc))-now).total_seconds()/86400)),
             "status": current.status} if current else None),
-        "subscriptions": [{"id": item.id, "plan_name": order_name(plans[item.plan_id], by_id.get(item.order_id)) if item.plan_id in plans else "اشتراک", "starts_at": item.starts_at, "expires_at": item.expires_at, "status": item.status} for item in subscriptions],
+        "subscriptions": [{"id": item.id, "plan_name": order_name(plans[item.plan_id], by_id.get(item.order_id), item.expires_at) if item.plan_id in plans else "اشتراک", "starts_at": item.starts_at, "expires_at": item.expires_at, "status": item.status} for item in subscriptions],
         "payments": [{"id": item.id, "plan_name": order_name(plans[item.plan_id], item) if item.plan_id in plans else "اشتراک", "amount": item.amount, "status": item.status, "created_at": item.created_at} for item in orders],
         "approval": {"admin": getattr(db.scalar(select(StudentProfile).where(StudentProfile.user_id == user.id)), "admin_approval_status", "pending"),
                      "advisor": getattr(db.scalar(select(StudentProfile).where(StudentProfile.user_id == user.id)), "advisor_approval_status", "pending")}
@@ -272,7 +270,7 @@ def admin_user_detail(user_id: str, admin: User = Depends(roles("super_admin", "
     return ok(basic(target) | deletion | {"created_at": target.created_at, "profile": profile, "advisor": basic(advisor) if advisor else None,
         "assignment": {"approval_status": assignment.approval_status, "active": assignment.active} if assignment else None,
         "payments": [{"id":x.id,"plan_name":order_name(plans[x.plan_id], x) if x.plan_id in plans else "اشتراک","amount":x.amount,"status":x.status,"created_at":x.created_at} for x in orders],
-        "subscriptions": [{"id":x.id,"plan_name":order_name(plans[x.plan_id], by_id.get(x.order_id)) if x.plan_id in plans else "اشتراک","starts_at":x.starts_at,"expires_at":x.expires_at,"status":x.status} for x in subscriptions]})
+        "subscriptions": [{"id":x.id,"plan_name":order_name(plans[x.plan_id], by_id.get(x.order_id), x.expires_at) if x.plan_id in plans else "اشتراک","starts_at":x.starts_at,"expires_at":x.expires_at,"status":x.status} for x in subscriptions]})
 
 
 @router.patch("/admin/users/{user_id}/profile-photo-review")

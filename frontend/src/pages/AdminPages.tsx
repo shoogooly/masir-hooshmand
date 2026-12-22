@@ -1,4 +1,4 @@
-import { subscriptionPlanName } from '../utils/subscriptions'
+import { subscriptionPlanName, subscriptionTitle } from '../utils/subscriptions'
 import { useMemo, useState } from 'react'
 import PasswordChange from '../components/PasswordChange'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -30,7 +30,7 @@ export function AdminStudentsPage(){
   const rows=useMemo(()=>data.filter(item=>item.full_name.includes(search)||item.phone.includes(search)),[data,search])
   const assign=useMutation({mutationFn:({studentId,advisorId}:{studentId:string;advisorId:string})=>api(`/admin/students/${studentId}/assign-advisor`,{method:'POST',body:JSON.stringify({advisor_id:advisorId})}),onSuccess:async()=>{await qc.invalidateQueries({queryKey:['admin-students']});setSelected(null)}})
   if(isLoading)return <Loading/>;if(error)return <ErrorBox error={error}/>
-  return <div className="content-page"><Head title="پرونده دانش‌آموزان" subtitle="دسترسی مدیریت به اطلاعات ثبت‌نام، تحصیلی، اشتراک و مشاور"/><div className="list-search"><Search/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="جست‌وجوی دانش‌آموز..."/></div><div className="admin-card-list">{rows.map(item=><button key={item.id} onClick={()=>setSelected(item)}><span className="avatar">{item.full_name[0]}</span><div><b>{item.full_name}</b><small>{item.profile.grade} · {item.profile.major} · {item.profile.school}</small><p>{item.advisor?`مشاور: ${item.advisor.full_name}`:'بدون مشاور'}</p></div><Badge value={item.status}/><strong>{item.subscription?.plan_name||'بدون اشتراک'}</strong></button>)}</div>{selected&&<StudentDetail student={selected} advisors={options?.advisors||[]} onAssign={advisorId=>assign.mutate({studentId:selected.id,advisorId})} close={()=>setSelected(null)} busy={assign.isPending}/>} {assign.error&&<ErrorBox error={assign.error}/>}</div>
+  return <div className="content-page"><Head title="پرونده دانش‌آموزان" subtitle="دسترسی مدیریت به اطلاعات ثبت‌نام، تحصیلی، اشتراک و مشاور"/><div className="list-search"><Search/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="جست‌وجوی دانش‌آموز..."/></div><div className="admin-card-list">{rows.map(item=><button key={item.id} onClick={()=>setSelected(item)}><span className="avatar">{item.full_name[0]}</span><div><b>{item.full_name}</b><small>{item.profile.grade} · {item.profile.major} · {item.profile.school}</small><p>{item.advisor?`مشاور: ${item.advisor.full_name}`:'بدون مشاور'}</p></div><Badge value={item.status}/><strong>{subscriptionTitle(item.subscription?.plan_name||'بدون اشتراک')}</strong></button>)}</div>{selected&&<StudentDetail student={selected} advisors={options?.advisors||[]} onAssign={advisorId=>assign.mutate({studentId:selected.id,advisorId})} close={()=>setSelected(null)} busy={assign.isPending}/>} {assign.error&&<ErrorBox error={assign.error}/>}</div>
 }
 
 function StudentDetail({student,advisors,onAssign,close,busy}:{student:AdminStudent;advisors:AdvisorOption[];onAssign:(id:string)=>void;close:()=>void;busy:boolean}){
@@ -103,6 +103,6 @@ export function AdminAccessPage(){
   return <div className="content-page"><Head title="تنظیمات و سطح دسترسی" subtitle="مدیریت نام نمایشی و مسئولیت نقش‌های مدیریتی"/><section className="panel admin-display-name"><h2>نام مدیر در مهیاد</h2><p>این نام در پیام‌رسان و جاهایی که نام مدیر نمایش داده می‌شود استفاده خواهد شد.</p><form onSubmit={event=>{event.preventDefault();if(window.confirm('آیا واقعاً می‌خواهید نام نمایشی مدیر تغییر کند؟'))saveName.mutate()}}><input value={name||me.data?.full_name||''} onChange={event=>setName(event.target.value)} maxLength={120} required/><button className="btn btn-primary" disabled={saveName.isPending}>ذخیره نام مدیر</button></form>{saveName.error instanceof Error&&<p className="error-box">{saveName.error.message}</p>}</section><PasswordChange/><div className="access-grid">{access.map(([role,items])=><article className="panel" key={role}><UserCheck/><h3>{role}</h3><p>{items}</p></article>)}</div><section className="panel security-note"><ShieldCheck/><div><h2>کنترل‌های فعال</h2><p>احراز هویت دومرحله‌ای مدیر، جداسازی نقش‌ها، ممیزی تغییرات، محدودسازی مدارک به مدیریت و جلوگیری از تخصیص بیش از ظرفیت فعال است.</p></div></section></div>
 }
 
-function Info({label,value}:{label:string;value:unknown}){return <p><small>{label}</small><b>{String(value||'—')}</b></p>}
+function Info({label,value}:{label:string;value:unknown}){return <p><small>{label}</small><b>{label==='اشتراک'?subscriptionTitle(String(value||'—')):String(value||'—')}</b></p>}
 
 

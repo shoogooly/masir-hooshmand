@@ -1,5 +1,5 @@
 import {RequiredMark,StepError,registrationError} from '../components/RegistrationFeedback'
-import { subscriptionPlanName } from '../utils/subscriptions'
+import { subscriptionPlanName, subscriptionTitle } from '../utils/subscriptions'
 import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { type ReactNode, useEffect, useState } from 'react'
 import { ArrowRight, Check, Clock3, CreditCard, LogOut, UserCheck } from 'lucide-react'
@@ -85,8 +85,8 @@ function Continue({title,text,refresh}:{title:string;text:string;refresh:()=>voi
  return <section className="registration-form onboarding-card registration-success"><UserCheck/><h2>{title}</h2><p>{text}</p>{next.error&&<ErrorText error={next.error}/>}<button className="btn btn-primary" disabled={next.isPending} onClick={()=>next.mutate()}>ادامه به مرحله بعد</button></section>
 }
 function Payment({payment,refresh}:{payment:NonNullable<StatusData['payment']>;refresh:()=>void}){
- const pay=useMutation({mutationFn:async()=>{const result=await api<{redirect_url?:string;signature?:string}>('/payments/start',{method:'POST',body:JSON.stringify({order_id:payment.order_id,expected_amount:payment.amount})});if(result.redirect_url){window.location.assign(result.redirect_url);return}return api('/payments/callback',{method:'POST',body:JSON.stringify({order_id:payment.order_id,success:true,signature:result.signature})})},onSuccess:refresh,onError:refresh})
- return <section className="registration-form onboarding-card payment-step"><CreditCard/><h2>{payment.name||'پرداخت طرح انتخابی'}</h2>{payment.active===false&&<p>این طرح دیگر فعال نیست. به مرحله انتخاب طرح برگردید.</p>}<p>مبلغ: <b>{payment.amount.toLocaleString('fa-IR')} تومان</b></p>{pay.error&&<ErrorText error={pay.error}/>}<button className="btn btn-primary btn-lg" disabled={pay.isPending||payment.active===false} onClick={()=>pay.mutate()}>ورود به درگاه پرداخت</button></section>
+ const pay=useMutation({mutationFn:async()=>{const result=await api<{redirect_url?:string;signature?:string}>('/payments/start',{method:'POST',body:JSON.stringify({order_id:payment.order_id,expected_amount:payment.amount,expected_plan_name:payment.name})});if(result.redirect_url){window.location.assign(result.redirect_url);return}return api('/payments/callback',{method:'POST',body:JSON.stringify({order_id:payment.order_id,success:true,signature:result.signature})})},onSuccess:refresh,onError:refresh})
+ return <section className="registration-form onboarding-card payment-step"><CreditCard/><h2>{subscriptionTitle(payment.name||'پرداخت طرح انتخابی')}</h2>{payment.active===false&&<p>این طرح دیگر فعال نیست. به مرحله انتخاب طرح برگردید.</p>}<p>مبلغ: <b>{payment.amount.toLocaleString('fa-IR')} تومان</b></p>{pay.error&&<ErrorText error={pay.error}/>}<button className="btn btn-primary btn-lg" disabled={pay.isPending||payment.active===false} onClick={()=>pay.mutate()}>ورود به درگاه پرداخت</button></section>
 }
 function Waiting({title,text}:{title:string;text:string}){return <section className="registration-form onboarding-card registration-success"><Clock3/><h2>{title}</h2><p>{text}</p></section>}
 function Rejection({title='علت رد پرونده',text}:{title?:string;text:string}){return <section className="registration-rejection" role="alert"><b>{title}</b><p>{text}</p></section>}

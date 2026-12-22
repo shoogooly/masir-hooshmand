@@ -1,4 +1,5 @@
 from __future__ import annotations
+from app.pricing import purchase_expiry, persian_date, last_day
 import base64, hashlib, json, logging, re, secrets
 from datetime import timedelta, timezone
 from urllib.parse import urlencode
@@ -417,11 +418,10 @@ def complete_payment(db,message):
     if not order or not link or order.user_id!=link.user_id or pay.get("currency")!="IRR" or pay.get("total_amount")!=order.amount*10 or order.status=="paid": return
     plan=db.get(SubscriptionPlan,order.plan_id); now=utcnow(); current=active_subscription(db,order.user_id)
     start=max(now,current.expires_at if current.expires_at.tzinfo else current.expires_at.replace(tzinfo=timezone.utc)) if current else now
-    months={"monthly":1,"quarterly":3,"yearly":12,"1_month":1,"3_month":3,"12_month":12}.get(plan.period,1)
-    expires=start+timedelta(days=30*months)
+    expires = start + timedelta(days=360) if plan.period == "12_month" else purchase_expiry(order, plan, start)
     order.status="paid"; order.provider_reference=str(pay.get("telegram_payment_charge_id") or pay.get("provider_payment_charge_id") or "bale")
     db.add(Subscription(user_id=order.user_id,plan_id=plan.id,order_id=order.id,starts_at=start,expires_at=expires,status="active"))
-    send(db,str(message.get("chat",{}).get("id")),f"پرداخت موفق بود و اشتراک شما تا {expires.date().isoformat()} فعال شد.")
+    send(db,str(message.get("chat",{}).get("id")),f"پرداخت موفق بود و اشتراک شما تا {persian_date(last_day(expires))} فعال شد.")
 def handle_update(db,update):
     if update.get("pre_checkout_query"): return answer_pre_checkout(db,update["pre_checkout_query"])
     if update.get("callback_query"): return handle_callback(db,update["callback_query"])

@@ -9,7 +9,7 @@ import PersianDateInput from '../components/PersianDateInput'
 import { formatJalali } from '../utils/jalali'
 
 type Rate={mode:'fixed'|'daily';daily:number;end:string|null}
-type Plan={annual_rates?:{regular?:Rate;referral?:Rate};id:string;name:string;period:string;price:number;referral_price:number;active:boolean;features:string[];duration_days?:number|null}
+type Plan={fixed_end_label?:string;annual_rates?:{regular?:Rate;referral?:Rate};id:string;name:string;period:string;price:number;referral_price:number;active:boolean;features:string[];duration_days?:number|null}
 type Finance={plans:Plan[];orders:{id:string;user_name:string;amount:number;status:string;created_at:string}[]}
 
 function localDate(iso:string){
@@ -31,7 +31,7 @@ function AnnualEditor({plan,group}:{plan:Plan;group:'regular'|'referral'}){
     <label>روش محاسبه<select name={group+'_mode'} value={mode} onChange={e=>setMode(e.target.value as Rate['mode'])}>
       <option value="fixed">مبلغ کل</option><option value="daily">مبلغ روزانه تا تاریخ مشخص</option>
     </select></label>
-    <div hidden={mode!=='fixed'}><label>مبلغ کل (تومان)<input name={referred?'referral_price':'price'} type="number" min="0" max="2000000000" required={mode==='fixed'} defaultValue={referred?plan.referral_price:plan.price}/></label></div>
+    <div hidden={mode!=='fixed'}>{plan.fixed_end_label&&<small>پایان اشتراک ({plan.fixed_end_label})</small>}<label>مبلغ کل (تومان)<input name={referred?'referral_price':'price'} type="number" min="0" max="2000000000" required={mode==='fixed'} defaultValue={referred?plan.referral_price:plan.price}/></label></div>
     <div hidden={mode!=='daily'}>
       <label>هزینه هر روز (تومان)<input name={group+'_daily'} type="number" min={mode==='daily'?1:0} required={mode==='daily'} value={daily} onChange={e=>setDaily(e.target.value)}/></label>
       <PersianDateInput label="تاریخ پایان (شمسی)" value={end} onChange={setEnd}/>

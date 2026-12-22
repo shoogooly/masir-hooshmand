@@ -15,22 +15,55 @@ def today():
     return utcnow().astimezone(TEHRAN).date()
 
 
-def annual_name(end=None):
-    if not end:
-        return FIXED_NAME
-    label = jdatetime.date.fromgregorian(date=end).strftime("%Y/%m/%d")
-    return "اشتراک از الان تا تاریخ " + label.translate(str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹"))
+def academic_end(day: date) -> date:
+    current = jdatetime.date.fromgregorian(date=day)
+    year = current.year + (current.month > 3)
+    return jdatetime.date(year, 3, 31).togregorian()
 
 
-def order_name(plan, order):
-    if plan.period != "yearly":
-        return plan.name
-    if not order or not order.custom_expires_at or order.idempotency_key.startswith("admin-offer:"):
-        return FIXED_NAME
-    expiry = order.custom_expires_at
+def end_of_day(day: date) -> datetime:
+    return datetime.combine(day, time.max, TEHRAN).astimezone(timezone.utc)
+
+
+def last_day(expiry: datetime) -> date:
     if expiry.tzinfo is None:
         expiry = expiry.replace(tzinfo=timezone.utc)
-    return annual_name(expiry.astimezone(TEHRAN).date() - timedelta(days=1))
+    # Earlier daily purchases used midnight immediately after the final day.
+    return (expiry.astimezone(TEHRAN) - timedelta(microseconds=1)).date()
+
+
+def persian_date(day: date) -> str:
+    months = ("فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور",
+              "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند")
+    d = jdatetime.date.fromgregorian(date=day)
+    label = f"{d.day} {months[d.month - 1]} {d.year}"
+    return label.translate(str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹"))
+
+
+def annual_name(end: date) -> str:
+    title = FIXED_NAME if end == academic_end(end) else "اشتراک از الان تا تاریخ"
+    return f"{title} ({persian_date(end)})"
+
+
+def order_name(plan, order, expiry=None):
+    if plan.period != "yearly":
+        return plan.name
+    if order and order.custom_expires_at:
+        return annual_name(last_day(order.custom_expires_at))
+    if expiry:
+        return annual_name(last_day(expiry))
+    return FIXED_NAME
+
+
+def purchase_expiry(order, plan, start):
+    if order.custom_expires_at:
+        return order.custom_expires_at
+    if plan.period == "yearly":
+        # Pending orders created before annual purchases stored their cutoff.
+        order.custom_expires_at = end_of_day(academic_end(today()))
+        return order.custom_expires_at
+    days = 90 if plan.period in {"quarterly", "three_months", "3_month"} else 30
+    return start + timedelta(days=days)
 
 
 def rates(db, plan):
@@ -66,8 +99,8 @@ def pricing(db, plan, referral=False):
     day = today()
     normal, end = calculate(config.get("regular", {}), plan.price, day)
     special, special_end = calculate(config.get("referral", {}), plan.referral_price or plan.price, day)
-    name = annual_name(end) if plan.period == "yearly" else plan.name
-    special_name = annual_name(special_end) if plan.period == "yearly" else plan.name
+    name = annual_name(end or academic_end(day)) if plan.period == "yearly" else plan.name
+    special_name = annual_name(special_end or academic_end(day)) if plan.period == "yearly" else plan.name
     regular_active = plan.active and (end is None or normal > 0)
     referral_active = plan.active and (special_end is None or special > 0)
     return dict(price=normal, referral_price=special, name=special_name if referral else name,
@@ -78,8 +111,9 @@ def pricing(db, plan, referral=False):
 def quote(db, plan, referral):
     rate = rates(db, plan).get("referral" if referral else "regular", {})
     fixed = (plan.referral_price or plan.price) if referral else plan.price
-    amount, end = calculate(rate, fixed, today())
+    day = today()
+    amount, end = calculate(rate, fixed, day)
     if end and not amount:
         raise HTTPException(409, "تاریخ پایان این طرح گذشته است. طرح دیگری انتخاب کنید.")
-    expiry = datetime.combine(end + timedelta(days=1), time.min, TEHRAN).astimezone(timezone.utc) if end else None
+    expiry = end_of_day(end or academic_end(day)) if plan.period == "yearly" else None
     return dict(amount=amount, custom_expires_at=expiry)

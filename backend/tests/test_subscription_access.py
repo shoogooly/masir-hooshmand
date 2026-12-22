@@ -212,7 +212,7 @@ def test_yearly_rate_registration_renewal_and_expiry(access, monkeypatch, referr
     def public():
         return client.get("/api/v1/subscriptions/plans").json()["data"][0]
     assert public()["price" if referred else "referral_price"] == (90000 if referred else 70000)
-    assert public()["name" if referred else "referral_name"] == pricing.FIXED_NAME
+    assert public()["name" if referred else "referral_name"] == pricing.annual_name(pricing.academic_end(day))
     monkeypatch.setattr(pricing, "today", lambda: end)
     request = {"plan_id": "plan", "idempotency_key": "yearly-rate-test", "expected_amount": 10500}
     assert client.post("/api/v1/payments/orders", json=request).status_code == 409
@@ -222,9 +222,41 @@ def test_yearly_rate_registration_renewal_and_expiry(access, monkeypatch, referr
         "success": True, "signature": payment["signature"]}).status_code == 200
     with factory() as db:
         sub = db.scalar(select(Subscription))
-        assert sub.expires_at.replace(tzinfo=timezone.utc).astimezone(pricing.TEHRAN).date() == end + timedelta(days=1)
+        assert sub.expires_at.replace(tzinfo=timezone.utc) == pricing.end_of_day(end)
     monkeypatch.setattr(pricing, "today", lambda: end + timedelta(days=1))
     assert public()["referral_active" if referred else "active"] is False
     assert public()["active" if referred else "referral_active"] is True
     request["idempotency_key"] = "expired-yearly-test"
     assert client.post("/api/v1/payments/orders", json=request).status_code == 409
+
+
+@pytest.mark.parametrize("month,day,year", [(3, 30, 1406), (3, 31, 1406), (4, 1, 1407), (12, 29, 1407)])
+def test_fixed_yearly_expiry(access, monkeypatch, month, day, year):
+    import jdatetime
+    from datetime import timezone
+    from app import pricing
+    from app.api.router import activate_verified_order
+    client, factory, _ = access
+    purchase_day = jdatetime.date(1406, month, day).togregorian()
+    end = jdatetime.date(year, 3, 31).togregorian()
+    monkeypatch.setattr(pricing, "today", lambda: purchase_day)
+    with factory() as db:
+        plan = db.get(SubscriptionPlan, "plan")
+        plan.period = "yearly"
+        db.commit()
+    title = "اشتراک از الان تا پایان سال تحصیلی (" + ("۳۱ خرداد ۱۴۰۶" if year == 1406 else "۳۱ خرداد ۱۴۰۷") + ")"
+    for url in ["/api/v1/subscriptions/plans", "/api/v1/registrations/options"]:
+        data = client.get(url).json()["data"]
+        item = (data if isinstance(data, list) else data["plans"])[0]
+        assert item["name"] == item["referral_name"] == title
+    request = {"plan_id": "plan", "expected_amount": 100, "idempotency_key": "fixed-yearly",
+               "expected_plan_name": "stale"}
+    assert client.post("/api/v1/payments/orders", json=request).status_code == 409
+    request["expected_plan_name"] = title
+    payment = client.post("/api/v1/payments/orders", json=request).json()["data"]
+    monkeypatch.setattr(pricing, "today", lambda: end + timedelta(days=1))
+    with factory() as db:
+        order = db.get(Order, payment["order_id"])
+        sub = activate_verified_order(db, order)
+        assert sub.expires_at.replace(tzinfo=timezone.utc) == pricing.end_of_day(end)
+        assert pricing.order_name(db.get(SubscriptionPlan, "plan"), order) == title

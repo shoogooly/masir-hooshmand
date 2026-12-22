@@ -1,5 +1,5 @@
 """Registration transitions shared by student, advisor, payment and admin endpoints."""
-from datetime import timedelta
+from app.pricing import purchase_expiry
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -89,14 +89,12 @@ def advance_student(db, student, profile=None):
         return False
     if paid.status == "pending_activation":
         plan = db.get(SubscriptionPlan, paid.plan_id)
-        days = 365 if plan.period == "yearly" else 90 if plan.period in {"quarterly", "three_months"} else 30
+        start = utcnow()
         if plan.period == "referral_free":
-            # Preserve the duration selected at registration, not later admin edits.
-            days = (paid.expires_at - paid.starts_at).days
-        paid.starts_at = utcnow()
-        purchase = db.get(Order, paid.order_id) if paid.order_id else None
-        if not purchase or not purchase.custom_expires_at:
-            paid.expires_at = paid.starts_at + timedelta(days=days)
+            paid.expires_at = start + (paid.expires_at - paid.starts_at)
+        else:
+            paid.expires_at = purchase_expiry(db.get(Order, paid.order_id), plan, start)
+        paid.starts_at = start
         paid.status = "active"
     student.status, student.onboarding_step = "active", "completed"
     return True

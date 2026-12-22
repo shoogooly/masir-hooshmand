@@ -448,6 +448,7 @@ class InsightReview(BaseModel):
 
 
 class OrderCreate(BaseModel):
+    expected_plan_name: str | None = Field(default=None, max_length=150)
     plan_id: str
     idempotency_key: str
     expected_amount: int | None = Field(default=None, ge=0)
@@ -463,6 +464,7 @@ class PaymentCallback(BaseModel):
     signature: str
 
 class PaymentStart(BaseModel):
+    expected_plan_name: str | None = Field(default=None, max_length=150)
     expected_amount: int | None = None
     order_id: str = Field(min_length=36, max_length=36)
 
