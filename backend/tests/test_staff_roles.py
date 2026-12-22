@@ -1,6 +1,11 @@
-from fastapi.testclient import TestClient
+import json
 
+from fastapi.testclient import TestClient
+from sqlalchemy import select
+
+from app.db.session import SessionLocal
 from app.main import app
+from app.models import AdvisorProfile, AuditLog, utcnow
 
 
 def admin_login(client: TestClient, phone: str = "09399506609") -> str:
@@ -10,6 +15,36 @@ def admin_login(client: TestClient, phone: str = "09399506609") -> str:
     assert response.status_code == 200, response.text
     assert response.json()["data"]["user"]["role"] == "super_admin"
     return response.json()["data"]["csrf_token"]
+
+
+def test_admin_can_edit_reviewed_advisor_and_audit_changes():
+    with TestClient(app) as client:
+        csrf = admin_login(client)
+        advisors = client.get("/api/v1/admin/advisors").json()["data"]
+        advisor = next(a for a in advisors if a["phone"] == "09120000002")
+        url = "/api/v1/admin/advisors/" + advisor["id"]
+        with SessionLocal() as db:
+            profile = db.scalar(select(AdvisorProfile).where(AdvisorProfile.user_id == advisor["id"]))
+            profile.reviewed_at = profile.pending_changes_requested_at = utcnow()
+            original = profile.support_capacity
+            profile_id = profile.id
+            db.commit()
+
+        changes = {"support_capacity": str(original + 3), "bio": "معرفی جدید مشاور"}
+        response = client.patch(url + "/profile", json=changes, headers={"X-CSRF-Token": csrf})
+        assert response.status_code == 200, response.text
+        saved = client.get(url).json()["data"]["profile"]
+        assert saved["support_capacity"] == original + 3
+        assert saved["remaining_capacity"] == max(0, original + 3 - saved["assigned_students"])
+        assert saved["bio"] == changes["bio"]
+        with SessionLocal() as db:
+            log = db.scalar(select(AuditLog).where(AuditLog.resource_id == profile_id,
+                                                   AuditLog.action == "admin.advisor_profile_updated"))
+            before, after = json.loads(log.before_json), json.loads(log.after_json)
+            assert before["support_capacity"] == original
+            assert after["support_capacity"] == original + 3
+            assert before["reviewed_at"] == after["reviewed_at"] == saved["reviewed_at"]
+            assert after["pending_changes_requested_at"] == saved["pending_changes_requested_at"]
 
 
 def create_staff(client: TestClient, csrf: str, phone: str, role: str):

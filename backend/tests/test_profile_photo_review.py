@@ -15,10 +15,12 @@ PHOTO = {
 def sign_in(client: TestClient, phone: str, role: str):
     payload = {"phone": phone, "code": "123456", "role": role}
     if role == "super_admin":
-        payload["mfa_code"] = "654321"
-    response = client.post("/api/v1/auth/verify-otp", json=payload)
+        response = client.post("/api/v1/auth/staff-login", json={"phone": phone, "code": "123456"})
+    else:
+        response = client.post("/api/v1/auth/verify-otp", json=payload)
     assert response.status_code == 200
     data = response.json()["data"]
+    assert data["user"]["role"] == role
     return data["user"], {"X-CSRF-Token": data["csrf_token"]}
 
 

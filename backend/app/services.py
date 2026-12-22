@@ -5,6 +5,7 @@ import hashlib
 import hmac
 import json
 from fastapi import HTTPException
+from fastapi.encoders import jsonable_encoder
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 from app.core.config import settings
@@ -71,7 +72,12 @@ payment_provider = MockPaymentProvider()
 
 
 def audit(db: Session, actor_id: str | None, action: str, resource_type: str, resource_id: str | None = None, before: dict | None = None, after: dict | None = None, reason: str = ""):
-    db.add(AuditLog(actor_id=actor_id, action=action, resource_type=resource_type, resource_id=resource_id, before_json=json.dumps(before or {}, ensure_ascii=False), after_json=json.dumps(after or {}, ensure_ascii=False), reason=reason))
+    db.add(AuditLog(
+        actor_id=actor_id, action=action, resource_type=resource_type, resource_id=resource_id,
+        before_json=json.dumps(jsonable_encoder(before or {}), ensure_ascii=False),
+        after_json=json.dumps(jsonable_encoder(after or {}), ensure_ascii=False),
+        reason=reason,
+    ))
 
 
 def seed_database(db: Session):
