@@ -1,3 +1,4 @@
+import PlannerTopics, {type PlannerTopic} from './PlannerTopics'
 import SchoolExams,{useSchoolExams} from './SchoolExams'
 import SchoolEditor, { schoolDetails, validSchool } from '../components/SchoolEditor'
 import PlannerDialog from '../components/PlannerDialog'
@@ -294,8 +295,7 @@ function LegacyGridPlanBuilder({studentId}:{studentId:string}){
   return <div className="table-planner"><div className="planner-meta"><label>عنوان برنامه<input value={title} onChange={event=>setTitle(event.target.value)}/></label><label>عنوان یا بازه هفته<input value={week} onChange={event=>setWeek(event.target.value)}/></label></div><div className="planner-calendar-row"><div><b>تاریخ شمسی شروع برنامه</b><p>هفت روز جدول بر اساس این تاریخ به‌صورت خودکار تنظیم می‌شوند.</p><PersianDateSelector value={startDate} onChange={setStartDate}/></div><button className="small-secondary" onClick={addSlot}><Plus/> افزودن بازه زمانی</button></div><div className="schedule-table-scroll"><table className="schedule-grid editor-grid"><thead><tr><th className="day-column">روز و تاریخ</th>{slots.map(slot=><th key={slot.id}><input type="time" step="900" value={slot.start} onChange={event=>updateSlot(slot.id,'start',event.target.value)}/><span>تا</span><input type="time" step="900" value={slot.end} onChange={event=>updateSlot(slot.id,'end',event.target.value)}/><button aria-label="حذف بازه" disabled={slots.length===1} onClick={()=>setSlots(current=>current.filter(item=>item.id!==slot.id))}><Trash2/></button></th>)}</tr></thead><tbody>{tableDays.map(day=><tr key={day.id}><th className="day-column"><b>{day.label}</b><span>{day.date}</span></th>{slots.map(slot=><td key={slot.id}><textarea value={cells[cellKey(day.id,slot.id)]||''} onChange={event=>setCells(current=>({...current,[cellKey(day.id,slot.id)]:event.target.value}))} placeholder="توضیحات برنامه..."/></td>)}</tr>)}</tbody></table></div><div className="planner-actions"><span>{slots.length} بازه زمانی · از {tableDays[0].label} تا {tableDays[6].label}</span><button className="btn btn-primary" disabled={create.isPending||!Object.values(cells).some(value=>value.trim())} onClick={()=>create.mutate()}><Save/> ذخیره و انتشار جدول</button></div>{create.isSuccess&&<div className="success-note">جدول برنامه با موفقیت منتشر شد.</div>}{create.error&&<ErrorBox error={create.error}/>}<h2>نسخه‌های قبلی</h2>{data.filter(plan=>plan.student_id===studentId).map(plan=><div className="version-row" key={plan.id}><b>{plan.title}</b><span>{plan.week_label} · نسخه {plan.version}</span><em>{plan.status==='published'?'منتشرشده':'پیش‌نویس'}</em></div>)}</div>
 }
 
-type TimelineDraft={id:string;dayId:string;start:string;end:string;title:string;subject?:string;color?:string;book_topic_id?:string;book_question_count?:number;calendar_topic_ids?:string[];duration?:number}
-type PlannerTopic={id:string;subject:string;title:string;path:string;grade:string;major:string;calendar_title:string;used_count:number;depth:number;is_leaf:boolean}
+type TimelineDraft={id:string;dayId:string;start:string;end:string;title:string;subject?:string;color?:string;book_topic_id?:string;book_question_count?:number;calendar_topic_ids?:string[];topicKeys?:string[];duration?:number}
 const normalizeClock=(value:string)=>value.replace(/[۰-۹]/g,digit=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit))).replace(/[٠-٩]/g,digit=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
 const timeToMinutes=(value:string)=>{const normalized=normalizeClock(value);if(!/^\d{2}:\d{2}$/.test(normalized))return Number.NaN;const [hour,minute]=normalized.split(':').map(Number);if(hour===24&&minute===0)return 1440;if(hour>23||minute>59)return Number.NaN;return hour*60+minute}
 const minutesToTime=(value:number)=>`${String(Math.floor(value/60)).padStart(2,'0')}:${String(value%60).padStart(2,'0')}`
@@ -461,7 +461,7 @@ function OldEditableDayTimeline({items,rangeStart,rangeEnd,day,books,volume=fals
 const lowerTopicGrades=['هفتم','هشتم','نهم']
 const upperTopicGrades=['دهم','یازدهم','دوازدهم']
 
-function EditableDayTimeline({issues,items,rangeStart,rangeEnd,day,books,topics,studentGrade,dayDate,dayActions,volume=false,onAdd,onChange,onTopicsChange,onDelete,onCopy}:{issues:Map<string,string>;items:TimelineDraft[];rangeStart:string;rangeEnd:string;day:string;books:LibraryBook[];topics:PlannerTopic[];studentGrade?:string;dayDate:string;dayActions:ReactNode;volume?:boolean;onAdd:(start:string,end:string,duration?:number)=>string|null;onChange:(id:string,key:'start'|'end'|'title'|'subject'|'color'|'book_topic_id'|'book_question_count'|'duration',value:string)=>void;onTopicsChange:(id:string,ids:string[],title:string)=>void;onDelete:(id:string)=>void;onCopy:(item:TimelineDraft)=>void}){
+function EditableDayTimeline({issues,items,rangeStart,rangeEnd,day,books,topics,studentGrade,dayDate,dayActions,volume=false,onAdd,onChange,onTopicsChange,onDelete,onCopy}:{issues:Map<string,string>;items:TimelineDraft[];rangeStart:string;rangeEnd:string;day:string;books:LibraryBook[];topics:PlannerTopic[];studentGrade?:string;dayDate:string;dayActions:ReactNode;volume?:boolean;onAdd:(start:string,end:string,duration?:number)=>string|null;onChange:(id:string,key:'start'|'end'|'title'|'subject'|'color'|'book_topic_id'|'book_question_count'|'duration',value:string)=>void;onTopicsChange:(id:string,ids:string[],title:string,keys?:string[])=>void;onDelete:(id:string)=>void;onCopy:(item:TimelineDraft)=>void}){
  const [selectedId,setSelectedId]=useState<string|null>(null),[panel,setPanel]=useState<'time'|'color'|'book'|'topics'|null>(null)
  const endHourInput=useRef<HTMLInputElement>(null)
  const [newStart,setNewStart]=useState('08:00'),[newEnd,setNewEnd]=useState('09:00'),[newDuration,setNewDuration]=useState(60)
@@ -472,7 +472,6 @@ function EditableDayTimeline({issues,items,rangeStart,rangeEnd,day,books,topics,
  const availableTopics=Array.isArray(topics)?topics:[]
  const grade=studentGrade||availableTopics[0]?.grade||''
  const topicGrades=lowerTopicGrades.includes(grade)?lowerTopicGrades:upperTopicGrades
- const topicOptions=availableTopics.filter(topic=>topic.subject===subject&&topic.is_leaf)
  const selectedLeafTitles=(ids:string[])=>ids.map(id=>availableTopics.find(node=>node.id===id)).filter((node):node is PlannerTopic=>Boolean(node?.is_leaf)).map(node=>node.title).join('، ')
  const add=()=>{
   const start=volume?'00:00':newStart,end=volume?minutesToTime(Math.min(1440,newDuration)):newEnd
@@ -480,15 +479,6 @@ function EditableDayTimeline({issues,items,rangeStart,rangeEnd,day,books,topics,
   if(volume&&(!Number.isInteger(newDuration)||newDuration<1||newDuration>1440)){setAddError('مدت بازه باید بین ۱ تا ۱۴۴۰ دقیقه باشد.');return}
   const id=onAdd(start,end,volume?newDuration:undefined)
   if(id){setSelectedId(id);setPanel(null);setAddError('');if(!volume){setNewStart(end);setNewEnd(minutesToTime(Math.min(1440,timeToMinutes(end)+60)))}}
- }
- const toggleTopic=(topic:PlannerTopic)=>{
-  if(!selected)return
-  const previous=selected.calendar_topic_ids||[]
-  const ids=previous.includes(topic.id)?previous.filter(id=>id!==topic.id):[...previous,topic.id]
-  const lines=selected.title.split('\n').slice(0,2)
-  while(lines.length<2)lines.push('')
-  const description=selectedLeafTitles(ids)
-  onTopicsChange(selected.id,ids,[...lines,description].join('\n').slice(0,180))
  }
  const chooseBookTopic=(id:string)=>{
   if(!selected)return
@@ -511,26 +501,10 @@ function EditableDayTimeline({issues,items,rangeStart,rangeEnd,day,books,topics,
    if(mobileEditor && selectedId && editorDialog.current && !editorDialog.current.open) editorDialog.current.showModal()
  },[mobileEditor,selectedId])
  const compactClock=panel==='time'&&!mobileEditor
- const settingsPanel=selected&&panel&&<div className={compactClock?'range-popover compact-clock-panel':'range-popover'} role="dialog" aria-label={`تنظیمات بازه ${day}`}><div className="range-inline-content"><div className="range-inline-head"><b>{day} · {subject}</b><button type="button" className={compactClock?'clock-close':'small-secondary'} aria-label={compactClock?'بستن پنجره ساعت':undefined} onClick={()=>setPanel(null)}>{compactClock?'×':'بستن'}</button></div>
+ const settingsPanel=selected&&panel&&panel!=='topics'&&<div className={compactClock?'range-popover compact-clock-panel':'range-popover'} role="dialog" aria-label={`تنظیمات بازه ${day}`}><div className="range-inline-content"><div className="range-inline-head"><b>{day} · {subject}</b><button type="button" className={compactClock?'clock-close':'small-secondary'} aria-label={compactClock?'بستن پنجره ساعت':undefined} onClick={()=>setPanel(null)}>{compactClock?'×':'بستن'}</button></div>
    {panel==='time'&&<div className="range-inline-times">{volume?<label>مدت بازه (دقیقه)<input type="number" min="1" max="1440" value={selected.duration??60} onChange={e=>onChange(selected.id,'duration',e.target.value)}/></label>:<><TimeSelect label="شروع بازه" value={selected.start} onChange={value=>onChange(selected.id,'start',value)} onComplete={()=>{endHourInput.current?.focus();endHourInput.current?.select()}}/><TimeSelect label="پایان بازه" value={selected.end} onChange={value=>onChange(selected.id,'end',value)} hourInputRef={endHourInput}/></>}</div>}
    {panel==='color'&&<div className="range-panel"><label>رنگ دلخواه<input type="color" aria-label="رنگ دلخواه بازه" value={subjectBlockStyle(selected.title,selected.subject,selected.color).background} onChange={e=>onChange(selected.id,'color',withSubjectColorMode(e.target.value,isDarkSubjectColor(selected.color)))}/></label><button type="button" className="small-secondary" aria-pressed={isDarkSubjectColor(selected.color)} onClick={()=>onChange(selected.id,'color',withSubjectColorMode(subjectBlockStyle(selected.title,selected.subject,selected.color).background,!isDarkSubjectColor(selected.color)))}>{isDarkSubjectColor(selected.color)?'حالت روشن':'حالت تیره · نوشته سفید'}</button><button type="button" className="small-secondary" onClick={()=>onChange(selected.id,'color','')}>رنگ خودکار درس</button>{detectSubjects(selected.title).length>1&&<div>{detectSubjects(selected.title).map(choice=><button type="button" className="small-secondary" key={choice.id} onClick={()=>{onChange(selected.id,'subject',choice.label);onChange(selected.id,'color',isDarkSubjectColor(selected.color)?withSubjectColorMode(subjectBlockStyle(choice.label).background,true):'')}}>{choice.label}</button>)}</div>}</div>}
    {panel==='book'&&<div className="range-panel"><label>کتاب و مبحث همین درس<select aria-label="منبع سؤال" value={selected.book_topic_id||''} onChange={e=>chooseBookTopic(e.target.value)}><option value="">بدون اتصال به کتاب</option>{bookOptions.map(book=><optgroup key={book.id} label={book.title}>{book.topics.filter(topic=>!topic.calendar_topic_id||availableTopics.some(node=>node.id===topic.calendar_topic_id)).map(topic=><option key={topic.id} value={topic.id}>{topic.title} · {topic.available.toLocaleString('fa-IR')} سؤال قابل برنامه‌ریزی · {(topic.assigned_count||0).toLocaleString('fa-IR')} بار داده شده</option>)}</optgroup>)}</select></label>{selected.book_topic_id&&<label>تعداد سؤال این بازه<input type="number" min="1" max="10000" value={selected.book_question_count||''} onChange={e=>onChange(selected.id,'book_question_count',e.target.value)}/></label>}{!bookOptions.length&&<small>برای این درس، کتابی در فهرست دانش‌آموز پیدا نشد.</small>}</div>}
-   {panel==='topics'&&<div className="range-panel range-topic-list" dir="rtl">
-    {topicGrades.map(grade=>{
-     const gradeTopics=topicOptions.filter(topic=>topic.grade===grade)
-     return <section key={grade} className="range-topic-grade" role="group" aria-label={grade}>
-      <h3>{grade}</h3>
-      {gradeTopics.length?gradeTopics.map(topic=>{
-       const path=topic.path.split(' ← ').slice(1).join('، ')||topic.title
-       return <label key={topic.id} title={path}>
-        <input type="checkbox" checked={Boolean(selected.calendar_topic_ids?.includes(topic.id))} onChange={()=>toggleTopic(topic)}/>
-        <span>{path}</span>
-        {topic.used_count>0&&<small>{topic.used_count.toLocaleString('fa-IR')} بار</small>}
-       </label>
-      }):<small className="range-topic-empty">مبحثی ثبت نشده است.</small>}
-     </section>
-    })}
-   </div>}
    {!mobileEditor&&<small>توضیحات را با کلیک روی خود بازه در جدول ویرایش کنید؛ انتخاب مباحث حتی پس از ویرایش متن باقی می‌ماند.</small>}
   </div></div>
  const panelTitle=panel?{time:'زمان بازه',topics:'انتخاب مبحث',book:'انتخاب کتاب',color:'رنگ بازه'}[panel]:''
@@ -558,7 +532,7 @@ function EditableDayTimeline({issues,items,rangeStart,rangeEnd,day,books,topics,
        {([['ویرایش',null],['مبحث','topics'],['کتاب','book'],['رنگ','color']] as const).map(([label,next])=><button type="button" key={label} onClick={()=>{setQuick(next!==null);setSelectedId(item.id);setPanel(next)}}>{label}</button>)}
        <button type="button" onClick={()=>onCopy(item)}>کپی</button><button type="button" onClick={()=>{if(window.confirm('این بازه حذف شود؟'))onDelete(item.id)}}>حذف</button>
       </div>
-      {quick&&selected?.id===item.id&&panel&&<PlannerDialog title={panelTitle} onClose={()=>{setPanel(null);setSelectedId(null);setQuick(false)}}>{settingsPanel}</PlannerDialog>}
+      {quick&&selected?.id===item.id&&panel&&panel!=='topics'&&<PlannerDialog title={panelTitle} onClose={()=>{setPanel(null);setSelectedId(null);setQuick(false)}}>{settingsPanel}</PlannerDialog>}
       {mobileEditor && !quick && selected?.id===item.id && <dialog className="phone-range-dialog" ref={editorDialog} onCancel={event=>{if(choosingSubject){event.preventDefault();setChoosingSubject(false)}else setSelectedId(null)}} aria-label="ویرایش بازه">
         <button className="phone-editor-back" type="button" onClick={()=>setSelectedId(null)}>بازگشت</button>
         <h2>ویرایش بازه</h2><p>{day}</p>
@@ -572,7 +546,7 @@ function EditableDayTimeline({issues,items,rangeStart,rangeEnd,day,books,topics,
         <button type="button" onClick={()=>setPanel('book')}>انتخاب کتاب و مبحث کتاب</button>
         <button type="button" onClick={()=>setPanel('color')}>رنگ بازه</button>
         <button type="button" onClick={()=>onCopy(item)}>کپی بازه</button>
-        <button type="button" onClick={()=>{onDelete(selected.id);setSelectedId(null)}}>حذف بازه</button>{panel&&<PlannerDialog title={panelTitle} onClose={()=>setPanel(null)}>{settingsPanel}</PlannerDialog>}
+        <button type="button" onClick={()=>{onDelete(selected.id);setSelectedId(null)}}>حذف بازه</button>{panel&&panel!=='topics'&&<PlannerDialog title={panelTitle} onClose={()=>setPanel(null)}>{settingsPanel}</PlannerDialog>}
         <button type="button" className="phone-action" onClick={()=>setSelectedId(null)}>ثبت بازه</button>
       </dialog>}
     </div>) : <TimelineTrack issues={issues} fit volume={volume} items={items.map(item=>({id:item.id,start_time:item.start,end_time:item.end,title:item.title||'برنامه جدید',subject:item.subject,color:item.color}))} rangeStart={rangeStart} rangeEnd={rangeEnd} onSelect={id=>{setSelectedId(id);setPanel(null)}} editingId={selectedId} onTitleChange={(id,value)=>onChange(id,'title',value)} onTimeSelect={id=>{setSelectedId(id);setPanel('time')}} renderActions={id=>{const item=items.find(entry=>entry.id===id);if(!item)return null;const open=(next:'color'|'book'|'topics')=>{setSelectedId(id);setPanel(current=>selectedId===id&&current===next?null:next)};return <div className="timeline-block-actions" onClick={event=>event.stopPropagation()} onKeyDown={event=>event.stopPropagation()}>
@@ -595,6 +569,9 @@ function EditableDayTimeline({issues,items,rangeStart,rangeEnd,day,books,topics,
   {!mobileEditor&&<div className="compact-add-range">{volume?<label>دقیقه<input type="number" aria-label={`مدت بازه جدید ${day}`} min="1" max="1440" value={newDuration} onChange={e=>setNewDuration(Number(e.target.value))}/></label>:<><TimeSelect label="شروع" value={newStart} onChange={setNewStart}/><TimeSelect label="پایان" value={newEnd} onChange={setNewEnd}/></>}
    <button type="button" className="add-chart-range" aria-label={'افزودن بازه برای '+day} onClick={add}><Plus size={18}/><span>افزودن</span></button>{addError&&<small role="alert">{addError}</small>}</div>
   }{!mobileEditor && settingsPanel}
+  {selected&&panel==='topics'&&<PlannerTopics grades={topicGrades} subject={subject} books={bookOptions} topics={availableTopics} item={selected}
+    onSave={(ids,title,keys)=>onTopicsChange(selected.id,ids,title,keys)}
+    onClose={()=>{setPanel(null);if(quick){setSelectedId(null);setQuick(false)}}}/>}
  </div>
 }
 
@@ -865,7 +842,7 @@ export function PlanBuilder({studentId,studentName,advisorName,initialPlan,onDra
  const pending=create.isPending
  const addItem=(dayId:string,start:string,end:string,duration?:number)=>{const id=crypto.randomUUID();setItems(current=>[...current,{id,dayId,start,end,title:'',calendar_topic_ids:[],...(volume?{duration:duration||60}:{})}]);setNotice('');return id}
  const updateItem=(id:string,key:'start'|'end'|'title'|'subject'|'color'|'book_topic_id'|'book_question_count'|'duration',value:string)=>{setNotice('');setItems(current=>current.map(item=>item.id===id?{...item,[key]:['book_question_count','duration'].includes(key)?Number(value):value,...(key==='title'&&!isMobileApp()&&!detectSubjects(value).some(lesson=>lesson.label===item.subject)?{subject:undefined}:{})}:item))}
- const updateTopics=(id:string,ids:string[],nextTitle:string)=>setItems(current=>current.map(item=>item.id===id?{...item,calendar_topic_ids:ids,title:nextTitle}:item))
+ const updateTopics=(id:string,ids:string[],nextTitle:string,topicKeys?:string[])=>setItems(current=>current.map(item=>item.id===id?{...item,calendar_topic_ids:ids,title:nextTitle,topicKeys}:item))
  const changeMode=(next:'timed'|'volume')=>{if(next===mode)return;setItems(current=>next==='volume'?current.slice().sort((a,b)=>a.start.localeCompare(b.start)).map(a=>({...a,duration:Math.max(1,timeToMinutes(a.end)-timeToMinutes(a.start)||60)})):packedVolume(current));if(next==='timed'&&items.length)setRangeStart('00:00');setMode(next);setDraftEpoch(v=>v+1);setNotice('')}
  const paste=(day:TableDay)=>{if(!clipboard)return;if(clipboard.kind==='day'&&items.some(i=>i.dayId===day.id)&&!window.confirm(`برنامه فعلی ${day.label} با برنامه کپی‌شده جایگزین شود؟`))return;const copies=clipboard.items.map(i=>({...i,id:crypto.randomUUID(),dayId:day.id,calendar_topic_ids:[...(i.calendar_topic_ids||[])]}));setItems(current=>clipboard.kind==='day'?[...current.filter(i=>i.dayId!==day.id),...copies]:[...current,...copies]);setDraftEpoch(e=>e+1);setNotice(`${clipboard.kind==='range'?'بازه':'برنامه'} ${clipboard.day} در ${day.label} جایگذاری شد.`)}
  const importSchool=()=>{
