@@ -1,4 +1,4 @@
-import {bookTopicLabel} from '../utils/bookTopicLabel'
+import {bookTopicLabel,bookLabel,bookName} from '../utils/bookTopicLabel'
 import {useEffect,useRef,useState} from 'react'
 import {createPortal} from 'react-dom'
 import {ArrowRight,BookOpen,Check,ChevronLeft,GraduationCap,Search,X} from 'lucide-react'
@@ -74,7 +74,7 @@ export default function PlannerBooks({grades,subject,books,topics,item,onSave,on
       const names=[...new Set([...calendarTitles(ids),...selected.map(t=>clean(bookTopicLabel(t)))])]
       const written=selected.reduce((sum,t)=>sum+(t.question_type==='written'?Number(counts[t.id]):0),0)
       const quantities=[total>written?fa(total-written)+' تست':'',written?fa(written)+' سؤال تشریحی':''].filter(Boolean).join(' و ')
-      title=[lines[0]||selection.subject||subject,names.join('، '),quantities+'، '+clean(selection.title)].join('\n')
+      title=[lines[0]||selection.subject||subject,names.join('، '),quantities+'، '+clean(bookName(selection))].join('\n')
     }else if(edited||original.length){
       const old=calendarTitles(initial).join('، ')
       const last=lines[2]||''
@@ -100,7 +100,7 @@ export default function PlannerBooks({grades,subject,books,topics,item,onSave,on
   },[])
   const calendar=leaves.filter(c=>c.grade===grade&&(c.path.includes(query.trim())||c.title.includes(query.trim())))
   const visible=(groups.get(chapter)||[]).filter(t=>bookTopicLabel(t).includes(query.trim()))
-  const heading=grade?'تقویم آموزشی · '+grade:chapter||book?.title||'تقویم آموزشی'
+  const heading=grade?'تقویم آموزشی · '+grade:chapter||(book?bookLabel(book):'تقویم آموزشی')
   return createPortal(<dialog dir="rtl" aria-label="انتخاب کتاب" className="planner-topics planner-books" ref={dialog}
     onCancel={event=>{event.preventDefault();back()}}>
     <div className="pt-shell">
@@ -110,7 +110,7 @@ export default function PlannerBooks({grades,subject,books,topics,item,onSave,on
         <button type="button" aria-label="بستن انتخاب کتاب" onClick={edited&&!chosen.length&&!original.length?save:onClose}><X size={20}/></button>
       </header>
       <div className="pt-heading">
-        <small>{[book?.subject||subject,book?.grade,chapter&&book?.title].filter(Boolean).join(' / ')}</small>
+        {(!book||chapter)&&<small>{book?bookLabel(book):subject}</small>}
         <h2>{heading}</h2>
       </div>
       {(grade||chapter)&&<label className="pt-search"><Search size={17}/><input aria-label="جست‌وجوی مبحث" placeholder="جست‌وجو در مباحث…" value={query} onChange={e=>setQuery(e.target.value)}/></label>}
@@ -122,8 +122,8 @@ export default function PlannerBooks({grades,subject,books,topics,item,onSave,on
           <GraduationCap size={24}/>{g}
         </button>)}</div>
         <h3>کتاب‌های دانش‌آموز</h3>
-        <div className="pt-sources">{books.map(b=><button type="button" key={b.id} aria-label={b.grade?b.title+' · '+b.grade:b.title} onClick={()=>setBook(b.id)}>
-          <BookOpen/><span>{b.title}</span><small className="book-grade">{b.grade||'پایه نامشخص'}</small><ChevronLeft/>
+        <div className="pt-sources">{books.map(b=><button type="button" key={b.id} aria-label={bookLabel(b)} onClick={()=>setBook(b.id)}>
+          <BookOpen/><span>{bookLabel(b)}</span><ChevronLeft/>
         </button>)}{!books.length&&<p>برای این درس کتابی ثبت نشده است.</p>}</div></>:
         !chapter?<div className="pt-sources">{[...groups.keys()].sort((a,b)=>a.localeCompare(b,'fa',{numeric:true})).map(name=>
           <button type="button" key={name} onClick={()=>setChapter(name)}><BookOpen/>{name}<ChevronLeft/></button>)}

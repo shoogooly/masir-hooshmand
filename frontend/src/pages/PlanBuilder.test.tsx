@@ -127,9 +127,9 @@ test('combines owned book topics with calendar selections across back navigation
  await click('یازدهم')
  fireEvent.click(await modal.findByRole('checkbox'))
  await click('بازگشت')
- expect(modal.queryByText('مهمان')).toBeNull()
- expect(modal.getByRole('button',{name:'متفرقه · دهم'})).toBeTruthy()
- await click('تست')
+ expect(modal.queryByText('فیزیک مهمان')).toBeNull()
+ expect(modal.getByRole('button',{name:'شیمی دهم متفرقه'})).toBeTruthy()
+ await click('فیزیک تست')
  await click('سایر مباحث')
  fireEvent.click(modal.getByRole('checkbox'))
  fireEvent.change(modal.getByLabelText('تعداد سؤال درس 0'),{target:{value:'۱۰'}})
@@ -346,7 +346,7 @@ test('chapter quantities survive back navigation and are sent individually',asyn
  fireEvent.click(screen.getByRole('button',{name:'کتاب بازه'}))
  const dialog=within(screen.getByRole('dialog',{name:'انتخاب کتاب'}))
  const click=async(name:string)=>fireEvent.click(await dialog.findByRole('button',{name}))
- await click('جامع')
+ await click('فیزیک جامع')
  await click('فصل ۱')
  expect(dialog.getAllByRole('cell').slice(0,3).map(cell=>cell.textContent)).toEqual(['۱۲۰','۵۲','۳۷'])
  fireEvent.click(dialog.getByRole('checkbox'))
@@ -364,7 +364,7 @@ test('chapter quantities survive back navigation and are sent individually',asyn
 })
 
 test('saving a book fills editable lines two and three even when only the count changes',async()=>{
- const books=[{id:'b',active:true,owned:true,subject:'فیزیک',title:'خیلی سبز',topics:[{id:'t',title:'تکانه',question_type:'test',question_count:45,available:45}]}]
+ const books=[{id:'b',active:true,owned:true,subject:'فیزیک',grade:'یازدهم',title:'خیلی سبز',topics:[{id:'t',title:'تکانه',subtitle:'ضربه',question_type:'test',question_count:45,available:45}]}]
  vi.mocked(api).mockImplementation(async path=>(path.endsWith('/books')?books:[]) as never)
  setup()
  fireEvent.click(screen.getAllByRole('button',{name:/افزودن بازه برای/})[0])
@@ -372,13 +372,13 @@ test('saving a book fills editable lines two and three even when only the count 
  for(const count of ['10','15']){
   fireEvent.click(screen.getByRole('button',{name:'کتاب بازه'}))
   const dialog=within(screen.getByRole('dialog',{name:'انتخاب کتاب'}))
-  fireEvent.click(await dialog.findByText('خیلی سبز'))
+  fireEvent.click(await dialog.findByText('فیزیک یازدهم خیلی سبز'))
   fireEvent.click(dialog.getByText('سایر مباحث'))
   const checkbox=dialog.getByRole<HTMLInputElement>('checkbox')
   if(!checkbox.checked)fireEvent.click(checkbox)
-  fireEvent.change(dialog.getByLabelText('تعداد سؤال تکانه'),{target:{value:count}})
+  fireEvent.change(dialog.getByLabelText('تعداد سؤال تکانه · ضربه'),{target:{value:count}})
   fireEvent.click(dialog.getByText('ثبت در بازه'))
-  expect(descriptionText()).toBe('فیزیک یازدهم\nتکانه\n'+Number(count).toLocaleString('fa-IR')+' تست، خیلی سبز')
+  expect(descriptionText()).toBe('فیزیک یازدهم\nتکانه · ضربه\n'+Number(count).toLocaleString('fa-IR')+' تست، خیلی سبز')
  }
  editDescription('فیزیک\nمرور تکانه\n۱۵ تست منتخب')
  expect(descriptionText()).toBe('فیزیک\nمرور تکانه\n۱۵ تست منتخب')

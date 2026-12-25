@@ -1,4 +1,4 @@
-import {bookTopicLabel} from '../utils/bookTopicLabel'
+import {bookTopicLabel,bookLabel} from '../utils/bookTopicLabel'
 import { isMobileApp } from '../utils/mobileApp'
 import {useState,useRef} from 'react'
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query'
@@ -70,7 +70,7 @@ function TopicEditor({book,refresh}:{book:LibraryBook;refresh:()=>void}){
 function BookMetadata({book,createPath,onSaved}:{book?:LibraryBook;createPath?:string;onSaved:(saved:{id:string})=>void}){
  const save=useMutation({mutationFn:(body:unknown)=>api<{id:string}>(book?'/books/'+book.id:createPath||'/books',send(body,book?'PUT':'POST')),onSuccess:onSaved})
  return <form className="book-meta-form" onSubmit={e=>{e.preventDefault();const data=new FormData(e.currentTarget);save.mutate({title:data.get('title'),subject:data.get('subject'),grade:data.get('grade'),publication_year:Number(data.get('year')),active:book?data.get('active')==='on':true})}}>
- <label>عنوان کتاب<input name="title" required maxLength={60} defaultValue={book?.title} placeholder="مثلاً فیزیک خیلی سبز"/></label>
+ <label>عنوان کتاب<input name="title" required maxLength={60} defaultValue={book?.title} placeholder="مثلاً قلم چی"/></label>
  <label>درس کتاب<input name="subject" required maxLength={120} defaultValue={book?.subject} placeholder="مثلاً فیزیک"/></label>
  <label>پایه تحصیلی<select name="grade" required defaultValue={book?.grade||''}>
   <option value="">انتخاب پایه</option>
@@ -79,7 +79,7 @@ function BookMetadata({book,createPath,onSaved}:{book?:LibraryBook;createPath?:s
  <label>سال انتشار<input name="year" type="number" min={1300} max={2100} required defaultValue={book?.publication_year} placeholder="۱۴۰۵"/></label>
  {book&&<label className="book-check"><input name="active" type="checkbox" defaultChecked={book.active}/> قابل انتخاب برای دانش‌آموز</label>}
  <button className="btn btn-primary" disabled={save.isPending}>{book?'ذخیره مشخصات':'افزودن کتاب'}</button>
- {book&&<RemoveButton path={'/books/'+book.id} label="حذف کتاب" title={book.title} onRemoved={()=>onSaved(book)}/>}
+ {book&&<RemoveButton path={'/books/'+book.id} label="حذف کتاب" title={bookLabel(book)} onRemoved={()=>onSaved(book)}/>}
  <ErrorNote error={save.error}/>
  </form>
 }
@@ -89,10 +89,10 @@ export default function BooksPage({mode,studentId}:{mode:'admin'|'student'|'advi
  const query=useQuery({queryKey:['books',mode,studentId],queryFn:()=>api<LibraryBook[]>(path)})
  const refresh=()=>{void qc.invalidateQueries({queryKey:['books']})}
  const own=useMutation({mutationFn:({id,owned}:{id:string;owned:boolean})=>api(mode==='advisor'?'/advisors/students/'+studentId+'/books/'+id+'/ownership':'/books/'+id+'/ownership',send({owned},'PUT')),onSuccess:refresh})
- const books=(query.data||[]).filter(b=>(mode==='admin'||b.active||b.owned)&&b.title.includes(search)).sort((a,b)=>mode==='advisor'?Number(b.owned)-Number(a.owned):0)
+ const books=(query.data||[]).filter(b=>(mode==='admin'||b.active||b.owned)&&bookLabel(b).includes(search.trim())).sort((a,b)=>mode==='advisor'?Number(b.owned)-Number(a.owned):0)
  if(mode==='student' && isMobileApp()) return <section className="phone-plan-list"><p>کتاب‌های درسیت رو اینجا بچین</p>
    <ErrorNote error={query.error||own.error}/>{query.isPending && <p>در حال دریافت کتاب‌ها…</p>}
-   {books.map(book=><article key={book.id}><h3>{book.title}</h3><p>{book.grade&&book.grade+' · '}سال چاپ · {fa(book.publication_year)}</p>
+   {books.map(book=><article key={book.id}><h3>{bookLabel(book)}</h3><p>سال چاپ · {fa(book.publication_year)}</p>
      <button aria-expanded={open===book.id} onClick={()=>setOpen(open===book.id?null:book.id)}>توی این کتاب چیه؟</button>
      {open===book.id && <div>{book.topics.map(topic=><p key={topic.id}>{bookTopicLabel(topic)} · {fa(topic.remaining)} سؤال باقی‌مانده</p>)}{!book.topics.length && <p>هنوز مبحثی ثبت نشده است.</p>}</div>}
      <button disabled={own.isPending} onClick={()=>own.mutate({id:book.id,owned:!book.owned})}>{book.owned?'بردار از قفسه‌ام':'بذار توی قفسه‌ام'}</button>
@@ -104,7 +104,7 @@ export default function BooksPage({mode,studentId}:{mode:'admin'|'student'|'advi
  <ErrorNote error={query.error||own.error}/>{query.isLoading&&<p>در حال دریافت کتاب‌ها…</p>}
  {!query.isLoading&&!books.length&&<p className="books-empty">کتابی برای نمایش وجود ندارد.</p>}
  {books.map(book=><article className={'book-card '+(book.owned?'book-owned':'')} key={book.id}>
- <div className="book-heading">{mode==='student'&&<input type="checkbox" aria-label={'این کتاب را دارم: '+book.title} checked={book.owned} disabled={own.isPending} onChange={e=>own.mutate({id:book.id,owned:e.target.checked})}/>}<button className="book-toggle" aria-expanded={open===book.id} onClick={()=>setOpen(open===book.id?null:book.id)}><span><b>{book.title}</b><small>{book.grade&&book.grade+' · '}انتشار {fa(book.publication_year)} · {fa(book.topics.length)} مبحث{!book.active?' · غیرفعال':''}{book.created_for_student_id?' · کتاب اختصاصی':''}</small></span><ChevronDown/></button>{mode==='advisor'&&<button className={'small-secondary book-assignment '+(book.owned?'book-remove':'')} disabled={own.isPending||(!book.active&&!book.owned)} onClick={()=>{if(book.owned&&!window.confirm('این کتاب از فهرست دانش‌آموز حذف شود؟'))return;own.mutate({id:book.id,owned:!book.owned})}}>{book.owned?'حذف از دانش‌آموز':'افزودن به دانش‌آموز'}</button>}</div>
+ <div className="book-heading">{mode==='student'&&<input type="checkbox" aria-label={'این کتاب را دارم: '+bookLabel(book)} checked={book.owned} disabled={own.isPending} onChange={e=>own.mutate({id:book.id,owned:e.target.checked})}/>}<button className="book-toggle" aria-expanded={open===book.id} onClick={()=>setOpen(open===book.id?null:book.id)}><span><b>{bookLabel(book)}</b><small>انتشار {fa(book.publication_year)} · {fa(book.topics.length)} مبحث{!book.active?' · غیرفعال':''}{book.created_for_student_id?' · کتاب اختصاصی':''}</small></span><ChevronDown/></button>{mode==='advisor'&&<button className={'small-secondary book-assignment '+(book.owned?'book-remove':'')} disabled={own.isPending||(!book.active&&!book.owned)} onClick={()=>{if(book.owned&&!window.confirm('این کتاب از فهرست دانش‌آموز حذف شود؟'))return;own.mutate({id:book.id,owned:!book.owned})}}>{book.owned?'حذف از دانش‌آموز':'افزودن به دانش‌آموز'}</button>}</div>
  {open===book.id&&<div className="book-content">{(mode==='admin'||(mode==='advisor'&&book.created_for_student_id===studentId))&&<BookMetadata book={book} onSaved={refresh}/>}
  {!book.topics.length&&<p className="books-empty">هنوز مبحثی برای این کتاب ثبت نشده است.</p>}
  {(mode==='admin'||(mode==='advisor'&&book.created_for_student_id===studentId))?<TopicEditor book={book} refresh={refresh}/>:book.topics.map(topic=><section className="book-topic" key={topic.id}><h3>{topic.chapter&&topic.chapter+' · '}{bookTopicLabel(topic)}<small>{topic.question_type==='test'?'تستی':'تشریحی'}</small></h3><div className="book-counts">{[['کل سؤال',topic.question_count],['انجام‌شده',topic.completed],['باقی‌مانده',topic.remaining],['در برنامه',topic.reserved],['قابل برنامه‌ریزی',topic.available]].map(([label,value])=><span key={label}><b>{fa(Number(value))}</b><small>{label}</small></span>)}</div></section>)}

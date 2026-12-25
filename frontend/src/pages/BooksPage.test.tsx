@@ -8,8 +8,8 @@ vi.mock('../api',()=>({api:vi.fn()}))
 let client:QueryClient
 const book={id:'b1',title:'فیزیک خیلی سبز',publication_year:1405,active:true,owned:false,topics:[{id:'t1',title:'حرکت‌شناسی',question_type:'test',question_count:100,completed:30,remaining:70,reserved:20,available:50}]}
 afterEach(()=>{cleanup();client?.clear();vi.restoreAllMocks();vi.clearAllMocks()})
-function show(mode:'admin'|'student'|'advisor'){
- vi.mocked(api).mockImplementation(async(path)=>path==='/academic-calendar/topics-catalog'?[] as never:[book] as never)
+function show(mode:'admin'|'student'|'advisor',entry=book){
+ vi.mocked(api).mockImplementation(async(path)=>path==='/academic-calendar/topics-catalog'?[] as never:[entry] as never)
  client=new QueryClient({defaultOptions:{queries:{retry:false},mutations:{retry:false}}})
  render(<QueryClientProvider client={client}><BooksPage mode={mode} studentId={mode==='advisor'?'s1':undefined}/></QueryClientProvider>)
 }
@@ -101,4 +101,12 @@ test('plus changes only the selected row when several drafts are open',async()=>
  expect(screen.getAllByLabelText('زیرعنوان مبحث')).toHaveLength(1)
  fireEvent.click(add)
  expect(screen.getAllByLabelText('زیرعنوان مبحث')).toHaveLength(2)
+})
+
+test.each(['admin','advisor','student'] as const)('shows searchable subject, grade and name for %s',async mode=>{
+ const entry={...book,subject:'فیزیک',grade:'دهم',title:'فیزیک قلم چی'}
+ show(mode,entry)
+ expect(await screen.findByText('فیزیک دهم قلم چی')).toBeTruthy()
+ fireEvent.change(screen.getByLabelText('جست‌وجوی کتاب'),{target:{value:'فیزیک دهم'}})
+ expect(screen.getByText('فیزیک دهم قلم چی')).toBeTruthy()
 })

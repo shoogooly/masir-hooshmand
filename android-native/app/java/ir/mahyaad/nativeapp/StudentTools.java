@@ -96,6 +96,19 @@ final class StudentTools {
         if (row.optInt("month")>0) app.text(box,persian(row.optInt("month")+" / "+row.optInt("day")),13,MUTED,false);
     }
 
+    private static String bookLabel(JSONObject book) {
+        String name = string(book,"title").trim();
+        java.util.Set<String> parts = new java.util.LinkedHashSet<>();
+        for (String key : new String[]{"subject","grade"}) {
+            String prefix = string(book,key).trim();
+            if (prefix.isEmpty()) continue;
+            parts.add(prefix);
+            if (name.startsWith(prefix + " ")) name = name.substring(prefix.length()).trim();
+        }
+        parts.add(name);
+        return android.text.TextUtils.join(" ", parts);
+    }
+
     static void books(MainActivity app) {
         app.layout(app.studentCopy("کتاب‌های من","قفسهٔ کتاب‌هام"),app.studentCopy("منابع مطالعاتی","کتاب‌های درسیت رو اینجا بچین"),null);
         app.remote("/books", data -> {
@@ -105,8 +118,8 @@ final class StudentTools {
                 if (!book.optBoolean("active",true) && !owned) continue;
                 visible++;
                 LinearLayout row = app.card(app.body());
-                app.text(row,string(book,"title"),17,PURPLE,true);
-                app.showFields(row,book,"publisher","ناشر","publication_year","سال چاپ","grade","پایه","subject","درس");
+                app.text(row,bookLabel(book),17,PURPLE,true);
+                app.showFields(row,book,"publisher","ناشر","publication_year","سال چاپ");
                 JSONArray topics = array(book.opt("topics"));
                 if (topics.length()>0) app.action(row,app.studentCopy("مباحث و پرسش‌ها","توی این کتاب چیه؟"),false,() -> app.open(() -> bookDetails(app,book,topics)));
                 Button toggle = app.action(row,owned ? app.studentCopy("حذف از کتاب‌های من","حذف از کتاب‌هایم") : app.studentCopy("افزودن به کتاب‌های من","افزودن به کتاب‌هایم"),false,null);
@@ -118,10 +131,11 @@ final class StudentTools {
     }
 
     private static void bookDetails(MainActivity app, JSONObject book, JSONArray topics) {
-        app.layout(string(book,"title"),app.studentCopy("مباحث کتاب","موضوع‌های توی کتاب"),null);
+        app.layout(bookLabel(book),app.studentCopy("مباحث کتاب","موضوع‌های توی کتاب"),null);
         for (JSONObject topic : rows(topics)) {
             LinearLayout row=app.card(app.body());
-            app.text(row,string(topic,"title"),16,PURPLE,true);
+            String subtitle = string(topic,"subtitle").trim();
+            app.text(row,string(topic,"title")+(subtitle.isEmpty() ? "" : " · "+subtitle),16,PURPLE,true);
             app.showFields(row,topic,"available","موجود","assigned_count","دفعات تخصیص","total_questions","تعداد پرسش");
         }
     }
