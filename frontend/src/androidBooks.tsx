@@ -16,7 +16,7 @@ Object.assign(window,{
     return !!back
   },
   showPlannerBooks({grades,subject,books,topics,item}:Props){
-    root.render(<PlannerBooks grades={grades} subject={detectSubjectColor(item.title,subject).label}
+    root.render(<PlannerBooks grades={grades} explicitSubject={subject} subject={detectSubjectColor(item.title,subject).label}
       books={books.filter(b=>b.active&&b.owned)} topics={topics} item={item}
       onSave={choice=>{
         saving=true

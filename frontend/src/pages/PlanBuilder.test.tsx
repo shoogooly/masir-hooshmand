@@ -115,6 +115,26 @@ test.each([
  expect(descriptionText()).toBe('فیزیک\nمرور\nحرکت و تست')
 })
 
+test.each([
+ ['ریاضی یازدهم','ریاضی'],
+ ['مرور فیزیک','فیزیک'],
+ ['زیست',''],
+ ['','ریاضی،فیزیک'],
+ ['مرور مطالب','ریاضی،فیزیک'],
+ ['ریاضی و فیزیک','ریاضی،فیزیک']
+])('book list follows the current interval text "%s"',async(text,names)=>{
+ const books=['ریاضی','فیزیک','شیمی'].map((subject,i)=>({id:String(i),subject,title:'قلم چی',grade:'دهم',active:true,owned:i!==2,topics:[]}))
+ vi.mocked(api).mockImplementation(async path=>(path.endsWith('/books')?books:[]) as never)
+ setup()
+ fireEvent.click(screen.getAllByRole('button',{name:/افزودن بازه برای/})[0])
+ if(text)editDescription(text)
+ fireEvent.click(screen.getByRole('button',{name:'کتاب بازه'}))
+ const modal=within(screen.getByRole('dialog',{name:'انتخاب کتاب'}))
+ await waitFor(()=>expect(modal.queryAllByRole('button',{name:/قلم چی/}).map(b=>b.textContent)).toEqual(
+  names?names.split('،').map(name=>name+' دهم قلم چی'):[]))
+ if(!names)expect(modal.getByText('برای این درس کتابی ثبت نشده است.')).toBeTruthy()
+})
+
 test('combines owned book topics with calendar selections across back navigation',async()=>{
  const books=['تست','تمرین','متفرقه','مهمان'].map((title,i)=>({title,id:String(i),grade:i===2?'دهم':'',subject:i===2?'شیمی':'فیزیک',active:true,owned:i!==3,topics:[{title:'درس '+i,id:'t'+i}]}))
  vi.mocked(api).mockImplementation(async path=>path.endsWith('/books')?books as never:path.endsWith('/planner-topics')?[{id:'one',grade:'یازدهم',is_leaf:true,title:'حرکت',path:'حرکت',subject:'فیزیک'}] as never:path==='/plans'?[] as never:null as never)
@@ -128,7 +148,8 @@ test('combines owned book topics with calendar selections across back navigation
  fireEvent.click(await modal.findByRole('checkbox'))
  await click('بازگشت')
  expect(modal.queryByText('فیزیک مهمان')).toBeNull()
- expect(modal.getByRole('button',{name:'شیمی دهم متفرقه'})).toBeTruthy()
+ expect(modal.queryByRole('button',{name:'شیمی دهم متفرقه'})).toBeNull()
+ expect(modal.getByRole('button',{name:'فیزیک تمرین'})).toBeTruthy()
  await click('فیزیک تست')
  await click('سایر مباحث')
  fireEvent.click(modal.getByRole('checkbox'))

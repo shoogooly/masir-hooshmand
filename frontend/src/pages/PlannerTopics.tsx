@@ -1,3 +1,4 @@
+import {detectSubjects} from '../utils/subjectColors'
 import {bookTopicLabel,bookLabel,bookName} from '../utils/bookTopicLabel'
 import {useEffect,useRef,useState} from 'react'
 import {createPortal} from 'react-dom'
@@ -12,7 +13,7 @@ export type RangeSelection={
   title:string;calendar_topic_ids?:string[];book_topic_id?:string;book_question_count?:number;book_allocations?:Allocation[]
 }
 type Props={
-  grades:string[];subject:string;books:LibraryBook[];topics:PlannerTopic[]
+  grades:string[];subject:string;explicitSubject?:string;books:LibraryBook[];topics:PlannerTopic[]
   item:RangeSelection;onSave:(selection:RangeSelection)=>void;onClose:()=>void
 }
 const fa=(n:number)=>n.toLocaleString('fa-IR')
@@ -23,7 +24,24 @@ const chapterOf=(t:BookTopic,calendar:PlannerTopic[])=>{
   return t.chapter?.trim()||(path.length>2?path[1]:'')||'سایر مباحث'
 }
 
-export default function PlannerBooks({grades,subject,books,topics,item,onSave,onClose}:Props){
+// Use the current text rather than a previous color choice. Android also has a separate lesson input.
+function rangeBooks(books:LibraryBook[],title:string,explicitSubject=''){
+  const firstLine=title.split('\n')[0]
+  const matches=detectSubjects(firstLine)
+  const subjects=matches.length?matches:detectSubjects(title+' '+explicitSubject)
+  if(subjects.length>1)return books
+  if(subjects.length===1){
+    const id=subjects[0].id
+    return books.filter(b=>detectSubjects(b.subject?.trim()||b.title).some(s=>s.id===id))
+  }
+  const words=(text:string)=>' '+text.replace(/[يك]/g,c=>c==='ي'?'ی':'ک').replace(/[^\p{L}]+/gu,' ').trim()+' '
+  const input=words(firstLine+' '+explicitSubject)
+  const custom=[...new Set(books.map(b=>b.subject?.trim()).filter(name=>name&&name!=='عمومی'&&input.includes(words(name))))]
+  return custom.length===1?books.filter(b=>b.subject?.trim()===custom[0]):books
+}
+
+export default function PlannerBooks({grades,subject,explicitSubject,books,topics,item,onSave,onClose}:Props){
+  const visibleBooks=rangeBooks(books,item.title,explicitSubject)
   const dialog=useRef<HTMLDialogElement>(null)
   const [grade,setGrade]=useState('')
   const [bookId,setBook]=useState('')
@@ -122,9 +140,9 @@ export default function PlannerBooks({grades,subject,books,topics,item,onSave,on
           <GraduationCap size={24}/>{g}
         </button>)}</div>
         <h3>کتاب‌های دانش‌آموز</h3>
-        <div className="pt-sources">{books.map(b=><button type="button" key={b.id} aria-label={bookLabel(b)} onClick={()=>setBook(b.id)}>
+        <div className="pt-sources">{visibleBooks.map(b=><button type="button" key={b.id} aria-label={bookLabel(b)} onClick={()=>setBook(b.id)}>
           <BookOpen/><span>{bookLabel(b)}</span><ChevronLeft/>
-        </button>)}{!books.length&&<p>برای این درس کتابی ثبت نشده است.</p>}</div></>:
+        </button>)}{!visibleBooks.length&&<p>برای این درس کتابی ثبت نشده است.</p>}</div></>:
         !chapter?<div className="pt-sources">{[...groups.keys()].sort((a,b)=>a.localeCompare(b,'fa',{numeric:true})).map(name=>
           <button type="button" key={name} onClick={()=>setChapter(name)}><BookOpen/>{name}<ChevronLeft/></button>)}
           {!groups.size&&<p>هنوز مبحثی برای این کتاب ثبت نشده است.</p>}</div>:
