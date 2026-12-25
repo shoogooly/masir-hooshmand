@@ -19,8 +19,8 @@ def activity_allocations(activity):
 def catalog(db,student_id=None,exclude_plan_id=None):
     visibility=(Book.created_for_student_id.is_(None) if student_id is None else
                 or_(Book.created_for_student_id.is_(None),Book.created_for_student_id==student_id))
-    books=db.scalars(select(Book).where(visibility).order_by(Book.title,Book.publication_year.desc())).all()
-    topics=db.scalars(select(BookTopic).order_by(BookTopic.title)).all()
+    books=db.scalars(select(Book).where(visibility,Book.deleted.is_(False)).order_by(Book.title,Book.publication_year.desc())).all()
+    topics=db.scalars(select(BookTopic).where(BookTopic.deleted.is_(False)).order_by(BookTopic.title)).all()
     owned={row.book_id:row.owned for row in db.scalars(select(StudentBook).where(StudentBook.student_id==student_id)).all()} if student_id else {}
     done=defaultdict(int);reserved=defaultdict(int);assigned_count=defaultdict(int)
     assigned_questions=defaultdict(int);reported_questions=defaultdict(int)

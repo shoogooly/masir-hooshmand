@@ -1,4 +1,4 @@
-from sqlalchemy import Boolean, ForeignKey, Integer, String
+from sqlalchemy import false, Boolean, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 from app.db.session import Base
 from app.models import TimeMixin, uid
@@ -6,6 +6,7 @@ from app.models import TimeMixin, uid
 class Book(Base,TimeMixin):
     __tablename__="books"
     id: Mapped[str]=mapped_column(String(36),primary_key=True,default=uid)
+    deleted: Mapped[bool]=mapped_column(Boolean,default=False,server_default=false())
     title: Mapped[str]=mapped_column(String(60))
     subject: Mapped[str]=mapped_column(String(120),default="",server_default="")
     grade: Mapped[str]=mapped_column(String(40),default="",server_default="")
@@ -17,6 +18,7 @@ class BookTopic(Base,TimeMixin):
     __tablename__="book_topics"
     id: Mapped[str]=mapped_column(String(36),primary_key=True,default=uid)
     book_id: Mapped[str]=mapped_column(ForeignKey("books.id"),index=True)
+    deleted: Mapped[bool]=mapped_column(Boolean,default=False,server_default=false())
     title: Mapped[str]=mapped_column(String(60))
     calendar_topic_id: Mapped[str]=mapped_column(String(36),default="",server_default="")
     chapter: Mapped[str]=mapped_column(String(80),default="",server_default="")

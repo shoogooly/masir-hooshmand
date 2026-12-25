@@ -7,7 +7,7 @@ import {api} from '../api'
 vi.mock('../api',()=>({api:vi.fn()}))
 let client:QueryClient
 const book={id:'b1',title:'فیزیک خیلی سبز',publication_year:1405,active:true,owned:false,topics:[{id:'t1',title:'حرکت‌شناسی',question_type:'test',question_count:100,completed:30,remaining:70,reserved:20,available:50}]}
-afterEach(()=>{cleanup();client?.clear();vi.clearAllMocks()})
+afterEach(()=>{cleanup();client?.clear();vi.restoreAllMocks();vi.clearAllMocks()})
 function show(mode:'admin'|'student'|'advisor'){
  vi.mocked(api).mockImplementation(async(path)=>path==='/academic-calendar/topics-catalog'?[] as never:[book] as never)
  client=new QueryClient({defaultOptions:{queries:{retry:false},mutations:{retry:false}}})
@@ -45,9 +45,27 @@ test('admin creates books and topics with numeric inventory',async()=>{
  await waitFor(()=>expect(api).toHaveBeenCalledWith('/books',{method:'POST',body:JSON.stringify({title:'زیست',subject:'زیست',grade:'یازدهم',publication_year:1405,active:true})}))
  fireEvent.click(screen.getByRole('button',{name:/فیزیک خیلی سبز/}))
  fireEvent.click(screen.getByRole('button',{name:'اضافه کردن مبحث'}))
- fireEvent.change(screen.getAllByLabelText('عنوان مبحث')[1],{target:{value:'دینامیک'}})
+ fireEvent.change(screen.getAllByLabelText('مبحث')[1],{target:{value:'دینامیک'}})
  fireEvent.change(screen.getAllByLabelText('تعداد سؤال')[1],{target:{value:'80'}})
  fireEvent.change(screen.getAllByLabelText('نوع سؤال')[1],{target:{value:'written'}})
  fireEvent.click(screen.getByRole('button',{name:'افزودن مبحث'}))
- await waitFor(()=>expect(api).toHaveBeenCalledWith('/books/b1/topics',{method:'POST',body:JSON.stringify({title:'دینامیک',chapter:'',calendar_topic_id:'',question_count:80,question_type:'written'})}))
+ await waitFor(()=>expect(api).toHaveBeenCalledWith('/books/b1/topics',{method:'POST',body:JSON.stringify({title:'دینامیک',chapter:'',question_count:80,question_type:'written'})}))
+})
+
+test('admin can add another topic in the same chapter and confirm removals',async()=>{
+ show('admin')
+ fireEvent.click(await screen.findByRole('button',{name:/فیزیک خیلی سبز/}))
+ expect(screen.queryByText('مبحث مرتبط از تقویم آموزشی')).toBeNull()
+ fireEvent.change(screen.getByLabelText('فصل یا درس'),{target:{value:'درس ۱'}})
+ fireEvent.click(screen.getByRole('button',{name:'افزودن سرفصل جدید'}))
+ expect(screen.getAllByDisplayValue('درس ۱')).toHaveLength(2)
+ fireEvent.click(screen.getByRole('button',{name:'انصراف'}))
+ const confirm=vi.spyOn(window,'confirm').mockReturnValue(false)
+ fireEvent.click(screen.getByRole('button',{name:'حذف کتاب'}))
+ expect(api).not.toHaveBeenCalledWith('/books/b1',{method:'DELETE'})
+ confirm.mockReturnValue(true)
+ fireEvent.click(screen.getByRole('button',{name:'حذف مبحث'}))
+ await waitFor(()=>expect(api).toHaveBeenCalledWith('/books/b1/topics/t1',{method:'DELETE'}))
+ fireEvent.click(screen.getByRole('button',{name:'حذف کتاب'}))
+ await waitFor(()=>expect(api).toHaveBeenCalledWith('/books/b1',{method:'DELETE'}))
 })

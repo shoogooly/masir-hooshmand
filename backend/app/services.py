@@ -99,7 +99,6 @@ def seed_database(db: Session):
                                  status="active", onboarding_step="completed", is_admin_mfa_enabled=False)
             db.add(primary_admin)
         else:
-            primary_admin.full_name = "فرید رضازاده"
             primary_admin.role = "super_admin"
             primary_admin.status = "active"
             primary_admin.deleted_at = None
@@ -126,8 +125,7 @@ def seed_database(db: Session):
             db.add(User(phone="09399506609", full_name="فرید رضازاده", role="super_admin",
                         status="active", onboarding_step="completed", is_admin_mfa_enabled=False))
             changed = True
-        elif primary_admin.role != "super_admin" or primary_admin.status != "active" or primary_admin.full_name != "فرید رضازاده":
-            primary_admin.full_name = "فرید رضازاده"
+        elif primary_admin.role != "super_admin" or primary_admin.status != "active":
             primary_admin.role = "super_admin"
             primary_admin.status = "active"
             primary_admin.onboarding_step = "completed"

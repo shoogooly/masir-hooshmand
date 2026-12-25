@@ -66,26 +66,49 @@ def may_edit_book(db,book,user):
         return
     raise HTTPException(403,"فقط کتاب اختصاصی دانش‌آموز خودتان را می‌توانید ویرایش کنید")
 
+def editable_book(db,book_id,user):
+    book=db.get(Book,book_id)
+    if not book or book.deleted:raise HTTPException(404,"کتاب یافت نشد")
+    may_edit_book(db,book,user)
+    return book
+
+def existing_topic(db,book_id,topic_id):
+    topic=db.get(BookTopic,topic_id)
+    if not topic or topic.deleted or topic.book_id!=book_id:
+        raise HTTPException(404,"مبحث یافت نشد")
+    return topic
+
+@router.delete("/books/{book_id}")
+def delete_book(book_id:str,user=Depends(roles("advisor","super_admin")),db=Depends(get_db)):
+    book=editable_book(db,book_id,user)
+    book.deleted=True
+    audit(db,user.id,"book.deleted","book",book_id)
+    db.commit()
+    return ok({"id":book_id})
+
+@router.delete("/books/{book_id}/topics/{topic_id}")
+def delete_topic(book_id:str,topic_id:str,user=Depends(roles("advisor","super_admin")),db=Depends(get_db)):
+    editable_book(db,book_id,user)
+    topic=existing_topic(db,book_id,topic_id)
+    topic.deleted=True
+    audit(db,user.id,"book_topic.deleted","book_topic",topic_id)
+    db.commit()
+    return ok({"id":topic_id})
+
 @router.put("/books/{book_id}")
 def update_book(book_id:str,payload:BookInput,user=Depends(roles("advisor","super_admin")),db=Depends(get_db)):
-    row=db.get(Book,book_id)
-    if not row:raise HTTPException(404,"کتاب یافت نشد")
-    may_edit_book(db,row,user)
+    row=editable_book(db,book_id,user)
     for key,value in payload.model_dump(exclude_unset=True).items():setattr(row,key,value)
     db.commit();return ok({"id":row.id})
 @router.post("/books/{book_id}/topics")
 def create_topic(book_id:str,payload:TopicInput,user=Depends(roles("advisor","super_admin")),db=Depends(get_db)):
-    book=db.get(Book,book_id)
-    if not book:raise HTTPException(404,"کتاب یافت نشد")
-    may_edit_book(db,book,user)
+    book=editable_book(db,book_id,user)
     validate_calendar_link(db,book,payload.calendar_topic_id)
     row=BookTopic(book_id=book_id,**payload.model_dump());db.add(row);db.commit();return ok({"id":row.id})
 @router.put("/books/{book_id}/topics/{topic_id}")
 def update_topic(book_id:str,topic_id:str,payload:TopicInput,user=Depends(roles("advisor","super_admin")),db=Depends(get_db)):
-    row=db.get(BookTopic,topic_id)
-    if not row or row.book_id!=book_id:raise HTTPException(404,"مبحث یافت نشد")
-    book=db.get(Book,book_id)
-    may_edit_book(db,book,user)
+    book=editable_book(db,book_id,user)
+    row=existing_topic(db,book_id,topic_id)
     validate_calendar_link(db,book,payload.calendar_topic_id)
     for key,value in payload.model_dump(exclude_unset=True).items():setattr(row,key,value)
     db.commit();return ok({"id":row.id})
@@ -98,7 +121,7 @@ def validate_calendar_link(db,book,topic_id):
 @router.put("/books/{book_id}/ownership")
 def set_ownership(book_id:str,payload:Ownership,user=Depends(roles("student")),db=Depends(get_db)):
     book=db.get(Book,book_id)
-    if not book or book.created_for_student_id not in (None,user.id):
+    if not book or book.deleted or book.created_for_student_id not in (None,user.id):
         raise HTTPException(404,"کتاب یافت نشد")
     return change_ownership(db,user.id,book,payload.owned,user.id)
 
@@ -107,7 +130,7 @@ def advisor_set_ownership(student_id:str,book_id:str,payload:Ownership,
                           user=Depends(roles("advisor","super_admin")),db=Depends(get_db)):
     require_student(db,student_id,user)
     book=db.get(Book,book_id)
-    if not book or book.created_for_student_id not in (None,student_id):
+    if not book or book.deleted or book.created_for_student_id not in (None,student_id):
         raise HTTPException(404,"کتاب یافت نشد")
     return change_ownership(db,student_id,book,payload.owned,user.id)
 

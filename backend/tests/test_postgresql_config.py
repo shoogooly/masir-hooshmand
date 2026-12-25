@@ -26,6 +26,7 @@ def test_production_seed_creates_unpriced_plans_without_overwriting_prices(tmp_p
         assert {plan.period for plan in plans} == {"monthly", "quarterly", "yearly", "referral_free"}
         assert all(plan.price == 0 and plan.referral_price == 0 and not plan.active for plan in plans)
         monthly = next(plan for plan in plans if plan.period == "monthly")
+        users[0].full_name = "مدیریت مهیاد"
         monthly.price = 250000
         monthly.active = True
         free = db.get(SubscriptionPlan, "referral-free")
@@ -33,6 +34,7 @@ def test_production_seed_creates_unpriced_plans_without_overwriting_prices(tmp_p
         free.duration_days, free.active = 14, True
         db.commit()
         services.seed_database(db)
+        assert db.get(User, users[0].id).full_name == "مدیریت مهیاد"
         updated = db.scalars(select(SubscriptionPlan)).all()
         assert len(updated) == 4
         assert db.get(SubscriptionPlan, monthly.id).price == 250000

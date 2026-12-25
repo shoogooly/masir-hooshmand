@@ -236,3 +236,22 @@ def test_multiple_chapters_per_activity(env):
     parts[1]["count"]=14
     activity["book_question_count"]=26
     assert advisor.post("/api/v1/plans",headers=ah,json=payload).status_code==200
+
+
+def test_catalog_removal_permissions_and_visibility(env):
+    s,a,m,sh,ah,mh,sid,_=env
+    bid,tid=make_book(m,mh)
+    other,_=make_book(m,mh,"کتاب دوم")
+    path=f"/api/v1/books/{bid}"
+    topic=f"{path}/topics/{tid}"
+    assert s.put(path+"/ownership",headers=sh,json={"owned":True}).status_code==200
+    assert a.delete(path,headers=ah).status_code==403
+    assert a.delete(topic,headers=ah).status_code==403
+    assert m.delete(f"/api/v1/books/{other}/topics/{tid}",headers=mh).status_code==404
+    assert m.delete(topic,headers=mh).status_code==200
+    assert m.delete(topic,headers=mh).status_code==404
+    assert next(b for b in s.get("/api/v1/books").json()["data"] if b["id"]==bid)["topics"]==[]
+    assert m.delete(path,headers=mh).status_code==200
+    assert s.put(path+"/ownership",headers=sh,json={"owned":True}).status_code==404
+    for client,url in [(s,"/api/v1/books"),(m,"/api/v1/books"),(a,f"/api/v1/advisors/students/{sid}/books")]:
+        assert bid not in {b["id"] for b in client.get(url).json()["data"]}
