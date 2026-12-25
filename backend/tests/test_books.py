@@ -102,9 +102,13 @@ def test_books_reports_inventory_and_idempotency(env):
     assert topic()["completed"]==20
     assert s.put(report,headers=sh,json={"version":3,"status":"not_done"}).status_code==200
     assert topic()["completed"]==0
-    assert s.put(report,headers=sh,json={"version":4,"status":"done","question_count":100}).status_code==200
+    assert s.put(report,headers=sh,json={"version":4,"status":"done","question_count":135,"actual_minutes":90}).status_code==200
     assert topic()["remaining"]==0
-    assert a.post("/api/v1/plans",headers=ah,json=payload).status_code==422
+    assert topic()["reported_questions"]==135
+    repeated=a.post("/api/v1/plans",headers=ah,json=payload)
+    assert repeated.status_code==200,repeated.text
+    repeated_id=repeated.json()["data"]["id"]
+    assert a.post(f"/api/v1/plans/{repeated_id}/publish",headers=ah).status_code==200
     books=a.get(f"/api/v1/advisors/students/{sid}/books").json()["data"]
     assert next(b for b in books if b["id"]==bid)["topics"][0]["remaining"]==0
 
@@ -179,7 +183,7 @@ def test_ai_draft_uses_owned_topic_and_rejects_exhausted_or_foreign_id(env,monke
     assert row["book_topic_id"]==tid and "فیزیک خیلی سبز" in row["title"] and "30" in row["title"]
     from app.book_service import validate_allocations
     with SessionLocal() as db:
-        with pytest.raises(Exception):validate_allocations(db,sid,[{"book_topic_id":tid,"book_question_count":31}])
+        validate_allocations(db,sid,[{"book_topic_id":tid,"book_question_count":31}])
         with pytest.raises(Exception):validate_allocations(db,"someone-else",[{"book_topic_id":tid,"book_question_count":1}])
 
 def test_range_error_details(monkeypatch):
@@ -199,7 +203,7 @@ def test_range_error_details(monkeypatch):
     response = asyncio.run(http_error(Request({"type": "http", "headers": []}), exc.value))
     assert response.status_code == 422
     details = json.loads(response.body)["error"]["details"]
-    assert [d["loc"] for d in details] == [["book_topic_id", "a"], ["book_topic_id", "missing"]]
+    assert [d["loc"] for d in details] == [["book_topic_id", "missing"]]
 
 
 def test_multiple_chapters_per_activity(env):
@@ -231,4 +235,4 @@ def test_multiple_chapters_per_activity(env):
     assert [rows[t]["reported_questions"] for t in (first,second)]==[6,4]
     parts[1]["count"]=14
     activity["book_question_count"]=26
-    assert advisor.post("/api/v1/plans",headers=ah,json=payload).status_code==422
+    assert advisor.post("/api/v1/plans",headers=ah,json=payload).status_code==200

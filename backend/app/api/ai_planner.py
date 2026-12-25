@@ -125,8 +125,8 @@ def generate_draft(student_id:str,payload:DraftRequest,user=Depends(roles("advis
             "make a conservative draft and list assumptions and necessary advisor checks in cautions. "
             "Use available_books to assign question practice only from books this student owns. "
             "For each book exercise set book_topic_id to the exact supplied topic id and book_question_count to the assigned count. "
-            "Never exceed the topic available count across all seven days combined; skip exhausted topics. "
-            "Completed and reserved questions are unavailable. Do not invent book IDs, topics or question stocks. "
+            "Prefer new questions, but allow repeated practice even for exhausted topics. "
+            "Do not invent book IDs, topics or question stocks. "
             "For reading or non-book study use empty book_topic_id and zero book_question_count. "
             "Do not fabricate exam dates, textbook pages or chapters. Provide Persian rationale and a weekly mission. "
             "This response will be reviewed and edited by the human advisor; nothing is published.",

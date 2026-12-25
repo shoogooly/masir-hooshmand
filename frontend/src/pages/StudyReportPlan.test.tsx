@@ -23,18 +23,36 @@ test('conditional activity form saves optional values and restores saved report'
  fireEvent.click(screen.getByRole('button',{name:'انجام شد'}))
  expect(screen.getByText('آفرین!')).toBeTruthy()
  expect(screen.queryByLabelText('درست')).toBeNull()
+ fireEvent.change(screen.getByLabelText('ساعت مطالعه'),{target:{value:'۱'}})
+ fireEvent.change(screen.getByLabelText('دقیقه مطالعه'),{target:{value:'۳۰'}})
  fireEvent.change(screen.getByLabelText('چند سؤال حل کردی؟'),{target:{value:'10'}})
  fireEvent.change(screen.getByLabelText('درست'),{target:{value:'6'}})
  fireEvent.change(screen.getByLabelText('توضیحات'),{target:{value:'با تمرکز مطالعه کردم'}})
- data.activities.a={version:1,values:{status:'done',question_count:10,correct:6,quality:'با تمرکز مطالعه کردم'}}
+ data.activities.a={version:1,values:{status:'done',actual_minutes:90,question_count:10,correct:6,quality:'با تمرکز مطالعه کردم'}}
  fireEvent.click(screen.getByRole('button',{name:'ثبت گزارش'}))
  expect(await screen.findByText('گزارشت ثبت شد ✨')).toBeTruthy()
  const call=vi.mocked(api).mock.calls.find(([,opts])=>opts?.method==='PUT')!
  const body=JSON.parse(String(call[1]?.body))
  expect(body.status).toBe('done')
+ expect(body.actual_minutes).toBe(90)
  expect(body.correct).toBe(6)
  cleanup();qc.clear();setup(data)
  expect((await screen.findByLabelText('درست') as HTMLInputElement).value).toBe('6')
+ expect((screen.getByLabelText('ساعت مطالعه') as HTMLInputElement).value).toBe('1')
+ expect((screen.getByLabelText('دقیقه مطالعه') as HTMLInputElement).value).toBe('30')
+})
+test('study duration rejects an invalid minute part and totals over 24 hours',async()=>{
+ setup(initial())
+ await screen.findByText(/بدون محدودیت زمانی/)
+ fireEvent.click(screen.getByRole('button',{name:'انجام شد'}))
+ const submit=screen.getByRole('button',{name:'ثبت گزارش'})
+ for(const [hours,minutes] of [['1','60'],['24','1']]){
+  fireEvent.change(screen.getByLabelText('ساعت مطالعه'),{target:{value:hours}})
+  fireEvent.change(screen.getByLabelText('دقیقه مطالعه'),{target:{value:minutes}})
+  fireEvent.click(submit)
+  expect(screen.getByText(/دقیقه باید بین/)).toBeTruthy()
+ }
+ expect(vi.mocked(api).mock.calls.some(([,opts])=>opts?.method==='PUT')).toBe(false)
 })
 test('not done shows only reason and daily report can save just one field',async()=>{
  const data=initial();setup(data)

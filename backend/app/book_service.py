@@ -75,9 +75,8 @@ def validate_allocations(db,student_id,activities,lock=False,exclude_plan_id=Non
         # Serialize publication against another publication or ownership change.
         db.execute(update(StudentBook).where(StudentBook.student_id==student_id).values(updated_at=utcnow()))
     books=inventory(db,student_id,exclude_plan_id)
-    available={t["id"]:t for b in books for t in b["topics"]}
     owners={t["id"]:b.get("id") for b in books for t in b["topics"]}
-    requested=defaultdict(int)
+    requested={}
     for index,item in enumerate(activities):
         parts=item.get("book_allocations",[])
         if not isinstance(parts,list) or len(parts)>20:
@@ -106,17 +105,9 @@ def validate_allocations(db,student_id,activities,lock=False,exclude_plan_id=Non
             continue
         if count<1:raise HTTPException(422,"تعداد سؤال‌های بازه را وارد کنید")
         for part in allocations(item):
-            requested[part["topic_id"]]+=part["count"]
-    # Publication may reload activities in a different order. Identify the whole
-    # allocation by topic, including ranges on other days.
-    errors = []
-    for topic, count in requested.items():
-        if topic not in available:
-            message = "مبحث انتخاب‌شده در کتاب‌های فعلی این دانش‌آموز نیست"
-        elif count > available[topic]["available"]:
-            message = f'تعداد سؤال‌های برنامه از موجودی قابل برنامه‌ریزی مبحث «{available[topic]["title"]}» بیشتر است'
-        else:
-            continue
-        errors.append({"loc": ["book_topic_id", topic], "msg": message})
+            requested[part["topic_id"]]=None
+    # Repeated practice can exceed a book's question count. Only ownership is required.
+    errors = [{"loc": ["book_topic_id", topic], "msg": "مبحث انتخاب‌شده در کتاب‌های فعلی این دانش‌آموز نیست"}
+              for topic in requested if topic not in owners]
     if errors:
         raise HTTPException(422, {"message": errors[0]["msg"], "details": errors})

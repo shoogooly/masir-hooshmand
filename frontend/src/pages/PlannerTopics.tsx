@@ -131,7 +131,7 @@ export default function PlannerBooks({grades,subject,books,topics,item,onSave,on
           <thead><tr><th>مبحث</th><th>کل سؤال</th><th>داده‌شده</th><th>گزارش‌شده</th><th>تعداد این بازه</th></tr></thead>
           <tbody>{visible.map(t=><tr key={t.id} aria-selected={t.id in counts}>
             <th scope="row"><label><input type="checkbox" checked={t.id in counts} onChange={e=>changeCount(t.id,e.target.checked?'':undefined)}/>{t.title}</label>
-              <small>قابل برنامه‌ریزی {fa(t.available||0)}</small></th>
+              <small>باقی‌مانده {fa(t.available||0)} · تکرار مجاز</small></th>
             <td>{fa(t.question_count||0)}</td><td>{fa(t.assigned_questions??0)}</td><td>{fa(t.reported_questions??0)}</td>
             <td><input aria-label={'تعداد سؤال '+t.title} inputMode="numeric" dir="ltr" value={counts[t.id]??''} onChange={e=>changeCount(t.id,e.target.value)}/></td>
           </tr>)}</tbody>

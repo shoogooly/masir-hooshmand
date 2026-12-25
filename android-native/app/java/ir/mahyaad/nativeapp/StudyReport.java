@@ -41,7 +41,7 @@ final class StudyReport {
             JSONObject values = obj(record[0], "values");
             MainActivity.Job<JSONObject> payload;
             if ("done".equals(status)) {
-                EditText minutes = field(app, editor, values, "actual_minutes", app.studentCopy("مدت مطالعه به دقیقه","چند دقیقه درس خوندی؟"), NUMBER);
+                StudyDuration duration = new StudyDuration(app, editor, values);
                 EditText count = field(app, editor, values, "question_count", "چند سؤال حل کردی؟", NUMBER);
                 EditText correct = field(app, editor, values, "correct", app.studentCopy("درست","درست‌ها"), NUMBER);
                 EditText wrong = field(app, editor, values, "wrong", app.studentCopy("غلط","غلط‌ها"), NUMBER);
@@ -51,7 +51,7 @@ final class StudyReport {
                     Integer total = integer(count, 0, 10000);
                     Integer right = integer(correct, 0, 10000), incorrect = integer(wrong, 0, 10000), blank = integer(unanswered, 0, 10000);
                     if (zero(right) + zero(incorrect) + zero(blank) > zero(total)) throw new IllegalArgumentException();
-                    return json("version", record[0].optInt("version"), "status", status, "actual_minutes", integer(minutes, 0, 1440),
+                    return json("version", record[0].optInt("version"), "status", status, "actual_minutes", duration.totalMinutes(),
                         "question_count", total, "correct", right, "wrong", incorrect, "unanswered", blank, "quality", value(quality));
                 };
             } else {
@@ -133,7 +133,7 @@ final class StudyReport {
         LinearLayout completed = app.column(), skipped = app.column();
         form.addView(completed);
         form.addView(skipped);
-        EditText minutes = field(app, completed, values, "actual_minutes", app.studentCopy("مدت مطالعه به دقیقه","چند دقیقه درس خوندی؟"), NUMBER);
+        StudyDuration duration = new StudyDuration(app, completed, values);
         EditText count = field(app, completed, values, "question_count", "تعداد سؤال", NUMBER);
         EditText correct = field(app, completed, values, "correct", app.studentCopy("درست","درست‌ها"), NUMBER);
         EditText wrong = field(app, completed, values, "wrong", app.studentCopy("غلط","غلط‌ها"), NUMBER);
@@ -158,9 +158,33 @@ final class StudyReport {
             Integer right = integer(correct, 0, 10000), incorrect = integer(wrong, 0, 10000), blank = integer(unanswered, 0, 10000);
             int attempted = zero(right) + zero(incorrect) + zero(blank);
             if (attempted > zero(total)) throw new IllegalArgumentException();
-            return json("version", version, "status", "done", "actual_minutes", integer(minutes, 0, 1440),
+            return json("version", version, "status", "done", "actual_minutes", duration.totalMinutes(),
                 "question_count", total, "correct", right, "wrong", incorrect, "unanswered", blank, "quality", value(quality));
         });
+    }
+
+    private static final class StudyDuration {
+        final EditText hours, minutes;
+
+        StudyDuration(MainActivity app, LinearLayout form, JSONObject values) {
+            int total = values.optInt("actual_minutes", -1);
+            LinearLayout row = new LinearLayout(app);
+            form.addView(row);
+            LinearLayout hourColumn = app.column(), minuteColumn = app.column();
+            for (LinearLayout column : new LinearLayout[]{hourColumn, minuteColumn}) {
+                row.addView(column, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+            }
+            hours = app.field(hourColumn, "ساعت مطالعه", total < 0 ? "" : String.valueOf(total / 60), NUMBER);
+            minutes = app.field(minuteColumn, "دقیقه مطالعه", total < 0 ? "" : String.valueOf(total % 60), NUMBER);
+        }
+
+        Integer totalMinutes() {
+            Integer h = integer(hours, 0, 24), m = integer(minutes, 0, 59);
+            if (h == null && m == null) return null;
+            int total = (h == null ? 0 : h * 60) + (m == null ? 0 : m);
+            if (total > 1440) throw new IllegalArgumentException();
+            return total;
+        }
     }
 
     private static EditText field(MainActivity app, LinearLayout form, JSONObject values, String key, String title, int mask) {
