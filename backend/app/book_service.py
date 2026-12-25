@@ -56,7 +56,7 @@ def catalog(db,student_id=None,exclude_plan_id=None):
         for t in topics:
             if t.book_id!=book.id:continue
             remaining=max(0,t.question_count-done[t.id])
-            rows.append({"id":t.id,"title":t.title,"chapter":t.chapter,"question_type":t.question_type,"question_count":t.question_count,
+            rows.append({"id":t.id,"title":t.title,"chapter":t.chapter,"subtitle":t.subtitle,"question_type":t.question_type,"question_count":t.question_count,
                 "calendar_topic_id":t.calendar_topic_id,
                 "completed":done[t.id],"remaining":remaining,"reserved":reserved[t.id],
                 "assigned_count":assigned_count[t.id],

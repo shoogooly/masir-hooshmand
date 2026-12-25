@@ -255,3 +255,19 @@ def test_catalog_removal_permissions_and_visibility(env):
     assert s.put(path+"/ownership",headers=sh,json={"owned":True}).status_code==404
     for client,url in [(s,"/api/v1/books"),(m,"/api/v1/books"),(a,f"/api/v1/advisors/students/{sid}/books")]:
         assert bid not in {b["id"] for b in client.get(url).json()["data"]}
+
+
+def test_optional_topic_subtitle_round_trip(env):
+    _,_,admin,_,_,headers,_,_=env
+    bid,tid=make_book(admin,headers)
+    path=f"/api/v1/books/{bid}/topics"
+    def topics():
+        books=admin.get("/api/v1/books",headers=headers).json()["data"]
+        return {t["id"]:t["subtitle"] for b in books if b["id"]==bid for t in b["topics"]}
+    assert topics()=={tid:None}
+    data={"title":"حرکت","question_type":"test","question_count":10}
+    assert admin.put(f"{path}/{tid}",headers=headers,json={**data,"subtitle":"شتاب"}).status_code==200
+    assert admin.put(f"{path}/{tid}",headers=headers,json=data).status_code==200
+    new=admin.post(path,headers=headers,json={**data,"subtitle":""})
+    assert new.status_code==200
+    assert topics()=={tid:"شتاب",new.json()["data"]["id"]:""}

@@ -2,12 +2,16 @@
 
 .books-page .book-assignment{white-space:nowrap;flex:none;padding:9px 13px;font-size:13px}.books-page .book-remove{color:#a63249;border-color:#edb6c0;background:#fff7f8}.books-page .book-heading{flex-wrap:wrap}.books-page .book-toggle{min-width:180px}@media(max-width:650px){.books-page .book-assignment{width:auto}}
 
-.books-page .book-topic-form label:nth-child(2){flex:1;min-width:145px}
+.books-page .book-topic-names{display:flex;align-items:end;gap:8px;flex:1 1 270px;min-width:0}
+.books-page .book-topic-form .book-topic-names label{flex:1;min-width:0}
+.books-page .book-topic-names input{width:100%;box-sizing:border-box}
+.content-page.books-page .book-content .book-add-topic.btn.btn-primary{background:#087856;color:white;border:1px solid #087856;box-shadow:0 5px 14px #08785630;min-height:44px;padding:10px 19px;font-size:15px;margin-top:12px}
+.content-page.books-page .book-content .book-add-topic.btn.btn-primary:hover{background:#056146;border-color:#056146}
 .books-page .book-topic-form .topic-plus{width:40px;height:40px;padding:0;display:grid;place-items:center}
 .books-page .book-topic-form input[type=number]{width:100px}
 .books-page .book-draft{background:#f5f9ff;border-radius:10px;padding:0 10px}
 .books-page .book-remove{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px}
 @media(max-width:650px){
- .books-page .book-topic-form label:first-child{flex-basis:100%}
+ .books-page .book-topic-form>label:first-child,.books-page .book-topic-names{flex-basis:100%}
  .books-page .book-topic-form input[type=number]{width:100%}
 }

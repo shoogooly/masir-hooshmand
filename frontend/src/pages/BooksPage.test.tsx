@@ -52,13 +52,18 @@ test('admin creates books and topics with numeric inventory',async()=>{
  await waitFor(()=>expect(api).toHaveBeenCalledWith('/books/b1/topics',{method:'POST',body:JSON.stringify({title:'دینامیک',chapter:'',question_count:80,question_type:'written'})}))
 })
 
-test('admin can add another topic in the same chapter and confirm removals',async()=>{
+test('plus adds only a subtitle and new topics inherit the field without copying its value',async()=>{
  show('admin')
  fireEvent.click(await screen.findByRole('button',{name:/فیزیک خیلی سبز/}))
  expect(screen.queryByText('مبحث مرتبط از تقویم آموزشی')).toBeNull()
  fireEvent.change(screen.getByLabelText('فصل یا درس'),{target:{value:'درس ۱'}})
- fireEvent.click(screen.getByRole('button',{name:'افزودن سرفصل جدید'}))
- expect(screen.getAllByDisplayValue('درس ۱')).toHaveLength(2)
+ fireEvent.click(screen.getByRole('button',{name:'افزودن زیرعنوان مبحث'}))
+ expect(screen.getAllByLabelText('مبحث')).toHaveLength(1)
+ fireEvent.change(screen.getByLabelText('زیرعنوان مبحث'),{target:{value:'شتاب'}})
+ fireEvent.click(screen.getByRole('button',{name:'ذخیره مبحث'}))
+ await waitFor(()=>expect(api).toHaveBeenCalledWith('/books/b1/topics/t1',{method:'PUT',body:JSON.stringify({title:'حرکت‌شناسی',chapter:'درس ۱',subtitle:'شتاب',question_count:100,question_type:'test'})}))
+ fireEvent.click(screen.getByRole('button',{name:'اضافه کردن مبحث'}))
+ expect(screen.getAllByLabelText('زیرعنوان مبحث').map(el=>(el as HTMLInputElement).value)).toEqual(['شتاب',''])
  fireEvent.click(screen.getByRole('button',{name:'انصراف'}))
  const confirm=vi.spyOn(window,'confirm').mockReturnValue(false)
  fireEvent.click(screen.getByRole('button',{name:'حذف کتاب'}))
@@ -68,4 +73,32 @@ test('admin can add another topic in the same chapter and confirm removals',asyn
  await waitFor(()=>expect(api).toHaveBeenCalledWith('/books/b1/topics/t1',{method:'DELETE'}))
  fireEvent.click(screen.getByRole('button',{name:'حذف کتاب'}))
  await waitFor(()=>expect(api).toHaveBeenCalledWith('/books/b1',{method:'DELETE'}))
+})
+
+test('saved subtitles enable the field for that book only',async()=>{
+ const saved={...book,topics:[{...book.topics[0],subtitle:'شتاب'}]}
+ const other={...book,id:'b2',title:'کتاب دیگر'}
+ show('admin')
+ await screen.findByRole('button',{name:/فیزیک خیلی سبز/})
+ client.setQueryData(['books','admin',undefined],[saved,other])
+ await screen.findByRole('button',{name:/کتاب دیگر/})
+ fireEvent.click(screen.getByRole('button',{name:/فیزیک خیلی سبز/}))
+ fireEvent.click(screen.getByRole('button',{name:'اضافه کردن مبحث'}))
+ expect(screen.getAllByLabelText('زیرعنوان مبحث')).toHaveLength(2)
+ fireEvent.click(screen.getByRole('button',{name:/کتاب دیگر/}))
+ fireEvent.click(screen.getByRole('button',{name:'اضافه کردن مبحث'}))
+ expect(screen.queryByLabelText('زیرعنوان مبحث')).toBeNull()
+})
+
+test('plus changes only the selected row when several drafts are open',async()=>{
+ show('admin')
+ fireEvent.click(await screen.findByRole('button',{name:/فیزیک خیلی سبز/}))
+ const add=screen.getByRole('button',{name:'اضافه کردن مبحث'})
+ fireEvent.click(add)
+ fireEvent.click(add)
+ fireEvent.click(screen.getAllByRole('button',{name:'افزودن زیرعنوان مبحث'})[1])
+ expect(screen.getAllByLabelText('مبحث')).toHaveLength(3)
+ expect(screen.getAllByLabelText('زیرعنوان مبحث')).toHaveLength(1)
+ fireEvent.click(add)
+ expect(screen.getAllByLabelText('زیرعنوان مبحث')).toHaveLength(2)
 })

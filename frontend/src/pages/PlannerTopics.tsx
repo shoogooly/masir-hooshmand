@@ -1,3 +1,4 @@
+import {bookTopicLabel} from '../utils/bookTopicLabel'
 import {useEffect,useRef,useState} from 'react'
 import {createPortal} from 'react-dom'
 import {ArrowRight,BookOpen,Check,ChevronLeft,GraduationCap,Search,X} from 'lucide-react'
@@ -70,7 +71,7 @@ export default function PlannerBooks({grades,subject,books,topics,item,onSave,on
     if(parts.length>20||calendar_topic_ids.length>20)return setWarning('حداکثر ۲۰ مبحث برای هر بازه مجاز است.')
     let title=item.title
     if(selection&&parts.length){
-      const names=[...new Set([...calendarTitles(ids),...selected.map(t=>clean(t.title))])]
+      const names=[...new Set([...calendarTitles(ids),...selected.map(t=>clean(bookTopicLabel(t)))])]
       const written=selected.reduce((sum,t)=>sum+(t.question_type==='written'?Number(counts[t.id]):0),0)
       const quantities=[total>written?fa(total-written)+' تست':'',written?fa(written)+' سؤال تشریحی':''].filter(Boolean).join(' و ')
       title=[lines[0]||selection.subject||subject,names.join('، '),quantities+'، '+clean(selection.title)].join('\n')
@@ -98,7 +99,7 @@ export default function PlannerBooks({grades,subject,books,topics,item,onSave,on
     return ()=>el.close?.()
   },[])
   const calendar=leaves.filter(c=>c.grade===grade&&(c.path.includes(query.trim())||c.title.includes(query.trim())))
-  const visible=(groups.get(chapter)||[]).filter(t=>t.title.includes(query.trim()))
+  const visible=(groups.get(chapter)||[]).filter(t=>bookTopicLabel(t).includes(query.trim()))
   const heading=grade?'تقویم آموزشی · '+grade:chapter||book?.title||'تقویم آموزشی'
   return createPortal(<dialog dir="rtl" aria-label="انتخاب کتاب" className="planner-topics planner-books" ref={dialog}
     onCancel={event=>{event.preventDefault();back()}}>
@@ -130,10 +131,10 @@ export default function PlannerBooks({grades,subject,books,topics,item,onSave,on
         visible.length?<table className="book-totals">
           <thead><tr><th>مبحث</th><th>کل سؤال</th><th>داده‌شده</th><th>گزارش‌شده</th><th>تعداد این بازه</th></tr></thead>
           <tbody>{visible.map(t=><tr key={t.id} aria-selected={t.id in counts}>
-            <th scope="row"><label><input type="checkbox" checked={t.id in counts} onChange={e=>changeCount(t.id,e.target.checked?'':undefined)}/>{t.title}</label>
+            <th scope="row"><label><input type="checkbox" checked={t.id in counts} onChange={e=>changeCount(t.id,e.target.checked?'':undefined)}/>{bookTopicLabel(t)}</label>
               <small>باقی‌مانده {fa(t.available||0)} · تکرار مجاز</small></th>
             <td>{fa(t.question_count||0)}</td><td>{fa(t.assigned_questions??0)}</td><td>{fa(t.reported_questions??0)}</td>
-            <td><input aria-label={'تعداد سؤال '+t.title} inputMode="numeric" dir="ltr" value={counts[t.id]??''} onChange={e=>changeCount(t.id,e.target.value)}/></td>
+            <td><input aria-label={'تعداد سؤال '+bookTopicLabel(t)} inputMode="numeric" dir="ltr" value={counts[t.id]??''} onChange={e=>changeCount(t.id,e.target.value)}/></td>
           </tr>)}</tbody>
         </table>:<p>مبحثی پیدا نشد.</p>}
       </div>

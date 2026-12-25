@@ -25,6 +25,7 @@ class BookInput(BaseModel):
         if not v.strip():raise ValueError("عنوان را وارد کنید")
         return v.strip()
 class TopicInput(BaseModel):
+    subtitle: str | None=Field(default=None,max_length=80)
     chapter: str=Field(default="",max_length=80)
     title: str=Field(min_length=1,max_length=60)
     calendar_topic_id: str=Field(default="",max_length=36)
