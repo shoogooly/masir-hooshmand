@@ -438,6 +438,7 @@ def planner_topics(student_id: str, user: User = Depends(current_user), db: Sess
 
 def selected_topic_ids(db: Session, student_id: str, activities: list[dict]) -> list[list[str]]:
     """Reject foreign topic IDs and keep the structured selection independent of edited text."""
+    from app.book_service import allocations
     requested = []
     for index, item in enumerate(activities):
         ids = item.get("calendar_topic_ids", [])
@@ -445,8 +446,8 @@ def selected_topic_ids(db: Session, student_id: str, activities: list[dict]) -> 
             raise HTTPException(422, {"message": "فهرست مباحث بازه معتبر نیست",
                                       "details": [{"loc": ["activities", index]}]})
         ids = list(dict.fromkeys(ids))
-        if item.get("book_topic_id"):
-            book_topic = db.get(BookTopic, item["book_topic_id"])
+        for part in allocations(item):
+            book_topic = db.get(BookTopic, part["topic_id"])
             if book_topic and book_topic.calendar_topic_id and book_topic.calendar_topic_id not in ids:
                 ids.append(book_topic.calendar_topic_id)
         if len(ids) > 20:

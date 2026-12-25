@@ -39,3 +39,6 @@ dialog.planner-topics{
 .pt-picks{flex-wrap:wrap;margin-top:10px;overflow:auto;max-height:12dvh}
 .pt-picks button{min-height:32px;padding:4px 8px;border-color:#d0ede6;font-size:12px;overflow-wrap:anywhere}
 @media(max-height:500px){.pt-shell{overflow:auto}.pt-scroll{flex:none;overflow:visible}.planner-topics header{position:sticky;top:0}}
+
+.pt-sources .book-grade{margin-inline-start:auto;flex:none;border-radius:20px;padding:4px 10px;background:#fff;color:#245b60;font-size:12px}
+.pt-sources .book-grade+svg{margin-inline-start:0}

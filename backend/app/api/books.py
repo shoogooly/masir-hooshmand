@@ -16,6 +16,7 @@ def ok(data):return {"success":True,"data":data}
 class BookInput(BaseModel):
     title: str=Field(min_length=1,max_length=60)
     subject: str=Field(default="",max_length=120)
+    grade: Literal["","هفتم","هشتم","نهم","دهم","یازدهم","دوازدهم","جامع","پشت کنکوری"]=""
     publication_year: int=Field(ge=1300,le=2100)
     active: bool=True
     @field_validator("title")
@@ -24,6 +25,7 @@ class BookInput(BaseModel):
         if not v.strip():raise ValueError("عنوان را وارد کنید")
         return v.strip()
 class TopicInput(BaseModel):
+    chapter: str=Field(default="",max_length=80)
     title: str=Field(min_length=1,max_length=60)
     calendar_topic_id: str=Field(default="",max_length=36)
     question_type: Literal["test","written"]
@@ -47,7 +49,7 @@ def student_books(student_id:str,user=Depends(roles("advisor","super_admin")),db
 @router.post("/advisors/students/{student_id}/books")
 def advisor_create_book(student_id:str,payload:BookInput,user=Depends(roles("advisor","super_admin")),db=Depends(get_db)):
     require_student(db,student_id,user)
-    row=Book(title=payload.title,subject=payload.subject,publication_year=payload.publication_year,
+    row=Book(title=payload.title,subject=payload.subject,grade=payload.grade,publication_year=payload.publication_year,
              active=True,created_for_student_id=student_id)
     db.add(row);db.flush()
     db.add(StudentBook(student_id=student_id,book_id=row.id,owned=True))
@@ -69,7 +71,7 @@ def update_book(book_id:str,payload:BookInput,user=Depends(roles("advisor","supe
     row=db.get(Book,book_id)
     if not row:raise HTTPException(404,"کتاب یافت نشد")
     may_edit_book(db,row,user)
-    for key,value in payload.model_dump().items():setattr(row,key,value)
+    for key,value in payload.model_dump(exclude_unset=True).items():setattr(row,key,value)
     db.commit();return ok({"id":row.id})
 @router.post("/books/{book_id}/topics")
 def create_topic(book_id:str,payload:TopicInput,user=Depends(roles("advisor","super_admin")),db=Depends(get_db)):
@@ -85,7 +87,7 @@ def update_topic(book_id:str,topic_id:str,payload:TopicInput,user=Depends(roles(
     book=db.get(Book,book_id)
     may_edit_book(db,book,user)
     validate_calendar_link(db,book,payload.calendar_topic_id)
-    for key,value in payload.model_dump().items():setattr(row,key,value)
+    for key,value in payload.model_dump(exclude_unset=True).items():setattr(row,key,value)
     db.commit();return ok({"id":row.id})
 
 def validate_calendar_link(db,book,topic_id):

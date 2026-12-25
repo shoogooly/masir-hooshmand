@@ -243,3 +243,36 @@
 .planner-pdf-sheet .print-plan-rest-icon{background:#ffffff99}
 .planner-pdf-sheet.print-theme-mono .print-plan-card .print-plan-time{background:var(--print-time-paper)!important}
 .planner-pdf-sheet .print-plan-spacer{visibility:hidden}
+
+/* Keep the day grid at its original height and clear the seasonal border. */
+.planner-pdf-sheet .print-hero.with-summary{
+ grid-template-columns:265px minmax(0,1fr) 460px 145px;
+ grid-template-rows:minmax(0,1fr);gap:10px
+}
+.planner-pdf-sheet .print-hero.with-summary.many-subjects{
+ grid-template-columns:245px minmax(0,1fr) 540px 125px
+}
+.planner-pdf-sheet .with-summary .print-hero-message{padding:14px 0 2px}
+.planner-pdf-sheet .with-summary .print-hero-quote,
+.planner-pdf-sheet .with-summary .print-hero-mission strong{overflow-wrap:anywhere}
+.planner-pdf-sheet .print-subject-summary{
+ direction:rtl;align-self:end;width:100%;min-width:0;margin:0 0 4px;
+ table-layout:fixed;border-collapse:separate;border-spacing:0;border-radius:8px;
+ border:1px solid var(--print-frame);overflow:hidden;background:#fff;
+ color:#17182c;text-shadow:none;font:400 13px/1.2 var(--pdf-body-font)
+}
+.planner-pdf-sheet .print-subject-summary :is(th,td){
+ box-sizing:border-box;height:25px;padding:1px 2px;border:0;text-align:center;
+ vertical-align:middle;white-space:nowrap;overflow:hidden;background:#fff;
+ color:inherit;font:inherit;position:static
+}
+.planner-pdf-sheet .print-subject-summary th[scope=row]{
+ width:74px;background:var(--print-time-paper);font:400 13px/1.2 var(--pdf-title-font)
+}
+.planner-pdf-sheet .print-subject-summary th[scope=col]{
+ background:var(--print-time-paper);font:400 13px/1.2 var(--pdf-title-font)
+}
+.planner-pdf-sheet .print-subject-summary tr+tr>*{border-top:1px solid var(--print-frame)}
+.planner-pdf-sheet .print-subject-summary tr>*+*{border-right:1px solid var(--print-frame)}
+
+.planner-pdf-sheet.print-theme-mono .print-plan-rest-icon path[fill="#3e6584"]{fill:#333}

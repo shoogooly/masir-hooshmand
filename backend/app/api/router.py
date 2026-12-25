@@ -176,6 +176,7 @@ def activity_dict(item: Activity):
         days = json_value(item.plan.schedule_days_json, []) if item.plan else []
         day_label = next((day["label"] for day in days if day.get("key") == item.day), item.day)
     return {"id": item.id, "day": item.day, "day_label": day_label, "subject": item.subject, "title": item.title, "color": item.color,"book_topic_id":item.book_topic_id,"book_question_count":item.book_question_count,
+            "book_allocations": json_value(item.book_allocations_json, []),
             "calendar_topic_ids": json_value(item.calendar_topic_ids_json, []),
             "start_time": item.start_time, "end_time": item.end_time, "planned_minutes": item.planned_minutes,
             "actual_minutes": item.actual_minutes, "test_count": item.test_count, "status": item.status, "note": item.note}
@@ -1119,6 +1120,7 @@ def create_plan(payload: PlanCreate, user: User = Depends(roles("advisor", "supe
         sh, sm = map(int, start.split(":")); eh, em = map(int, end.split(":"))
         db.add(Activity(plan_id=plan.id, day=item.get("day", "شنبه"), subject=item.get("subject", "عمومی"), title=item.get("title", "فعالیت"),
             book_topic_id=item.get("book_topic_id") or "",book_question_count=item.get("book_question_count",0),
+            book_allocations_json=json.dumps(item.get("book_allocations",[])),
             calendar_topic_ids_json=json.dumps(selected_ids),color=color, start_time=start, end_time=end, planned_minutes=(eh * 60 + em) - (sh * 60 + sm)))
     audit(db, user.id, "plan.created", "weekly_plan", plan.id, after={"version": plan.version})
     db.commit()
@@ -1164,7 +1166,7 @@ def publish_plan(plan_id: str, publication_number: int | None = Query(None, ge=1
     if plan.status == "published":
         return ok({"id":plan.id,"status":plan.status,"publication_number":plan.publication_number})
     from app.book_service import validate_allocations
-    validate_allocations(db,plan.student_id,[{"book_topic_id":a.book_topic_id,"book_question_count":a.book_question_count} for a in plan.activities],lock=True)
+    validate_allocations(db,plan.student_id,[{"book_topic_id":a.book_topic_id,"book_question_count":a.book_question_count,"book_allocations":json.loads(a.book_allocations_json or "[]")} for a in plan.activities],lock=True)
     if not plan.activities or any(not a.title.strip() for a in plan.activities):
         raise HTTPException(422, "برنامه پیش از انتشار باید حداقل یک بازه کامل داشته باشد")
     from app.api.motivational_quotes import quote_for_publication

@@ -35,7 +35,7 @@ final class Planner {
     private boolean publishedPlan;
     private int scrollPosition;
     private EditText titleInput, weekInput, missionInput;
-    private JSONArray topicCache, bookCache, exams;
+    private JSONArray exams;
     private String number = "", suggested = "";
     private EditText numberInput;
     private final java.util.Map<String,LinearLayout> examSlots = new java.util.HashMap<>();
@@ -206,8 +206,8 @@ final class Planner {
             String range = timed() ? string(item, "start") + " تا " + string(item, "end") : item.optInt("duration", 60) + " دقیقه";
             app.text(block, persian(range), 13, taskInk(item), true);
             app.text(block, string(item, "title"), 15, taskInk(item), true);
-            tools(block, new String[]{"ویرایش", "مبحث", "کتاب"},
-                () -> openEditor(item), () -> quickTopics(item), () -> quickBook(item));
+            tools(block, new String[]{"ویرایش", "کتاب"},
+                () -> openEditor(item), () -> quickBook(item));
             tools(block, new String[]{"رنگ", "کپی", "حذف"}, () -> BlockColorPicker.show(app,item,color -> applyBlock(item,"color",color)),
                 () -> {
                     clipboard = java.util.Collections.singletonList(item);
@@ -338,7 +338,7 @@ final class Planner {
             "title", string(item,"title"), "subject", string(item,"subject"), "color", string(item,"color"),
             "start", first, "end", last, "duration", item.optInt("duration",item.optInt("planned_minutes",minutes(last)-minutes(first))),
             "calendar_topic_ids", array(item.opt("calendar_topic_ids")), "book_topic_id", string(item,"book_topic_id"),
-            "book_question_count", item.optInt("book_question_count"));
+            "book_allocations", array(item.opt("book_allocations")), "book_question_count", item.optInt("book_question_count"));
     }
 
     private static JSONObject archivedState(JSONObject plan) {
@@ -451,20 +451,13 @@ final class Planner {
             Button to = app.action(form, "پایان  ·  " + persian(bounds[1]), false, null);
             to.setOnClickListener(v -> endClock(bounds[1], value -> { bounds[1] = value; to.setText("پایان  ·  " + persian(value)); }));
         }
-        JSONArray[] selected = {array(item.opt("calendar_topic_ids"))};
-        String[] bookId = {string(item, "book_topic_id")};
-        Button topicButton = app.action(form, topicLabel(selected[0]), false, null);
-        topicButton.setOnClickListener(v -> topics(selected[0], (ids, lesson, choices) -> {
-            selected[0]=ids;
-            topicButton.setText(topicLabel(ids));
-            if(value(subject).isEmpty()) subject.setText(lesson);
-            if(value(description).isEmpty()) description.setText(choices);
-        }));
-        Button bookButton = app.action(form, bookId[0].isEmpty() ? "انتخاب کتاب و مبحث کتاب" : "تغییر کتاب انتخاب‌شده", false, null);
-        EditText questions = app.field(form, "تعداد سؤال از کتاب", item.optInt("book_question_count") == 0 ? "" :
-            Integer.toString(item.optInt("book_question_count")), NUMBER);
-        questions.setEnabled(!bookId[0].isEmpty());
-        bookButton.setOnClickListener(v -> books((key,title) -> setBook(bookButton,bookId,questions,key,title)));
+        JSONObject[] source = {item};
+        app.action(form, "کتاب و تقویم آموزشی", false, () ->
+            PlannerBooks.show(app,student,source[0],value(subject),value(description),choice -> {
+                source[0]=choice;
+                description.setText(string(choice,"title"));
+                if(value(subject).isEmpty()) subject.setText(SubjectPalette.name(value(description),""));
+            }));
         String[] color = {string(item,"color")};
         Button colorButton = app.action(form, "رنگ بازه", false, null);
         colorButton.setOnClickListener(v -> BlockColorPicker.show(app,
@@ -480,8 +473,8 @@ final class Planner {
             }
             int amount, length;
             try {
-                amount = bookId[0].isEmpty() ? 0 : Integer.parseInt(latin(value(questions)));
-                if (!bookId[0].isEmpty() && (amount < 1 || amount > 10000)) throw new IllegalArgumentException();
+                amount = source[0].optInt("book_question_count");
+                if (!string(source[0],"book_topic_id").isEmpty() && (amount < 1 || amount > 10000)) throw new IllegalArgumentException();
                 length = timed() ? minutes(bounds[1]) - minutes(bounds[0]) : Integer.parseInt(latin(value(duration)));
                 if (length < 1 || length > 1440) throw new IllegalArgumentException();
                 if (timed()) validateTime(item, bounds);
@@ -491,7 +484,9 @@ final class Planner {
             }
             JSONObject change = json("id", string(item, "id"), "dayId", string(item, "dayId"), "start", bounds[0],
                 "end", bounds[1], "duration", length, "title", task, "subject", SubjectPalette.name(task,value(subject)), "color", color[0],
-                "calendar_topic_ids", selected[0], "book_topic_id", bookId[0], "book_question_count", amount);
+                "calendar_topic_ids", array(source[0].opt("calendar_topic_ids")),
+                "book_allocations", array(source[0].opt("book_allocations")),
+                "book_topic_id", string(source[0],"book_topic_id"), "book_question_count", amount);
             int index = items.indexOf(item);
             if (index >= 0) items.set(index, change); else items.add(change);
             app.onBackPressed();
@@ -505,35 +500,14 @@ final class Planner {
     static int taskInk(JSONObject block) { return SubjectPalette.ink(block); }
     static void decorate(MainActivity app, LinearLayout view, JSONObject block) { SubjectPalette.decorate(app,view,block); }
 
-    private interface TopicChoice { void use(JSONArray ids,String lesson,String labels); }
-    private interface BookChoice { void use(String key,String title); }
-
-    private void quickTopics(JSONObject item) {
-        topics(array(item.opt("calendar_topic_ids")), (ids,lesson,labels) ->
-            applyBlock(item,"calendar_topic_ids",ids));
-    }
-
     private void quickBook(JSONObject item) {
-        books((key,title) -> {
-            if(key.isEmpty()) {
-                applyBlock(item,"book_topic_id","","book_question_count",0);
-                return;
-            }
-            LinearLayout form=app.column();
-            int previous=key.equals(string(item,"book_topic_id")) ? item.optInt("book_question_count") : 0;
-            EditText amount=app.field(form,"تعداد سؤال از کتاب",previous>0 ? Integer.toString(previous) : "",NUMBER);
-            android.app.AlertDialog dialog=new AppDialog(app).setTitle(title).setView(form)
-                .setNegativeButton("انصراف",null).setPositiveButton("ثبت",null).create();
-            dialog.setOnShowListener(v -> dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(button -> {
-                int count;
-                try { count=Integer.parseInt(latin(value(amount))); }
-                catch(NumberFormatException invalid) { count=0; }
-                if(count<1 || count>10000) { amount.setError("تعداد سؤال را از ۱ تا ۱۰۰۰۰ وارد کنید."); return; }
-                dialog.dismiss();
-                applyBlock(item,"book_topic_id",key,"book_question_count",count);
-            }));
-            dialog.show();
-        });
+        PlannerBooks.show(app,student,item,string(item,"subject"),string(item,"title"),choice ->
+            applyBlock(item,"title",string(choice,"title"),
+                "subject",SubjectPalette.name(string(choice,"title"),string(item,"subject")),
+                "calendar_topic_ids",array(choice.opt("calendar_topic_ids")),
+                "book_topic_id",string(choice,"book_topic_id"),
+                "book_allocations",array(choice.opt("book_allocations")),
+                "book_question_count",choice.optInt("book_question_count")));
     }
 
     private void applyBlock(JSONObject item,Object... changes) {
@@ -550,97 +524,6 @@ final class Planner {
         }
         items.set(index,updated);
         refresh();
-    }
-
-    private void topics(JSONArray selected, TopicChoice apply) {
-        MainActivity.Result<JSONArray> picker = data -> {
-            if (data.length() == 0) { app.toast("مبحثی برای این دانش‌آموز ثبت نشده است."); return; }
-            List<JSONObject> all = rows(data);
-            List<String> grades = new ArrayList<>();
-            for (JSONObject item : all) {
-                String grade = string(item, "grade");
-                if (!grades.contains(grade)) grades.add(grade);
-            }
-            choose("پایه تحصیلی", grades.toArray(new String[0]), grade -> {
-                List<String> subjects = new ArrayList<>();
-                for (JSONObject item : all) {
-                    String lesson = string(item, "subject");
-                    if (grades.get(grade).equals(string(item, "grade")) && !subjects.contains(lesson)) subjects.add(lesson);
-                }
-                choose("درس", subjects.toArray(new String[0]), lesson -> {
-                    List<JSONObject> matches = new ArrayList<>();
-                    for (JSONObject item : all) {
-                        if (grades.get(grade).equals(string(item, "grade")) && subjects.get(lesson).equals(string(item, "subject")))
-                            matches.add(item);
-                    }
-                    pickTopics(matches, selected, subjects.get(lesson), apply);
-                });
-            });
-        };
-        if (topicCache != null) picker.use(topicCache);
-        else app.load(() -> array(app.api().call("GET", "/students/" + id(student) + "/planner-topics", null)), data -> {
-            topicCache = data;
-            picker.use(data);
-        });
-    }
-
-    private void pickTopics(List<JSONObject> matches, JSONArray selected, String lesson, TopicChoice apply) {
-        List<String> picked = new ArrayList<>();
-        for (int i = 0; i < selected.length(); i++) picked.add(selected.optString(i));
-        boolean[] checked = new boolean[matches.size()];
-        String[] labels = new String[matches.size()];
-        for (int i = 0; i < matches.size(); i++) {
-            JSONObject item = matches.get(i);
-            checked[i] = picked.contains(string(item, "id"));
-            labels[i] = item.optString("path", string(item, "title"));
-        }
-        new AppDialog(app).setTitle("مبحث‌های " + lesson).setMultiChoiceItems(labels, checked, (dialog, index, enabled) -> checked[index] = enabled)
-            .setNegativeButton("انصراف", null).setPositiveButton("اعمال", (dialog, ignored) -> {
-                List<String> labelsPicked = new ArrayList<>();
-                for (int i = 0; i < matches.size(); ++i) {
-                    String key = string(matches.get(i), "id");
-                    picked.remove(key);
-                    if (checked[i]) { picked.add(key); labelsPicked.add(string(matches.get(i), "title")); }
-                }
-                apply.use(new JSONArray(picked),lesson,String.join("، ",labelsPicked));
-            }).show();
-    }
-
-    private void books(BookChoice apply) {
-        MainActivity.Result<JSONArray> picker = data -> {
-            List<JSONObject> books = new ArrayList<>();
-            List<String> labels = new ArrayList<>();
-            labels.add("بدون کتاب");
-            for (JSONObject item : rows(data)) {
-                if (!item.optBoolean("active", true) || array(item.opt("topics")).length() == 0) continue;
-                books.add(item);
-                labels.add(string(item, "title"));
-            }
-            choose("کتاب", labels.toArray(new String[0]), index -> {
-                if (index == 0) { apply.use("", "انتخاب کتاب و مبحث کتاب"); return; }
-                JSONObject book = books.get(index - 1);
-                List<JSONObject> topics = rows(array(book.opt("topics")));
-                String[] choices = new String[topics.size()];
-                for (int i = 0; i < choices.length; i++) {
-                    JSONObject topic = topics.get(i);
-                    choices[i] = string(topic, "title") + "  ·  " + persian(topic.optInt("available") + " سؤال باقی‌مانده");
-                }
-                choose(string(book, "title"), choices, topic -> apply.use(
-                    string(topics.get(topic), "id"), string(book, "title") + "  ·  " + string(topics.get(topic), "title")));
-            });
-        };
-        if (bookCache != null) picker.use(bookCache);
-        else app.load(() -> array(app.api().call("GET", "/advisors/students/" + id(student) + "/books", null)), data -> {
-            bookCache = data;
-            picker.use(data);
-        });
-    }
-
-    private static void setBook(Button button, String[] selection, EditText questions, String key, String title) {
-        if (!key.equals(selection[0])) questions.setText("");
-        selection[0] = key;
-        button.setText(title);
-        questions.setEnabled(!key.isEmpty());
     }
 
     private void submit(Button trigger, boolean publish) {
@@ -737,7 +620,7 @@ final class Planner {
             activities.put(json("id", string(item, "id"), "day", keys.get(day), "subject", string(item, "subject"),
                 "title", string(item, "title"), "start_time", first, "end_time", last, "planned_minutes", duration,
                 "color", string(item, "color"), "book_topic_id", string(item, "book_topic_id"),
-                "book_question_count", item.optInt("book_question_count"), "calendar_topic_ids", array(item.opt("calendar_topic_ids"))));
+                "book_allocations", array(item.opt("book_allocations")), "book_question_count", item.optInt("book_question_count"), "calendar_topic_ids", array(item.opt("calendar_topic_ids"))));
         }
         return json("student_id", student, "title", title, "week_label", weekLabel(), "plan_mode", mode, "days", days,
             "activities", activities, "day_start_time", start, "day_end_time", end, "weekly_mission", mission);
@@ -848,7 +731,4 @@ final class Planner {
     }
 
     private static String time(int minutes) { return String.format(Locale.US, "%02d:%02d", minutes / 60, minutes % 60); }
-    private static String topicLabel(JSONArray selection) {
-        return selection.length() == 0 ? "انتخاب مبحث درسی" : persian(selection.length() + " مبحث انتخاب‌شده");
-    }
 }

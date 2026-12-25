@@ -1,7 +1,7 @@
 import {loadPdfEngine} from './pdfLoader'
 import type {jsPDF} from 'jspdf'
-import {isDarkSubjectColor,lightSubjectBlockStyle,readableTextColor} from './subjectColors'
-import {timelineWeight} from './softTimeline'
+import {detectSubjectColor,isDarkSubjectColor,lightSubjectBlockStyle,readableTextColor} from './subjectColors'
+import {sharedTimeline} from './softTimeline'
 import type { WeeklyPlan } from '../types'
 import '../styles/plan-pdf-reference.css'
 
@@ -43,19 +43,26 @@ export function timelineSegments(plan:WeeklyPlan,day:string){
  if(cursor<end)segments.push({start:cursor,end,title:'',rest:true})
  return segments
 }
-const restIcons=[
- '<path d="M4 9h14v6a4 4 0 0 1-4 4h-6a4 4 0 0 1-4-4V9Zm14 1h2a2 2 0 0 1 0 4h-2M7 4v3m4-3v3m4-3v3M3 21h17"/>',
- '<path d="M3 18V6m0 10h18v2M6 16v-5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v5M6 13h15M8 9V7h4v2"/>',
- '<path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v6H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2Zm16 0h-3v6h2a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2Z"/>',
- '<path d="M20 4C9 4 5 9 5 16c5 0 13-2 15-12ZM4 20c3-5 7-8 12-10"/>'
-]
+const restIcons={
+ apple:'<path d="M12 7C6 3 2 8 4 15s5 7 8 5c3 2 6 2 8-5S18 3 12 7Zm0 0c0-3-1-4-3-5m3 4c1-3 3-4 6-4-1 3-3 4-6 4Z"/>',
+ tea:'<path d="M3 9h14v5a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6Zm14 1h2a3 3 0 0 1 0 6h-2M6 6V3m4 3V2m4 4V3M2 21h18"/>',
+ music:'<path d="M8 17V6l12-3v12M8 10l12-3"/><ellipse cx="5" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="16" rx="3" ry="2.5"/>',
+ dumbbell:'<g transform="rotate(-35 12 12)"><rect x="4" y="6" width="4" height="12" rx="1"/><rect x="16" y="6" width="4" height="12" rx="1"/><path d="M8 12h8M2 9v6m20-6v6"/></g>',
+ meal:'<path d="M5 28Q0 30 3 34Q8 43 24 43Q40 43 45 34Q48 30 36 27M3 33Q24 40 45 33" stroke-width="2.4"/><path d="M5 30Q3 25 7 23Q6 19 11 18Q11 14 16 15Q19 11 23 14Q27 12 30 16M5 30Q10 32 16 31" stroke-width="2.4"/><path d="M10 26L12 25M15 20L17 21M20 17L22 18M15 28L16 26M20 23L21 22" stroke-width="2.1"/><path d="M31 19L37 12Q36 6 40 6Q43 6 43 9Q48 10 46 14Q45 16 41 15L35 22Z" stroke-width="2.3"/><path d="M20 30C16 25 22 19 27 18L32 16Q38 16 38 22L35 29C32 35 23 35 20 30Z" fill="#3e6584" stroke="none"/><path d="M23 26Q24 23 28 22" stroke-width="2.2" stroke="#fff"/>',
+ bed:'<path d="M3 18V6m0 10h18v2M6 16v-5a2 2 0 0 1 2-2h1a2 2 0 0 1 2 2v5m0-5h7a3 3 0 0 1 3 3v2"/>'
+}
 function restIcon(day:string,start:number,end:number){
- const index=Math.abs([...day].reduce((sum,char)=>sum*31+char.charCodeAt(0),start+end))%restIcons.length
+ const duration=end-start
+ const options:(keyof typeof restIcons)[]=duration<30?['apple','tea','music']:duration<=60?['dumbbell','meal']:['meal','bed']
+ const seed=[...day].reduce((sum,char)=>(sum*31+char.charCodeAt(0))>>>0,start*17+end)
+ const kind=options[seed%options.length]
  const icon=document.createElementNS('http://www.w3.org/2000/svg','svg')
- icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true')
- icon.innerHTML=restIcons[index]
+ icon.setAttribute('viewBox',kind==='meal'?'0 0 48 48':'0 0 24 24');icon.setAttribute('aria-hidden','true')
+ icon.setAttribute('data-rest-icon',kind)
+ icon.innerHTML=restIcons[kind]
  return icon
 }
+
 const heroIconPaths={
  week:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 4h2m4 0h2m-8 4h2"/>',
  quote:'<path d="M3 12c0-4 2-7 7-8v3c-2 .8-3 2-3 4h4v9H3v-8Zm11 0c0-4 2-7 7-8v3c-2 .8-3 2-3 4h4v9h-8v-8Z"/>',
@@ -87,6 +94,43 @@ function shadeHex(color:string,amount:number){
 }
 
 const DAYS_PER_PAGE=7
+
+function subjectSummary(plan:WeeklyPlan){
+ const totals=new Map<string,{duration:number;tests:number}>()
+ for(const activity of plan.activities){
+  const title=activity.title||''
+  const subject=activity.subject?.trim()||detectSubjectColor(title).label
+  const name=subject==='عمومی'&&title.startsWith('مدرسه')?'مدرسه':subject
+  const total=totals.get(name)??{duration:0,tests:0}
+  const duration=activity.planned_minutes||minutes(activity.end_time)-minutes(activity.start_time)
+  if(duration>0)total.duration+=duration
+  // Only count planned allocations. Reported tests belong to a different report.
+  total.tests+=activity.book_question_count||0
+  totals.set(name,total)
+ }
+ const table=document.createElement('table')
+ table.className='print-subject-summary'
+ table.setAttribute('aria-label','جمع برنامه به تفکیک درس')
+ const body=document.createElement('tbody')
+ const rows=['نام درس','تعداد ساعت','تعداد تست'].map(label=>{
+  const row=body.insertRow()
+  const heading=node('th','',label)
+  heading.setAttribute('scope','row')
+  row.append(heading)
+  return row
+ })
+ for(const [name,total] of totals){
+  const heading=node('th','',name)
+  heading.setAttribute('scope','col')
+  rows[0].append(heading)
+  const time=node('td','',faClock(total.duration))
+  time.dir='ltr'
+  rows[1].append(time)
+  rows[2].append(node('td','',String(total.tests)))
+ }
+ table.append(body)
+ return table
+}
 
 export function createPrintSheet(source:HTMLElement,plan:WeeklyPlan,colored=false,pageDays=plan.days.slice(0,DAYS_PER_PAGE)){
  const sheet=node('section','planner-pdf-sheet print-theme-'+(colored?'color':'mono'));sheet.dir='rtl'
@@ -144,16 +188,36 @@ export function createPrintSheet(source:HTMLElement,plan:WeeklyPlan,colored=fals
  const logoHalo=node('div','print-hero-logo-halo')
  logoHalo.append(logo)
  brand.append(logoHalo,node('strong','','مهیاد'),node('small','','مسیر هوشمند یادگیری'))
- header.append(identity,message,brand);sheet.append(header)
+ header.append(identity,message)
+ if(plan.activities.length){
+  const summary=subjectSummary(plan)
+  header.classList.add('with-summary')
+  if(summary.rows[0].cells.length>10)header.classList.add('many-subjects')
+  header.append(summary)
+ }
+ header.append(brand);sheet.append(header)
  const table=node('main','print-plan-days')
+ const rows=new Map(plan.days.map(day=>{
+  const key=day.key??day.label
+  return [key,timelineSegments(plan,key)] as const
+ }))
+ // Include days on other pages so the scale never changes at a page break.
+ const axis=plan.plan_mode==='volume'?null:sharedTimeline([...rows.values()].flat())
+ const columns=(weights:number[])=>weights.map(w=>`minmax(0,${w}fr)`).join(' ')
+ const sharedColumns=axis?columns(axis.weights):''
  for(const [dayIndex,day] of pageDays.entries()){
   const row=node('section','print-plan-day');row.dataset.day=String(dayIndex)
   const label=node('header','print-plan-date')
   label.append(node('b','',day.label),node('span','',shortJalaliDate(day.date)));row.append(label)
-  const items=timelineSegments(plan,day.key??day.label),cards=node('div','print-plan-cards')
-  cards.style.gridTemplateColumns=items.map(item=>`minmax(0,${plan.plan_mode==='volume'?item.end-item.start:timelineWeight(item.end-item.start)}fr)`).join(' ')
+  const items=rows.get(day.key??day.label)!,cards=node('div','print-plan-cards')
+  cards.style.gridTemplateColumns=axis?sharedColumns:columns(items.map(item=>item.end-item.start))
+  if(axis)cards.style.columnGap='0px'
   for(const item of items){
    const card=node('article','print-plan-card'+(item.rest?' print-plan-rest':''))
+   if(axis){
+    card.style.gridColumn=axis.lines.get(item.start)+' / '+axis.lines.get(item.end)
+    card.style.marginInline='1.5px'
+   }
    card.dataset.minutes=String(item.end-item.start)
    if(colored&&!item.rest){
     const style=lightSubjectBlockStyle(item.title,item.subject,item.color)
@@ -384,6 +448,13 @@ export function fitPrintText(sheet:HTMLElement){
   while(size>14&&day.getBoundingClientRect().width>available){
    size-=.5
    day.style.fontSize=size+'px'
+  }
+ }
+ for(const cell of sheet.querySelectorAll<HTMLElement>('.print-subject-summary :is(th,td)')){
+  let size=parseFloat(getComputedStyle(cell).fontSize)
+  while(size>6&&cell.scrollWidth>cell.clientWidth+1){
+   size-=.5
+   cell.style.fontSize=size+'px'
   }
  }
  for(const [selector,initial,minimum] of [['.print-hero-quote',15,10],['.print-hero-mission strong',14,10],['.print-hero-names',16,11]] as const){

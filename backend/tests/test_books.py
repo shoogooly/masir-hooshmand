@@ -30,10 +30,11 @@ def test_advisor_manages_student_books_and_private_catalog(env):
     assert a.put(f"/api/v1/books/{global_id}",headers=ah,json={
         "title":"غیرمجاز","subject":"فیزیک","publication_year":1405}).status_code==403
 
-    created=a.post(path,headers=ah,json={"title":"کتاب اختصاصی","subject":"فیزیک","publication_year":1405})
+    created=a.post(path,headers=ah,json={"title":"کتاب اختصاصی","subject":"فیزیک","grade":"دهم","publication_year":1405})
     assert created.status_code==200,created.text
     private_id=created.json()["data"]["id"]
     assert next(row for row in a.get(path,headers=ah).json()["data"] if row["id"]==private_id)["owned"]
+    assert next(row for row in a.get(path,headers=ah).json()["data"] if row["id"]==private_id)["grade"]=="دهم"
     assert private_id not in {row["id"] for row in m.get("/api/v1/books",headers=mh).json()["data"]}
     assert private_id in {row["id"] for row in s.get("/api/v1/books",headers=sh).json()["data"]}
     with SessionLocal() as db:
@@ -83,6 +84,7 @@ def test_books_reports_inventory_and_idempotency(env):
     def topic():
         data=s.get("/api/v1/books").json()["data"]
         return next(b for b in data if b["id"]==bid)["topics"][0]
+    assert topic()["assigned_questions"]==30 and topic()["reported_questions"]==0
     assert topic()["available"]==70 and topic()["reserved"]==30 and topic()["assigned_count"]==1
     report=f"/api/v1/plans/{pid}/study-reports/activities/{activity['id']}"
     r=s.put(report,headers=sh,json={"version":0,"status":"done"})
@@ -93,6 +95,7 @@ def test_books_reports_inventory_and_idempotency(env):
     assert s.put(report,headers=sh,json={"version":1,"status":"done"}).status_code==200
     assert topic()["completed"]==30
     assert s.put(report,headers=sh,json={"version":2,"status":"done","question_count":20}).status_code==200
+    assert topic()["assigned_questions"]==30 and topic()["reported_questions"]==20
     assert topic()["completed"]==20 and topic()["remaining"]==80
     s.put(f"/api/v1/books/{bid}/ownership",headers=sh,json={"owned":False})
     s.put(f"/api/v1/books/{bid}/ownership",headers=sh,json={"owned":True})
@@ -197,3 +200,35 @@ def test_range_error_details(monkeypatch):
     assert response.status_code == 422
     details = json.loads(response.body)["error"]["details"]
     assert [d["loc"] for d in details] == [["book_topic_id", "a"], ["book_topic_id", "missing"]]
+
+
+def test_multiple_chapters_per_activity(env):
+    student,advisor,admin,sh,ah,mh,sid,_=env
+    bid,first=make_book(admin,mh)
+    topic=admin.post(f"/api/v1/books/{bid}/topics",headers=mh,json={
+        "title":"تکانه","chapter":"گفتار ۲","question_type":"test","question_count":15})
+    second=topic.json()["data"]["id"]
+    student.put(f"/api/v1/books/{bid}/ownership",headers=sh,json={"owned":True})
+    parts=[{"topic_id":first,"count":12},{"topic_id":second,"count":8}]
+    activity={"day":"شنبه","title":"فیزیک","subject":"فیزیک","start_time":"08:00","end_time":"09:00",
+              "book_topic_id":first,"book_question_count":20,"book_allocations":parts}
+    payload={"student_id":sid,"title":"هفته","week_label":"الف","days":[{"label":"شنبه"}],"activities":[activity]}
+    created=advisor.post("/api/v1/plans",headers=ah,json=payload)
+    assert created.status_code==200,created.text
+    pid=created.json()["data"]["id"]
+    assert advisor.post(f"/api/v1/plans/{pid}/publish",headers=ah).status_code==200
+    saved=student.get(f"/api/v1/plans/{pid}").json()["data"]["activities"][0]
+    assert saved["book_allocations"]==parts and saved["book_question_count"]==20
+    def totals():
+        books=advisor.get(f"/api/v1/advisors/students/{sid}/books",headers=ah).json()["data"]
+        return {t["id"]:t for b in books if b["id"]==bid for t in b["topics"]}
+    rows=totals()
+    assert rows[first]["assigned_questions"]==12
+    assert rows[second]["chapter"]=="گفتار ۲" and rows[second]["assigned_questions"]==8
+    report=f"/api/v1/plans/{pid}/study-reports/activities/{saved['id']}"
+    assert student.put(report,headers=sh,json={"version":0,"status":"done","question_count":10}).status_code==200
+    rows=totals()
+    assert [rows[t]["reported_questions"] for t in (first,second)]==[6,4]
+    parts[1]["count"]=14
+    activity["book_question_count"]=26
+    assert advisor.post("/api/v1/plans",headers=ah,json=payload).status_code==422

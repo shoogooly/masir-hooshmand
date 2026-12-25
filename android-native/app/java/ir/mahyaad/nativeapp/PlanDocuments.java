@@ -18,7 +18,7 @@ import static ir.mahyaad.nativeapp.MainActivity.*;
 import static ir.mahyaad.nativeapp.MahyaadApi.json;
 
 final class PlanDocuments {
-    private static final String ORIGIN="https://mahyaad-pdf.invalid";
+    static final String ORIGIN="https://mahyaad-pdf.invalid";
 
     static void offer(MainActivity app,android.widget.LinearLayout panel,JSONObject plan,JSONObject reports,String student) {
         if(reports!=null) {
@@ -41,6 +41,20 @@ final class PlanDocuments {
                 return json("plan",plan,"reports",reports,"student",student,"advisor",advisor,"colored",color);
             }, payload -> new Renderer(app,button,filename,payload).start());
         });
+    }
+
+    static WebResourceResponse localAsset(MainActivity app,WebResourceRequest request) {
+        Uri url=request.getUrl();
+        String path=url.getPath();
+        if("https".equals(url.getScheme()) && "mahyaad-pdf.invalid".equals(url.getHost()) &&
+            path!=null && !path.contains("..")) {
+            String mime=path.endsWith(".js") ? "text/javascript" : path.endsWith(".css") ? "text/css" :
+                path.endsWith(".png") ? "image/png" : path.endsWith(".ttf") ? "font/ttf" : "text/html";
+            String encoding=mime.startsWith("text/") ? "UTF-8" : null;
+            try { return new WebResourceResponse(mime,encoding,app.getAssets().open("pdf"+path)); }
+            catch(java.io.IOException missing) { /* Return a local failure below. */ }
+        }
+        return new WebResourceResponse("text/plain","UTF-8",404,"Not found",null,new ByteArrayInputStream(new byte[0]));
     }
 
     private static final class Renderer {
@@ -78,17 +92,7 @@ final class PlanDocuments {
                     if(request.isForMainFrame()) finish(null);
                 }
                 @Override public WebResourceResponse shouldInterceptRequest(WebView view,WebResourceRequest request) {
-                    Uri url=request.getUrl();
-                    String path=url.getPath();
-                    if("https".equals(url.getScheme()) && "mahyaad-pdf.invalid".equals(url.getHost()) &&
-                        path!=null && !path.contains("..")) {
-                        String mime=path.endsWith(".js") ? "text/javascript" : path.endsWith(".css") ? "text/css" :
-                            path.endsWith(".png") ? "image/png" : path.endsWith(".ttf") ? "font/ttf" : "text/html";
-                        String encoding=mime.startsWith("text/") ? "UTF-8" : null;
-                        try { return new WebResourceResponse(mime,encoding,app.getAssets().open("pdf"+path)); }
-                        catch(java.io.IOException missing) { /* Return a local failure below. */ }
-                    }
-                    return new WebResourceResponse("text/plain","UTF-8",404,"Not found",null,new ByteArrayInputStream(new byte[0]));
+                    return localAsset(app,request);
                 }
             });
             handler.postDelayed(timeout,90000);

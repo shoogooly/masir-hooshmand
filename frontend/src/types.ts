@@ -7,7 +7,7 @@ export interface ApiResponse<T> { success: boolean; data: T; meta: Record<string
 export interface Activity { id: string; day: string; day_label?: string; subject: string; title: string; planned_minutes: number; actual_minutes: number; status: string }
 export interface Insight { id: string; kind: string; title: string; evidence: string; recommendation: string; confidence: number; status: string }
 
-export interface PlanActivity extends Activity { color?:string; book_topic_id?:string; book_question_count?:number; calendar_topic_ids?:string[]; start_time:string; end_time:string; test_count:number; note:string }
+export interface PlanActivity extends Activity { book_allocations?:{topic_id:string;count:number}[]; color?:string; book_topic_id?:string; book_question_count?:number; calendar_topic_ids?:string[]; start_time:string; end_time:string; test_count:number; note:string }
 export interface PlanDay { label:string; date:string; key?:string }
 export interface TimeSlot { start:string; end:string }
 export interface WeeklyPlan { plan_mode?:'timed'|'volume'; draft_state?:Record<string,unknown>|null; id:string; student_id:string; title:string; week_label:string; version:number; publication_number?:number|null; status:string; published_at?:string; day_start_time?:string; day_end_time?:string; weekly_mission?:string; motivational_quote?:string; days:PlanDay[]; time_slots:TimeSlot[]; activities:PlanActivity[] }

@@ -115,6 +115,7 @@ def complete_draft(plan_id: str, payload: PlanCreate, user: User = Depends(roles
         activity.planned_minutes=eh*60+em-sh*60-sm
         activity.book_topic_id=item.get("book_topic_id") or ""
         activity.book_question_count=item.get("book_question_count", 0)
+        activity.book_allocations_json=json.dumps(item.get("book_allocations",[]))
         activity.calendar_topic_ids_json=json.dumps(selected_ids)
         retained.append(activity)
     plan.activities = retained

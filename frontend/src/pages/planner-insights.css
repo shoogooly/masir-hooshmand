@@ -1,0 +1,64 @@
+dialog.planner-books{width:min(680px,95vw)}
+.planner-books .book-totals,.last-plan table{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;margin:0}
+.book-totals :is(th,td),.last-plan :is(th,td){text-align:center;white-space:normal;overflow-wrap:anywhere;line-height:1.55;border:0;border-bottom:1px solid #fff;padding:6px 3px;color:#183748}
+.book-totals thead th,.last-plan thead th{background:#e8f4f3;color:#144f50;position:sticky;top:0;z-index:1}
+.book-totals th:first-child{width:32%;text-align:right}
+.book-totals thead th{font-size:13px}
+.book-totals tbody tr{background:#f7fafb}
+.book-totals tbody tr:hover{background:#e8f6f6}
+.book-totals tbody tr[aria-selected=true]{background:#c9f1e7}
+.book-totals label{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:14px}
+.book-totals input[type=checkbox]{width:17px;height:17px;flex:none;accent-color:#126660}
+.book-totals small{font-weight:400;color:#456968;font-size:11px}
+.book-totals td input{width:100%;max-width:78px;border:1px solid #93c9c4;background:white;border-radius:9px;padding:7px 1px;text-align:center;font-size:16px}
+.planner-books .book-confirm{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap}
+.planner-books .book-confirm button:last-child{background:#11645e;color:white}
+.planner-books .book-confirm button:last-child svg{color:white}
+.planner-books .pt-scroll h3{margin:18px 0 10px;font-size:15px}
+@media(max-width:500px){
+ .planner-books .pt-scroll{padding:8px}
+ .planner-books .book-totals thead th{font-size:11px}
+ .planner-books header button{padding:4px}
+ .planner-books header{font-size:12px}
+ .book-totals label{font-size:12px}
+}
+.planner-pass{display:contents}
+.timeline-planner:has(.planner-dashboard){container-type:inline-size;grid-template-columns:minmax(0,1fr)}
+.planner-dashboard{display:grid;grid-template-columns:minmax(380px,2fr) minmax(570px,3fr);gap:10px;align-items:start;direction:rtl}
+.planner-controls{display:grid;gap:7px;min-width:0}
+.planner-controls>.btn,.planner-controls>.ai-builder-disclosure{width:100%;margin:0}
+.planner-controls .planner-setup{grid-template-columns:minmax(0,1.18fr) minmax(255px,1fr);gap:6px}
+.timeline-planner .planner-controls .numbered-meta{grid-template-columns:minmax(0,1fr) minmax(0,1.38fr) 64px;min-width:0;padding:6px}
+.timeline-planner .planner-controls .numbered-meta input{font-size:13px;padding:3px}
+.timeline-planner .planner-controls .numbered-meta input[readonly]{font-size:12px}
+.planner-controls .planner-calendar-row{padding:6px}
+.planner-controls .daily-range-fields{gap:4px}
+.planner-controls .daily-range-fields .split-clock{width:80px}
+.planner-controls .daily-range-fields .split-clock input{width:36px;font-size:13px}
+.planner-controls .plan-day-count{flex:1 0 74px}
+.planner-controls .plan-day-count select{min-width:0}
+.last-plan{overflow:hidden;min-width:0;border:1px solid #cde4e4;border-radius:12px;background:white}
+.last-plan>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 10px;color:#fff;background:#126360;font-size:14px}
+.last-plan small{color:inherit;font-size:11px}
+.last-plan p{padding:20px;text-align:center;color:#536879;font-size:13px}
+.last-plan-scroll{max-height:232px;overflow:auto}
+.last-plan table{min-width:365px}
+.last-plan table :is(th,td){padding:5px 2px;font-size:12px;background:inherit;color:#153342}
+.last-plan thead tr{background:#e8f4f3}
+.last-plan table thead th{font-size:11px;line-height:1.5}
+.last-plan th:first-child{width:22%}
+.last-plan th:last-child{width:13%}
+.last-plan tbody td:last-child{font-weight:800}
+.last-plan tr.blue{background:#d6eaff}
+.last-plan tr.green{background:#d6f4df}
+.last-plan tr.yellow{background:#fff0b5}
+.last-plan tr.red{background:#ffdfdf}
+@container (max-width:959px){
+ .planner-dashboard{grid-template-columns:minmax(0,1fr)}
+ .planner-controls{grid-row:1}
+}
+@container (max-width:569px){
+ .planner-controls .planner-setup{grid-template-columns:minmax(0,1fr)}
+ .timeline-planner .planner-controls .numbered-meta{grid-template-columns:minmax(0,1fr) 78px}
+ .planner-controls .numbered-meta label:nth-child(2){grid-area:2/1/3/-1}
+}

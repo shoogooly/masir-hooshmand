@@ -2,6 +2,9 @@
 import {cleanup,fireEvent,render,screen,waitFor,within} from '@testing-library/react'
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query'
 import {afterEach,expect,test,vi} from 'vitest'
+import {latestPublished,reportRows} from './PlannerInsights'
+import type {WeeklyPlan} from '../types'
+
 import {PlanBuilder,timelineIssues} from './OperationalPages'
 import {api} from '../api'
 import {exportPlanPdf} from '../utils/planPdf'
@@ -37,7 +40,7 @@ test('three description lines stay editable in the range and its actions stay be
  expect(within(block).getByRole('button',{name:'کپی بازه'})).toBeTruthy()
  expect(within(block).getByRole('button',{name:'رنگ بازه'})).toBeTruthy()
  expect(within(block).getByRole('button',{name:'کتاب بازه'})).toBeTruthy()
- expect(within(block).getByRole('button',{name:'مباحث بازه'})).toBeTruthy()
+ expect(within(block).queryByRole('button',{name:'مباحث بازه'})).toBeNull()
  fireEvent.click(within(block).getByRole('button',{name:'حذف بازه'}))
  expect(screen.queryByRole('button',{name:/ویرایش بازه مطالعه/})).toBeNull()
  expect(container.querySelector('.range-inline-tools')).toBeNull()
@@ -91,53 +94,47 @@ test.each([
  editDescription('فیزیک')
  const block=screen.getByRole('button',{name:/ویرایش بازه فیزیک/})
  editDescription('فیزیک\nمرور')
- const open=()=>fireEvent.click(within(block).getByRole('button',{name:'مباحث بازه'}))
+ const open=()=>fireEvent.click(within(block).getByRole('button',{name:'کتاب بازه'}))
  open()
- const modal=within(screen.getByRole('dialog',{name:'انتخاب مبحث'}))
+ const modal=within(screen.getByRole('dialog',{name:'انتخاب کتاب'}))
  await modal.findByRole('button',{name:grade})
  grades.forEach(g=>expect(modal.getByRole('button',{name:g})).toBeTruthy())
  fireEvent.click(modal.getByRole('button',{name:grade}))
- fireEvent.click(modal.getByRole('button',{name:'تقویم آموزشی'}))
  expect(await modal.findByText('فصل ۱، درس ۱، حرکت')).toBeTruthy()
  expect(modal.getByText('۲ بار')).toBeTruthy()
  expect(modal.queryByText('فصل ۱')).toBeNull()
  fireEvent.click(modal.getByRole('checkbox'))
  expect(descriptionText()).toBe('فیزیک\nمرور')
- fireEvent.click(modal.getByRole('button',{name:'بستن و ثبت مباحث'}))
+ fireEvent.click(modal.getByRole('button',{name:'ثبت در بازه'}))
  expect(descriptionText()).toBe('فیزیک\nمرور\nحرکت')
  editDescription('فیزیک\nمرور\nحرکت و تست')
  open()
  fireEvent.click(screen.getByRole('button',{name:grade}))
- fireEvent.click(screen.getByRole('button',{name:'تقویم آموزشی'}))
  expect(screen.getByRole('checkbox',{checked:true})).toBeTruthy()
- fireEvent.click(screen.getByRole('button',{name:'بستن و ثبت مباحث'}))
+ fireEvent.click(screen.getByRole('button',{name:'ثبت در بازه'}))
  expect(descriptionText()).toBe('فیزیک\nمرور\nحرکت و تست')
 })
 
 test('combines owned book topics with calendar selections across back navigation',async()=>{
- const books=['تست','تمرین','متفرقه','مهمان'].map((title,i)=>({title,id:String(i),subject:i===2?'شیمی':'فیزیک',active:true,owned:i!==3,topics:[{title:'درس '+i,id:'t'+i}]}))
+ const books=['تست','تمرین','متفرقه','مهمان'].map((title,i)=>({title,id:String(i),grade:i===2?'دهم':'',subject:i===2?'شیمی':'فیزیک',active:true,owned:i!==3,topics:[{title:'درس '+i,id:'t'+i}]}))
  vi.mocked(api).mockImplementation(async path=>path.endsWith('/books')?books as never:path.endsWith('/planner-topics')?[{id:'one',grade:'یازدهم',is_leaf:true,title:'حرکت',path:'حرکت',subject:'فیزیک'}] as never:path==='/plans'?[] as never:null as never)
  setup()
  fireEvent.click(screen.getAllByRole('button',{name:/افزودن بازه برای/})[0])
  editDescription('فیزیک')
- fireEvent.click(screen.getByRole('button',{name:'مباحث بازه'}))
- const modal=within(screen.getByRole('dialog',{name:'انتخاب مبحث'}))
+ fireEvent.click(screen.getByRole('button',{name:'کتاب بازه'}))
+ const modal=within(screen.getByRole('dialog',{name:'انتخاب کتاب'}))
  const click=async(name:string)=>fireEvent.click(await modal.findByRole('button',{name}))
  await click('یازدهم')
- await click('تقویم آموزشی')
  fireEvent.click(await modal.findByRole('checkbox'))
  await click('بازگشت')
- await click('بازگشت')
- await click('دهم')
  expect(modal.queryByText('مهمان')).toBeNull()
- expect(modal.queryByText('متفرقه')).toBeNull()
- for(const name of ['تست','تمرین']){
-   await click(name)
-   fireEvent.click(modal.getByRole('checkbox'))
-   await click('بازگشت')
- }
- await click('بستن و ثبت مباحث')
- expect(descriptionText()).toBe('فیزیک\n\nحرکت، درس ۰، درس ۱')
+ expect(modal.getByRole('button',{name:'متفرقه · دهم'})).toBeTruthy()
+ await click('تست')
+ await click('سایر مباحث')
+ fireEvent.click(modal.getByRole('checkbox'))
+ fireEvent.change(modal.getByLabelText('تعداد سؤال درس 0'),{target:{value:'۱۰'}})
+ await click('ثبت در بازه')
+ expect(descriptionText()).toBe('فیزیک\nحرکت، درس ۰\n۱۰ تست، تست')
 })
 
 test('copy previous week keeps weekday assignments after changing the start date',async()=>{
@@ -319,4 +316,70 @@ test('week follows dates and manual numbers and school exams belong to the selec
  editDescription('تمرین')
  fireEvent.click(screen.getByRole('button',{name:'ذخیره و انتشار برنامه'}))
  await waitFor(()=>expect(api).toHaveBeenCalledWith('/plans/p/publish?publication_number=100',{method:'POST'}))
+})
+
+test('latest publication groups subjects by grade and colors completion at boundaries',()=>{
+ const plan:WeeklyPlan={id:'p',title:'هفته',week_label:'',version:1,days:[],time_slots:[],student_id:'s',status:'published',published_at:'2026-03-01',activities:[
+  {subject:'فیزیک',calendar_topic_ids:['a'],planned_minutes:30,actual_minutes:30,book_question_count:10,test_count:5},
+  {subject:'فیزیک',calendar_topic_ids:['a'],planned_minutes:30,actual_minutes:30,book_question_count:10,test_count:5},
+  {subject:'فیزیک',title:'فیزیک دوازدهم',planned_minutes:60,actual_minutes:46},
+  {subject:'زیست',planned_minutes:60,actual_minutes:15},
+  {subject:'شیمی',planned_minutes:60,actual_minutes:14},
+  {subject:'ریاضی',planned_minutes:60,actual_minutes:120,book_question_count:10,test_count:0}
+ ].map((row,i)=>({id:String(i),day:'شنبه',status:'completed',start_time:'08:00',end_time:'09:00',note:'',test_count:0,title:'',...row}))}
+ expect(latestPublished([{...plan,published_at:'2026-01-01'},plan,{...plan,status:'draft',published_at:'2027-01-01'}],'s')).toBe(plan)
+ const rows=reportRows({plan,grade:'دوازدهم',topics:[{id:'a',grade:'یازدهم'} as never],books:[]})
+ expect(rows[0]).toMatchObject({name:'فیزیک یازدهم',minutes:60,actual:60,questions:20,reported:10,percent:75})
+ expect(rows[1].name).toBe('فیزیک دوازدهم')
+ expect(rows.map(r=>r.tone)).toEqual(['green','blue','yellow','red','green'])
+})
+
+test('chapter quantities survive back navigation and are sent individually',async()=>{
+ const books=[{id:'b',active:true,owned:true,subject:'فیزیک',title:'جامع',topics:[
+  {id:'a',chapter:'فصل ۱',title:'حرکت',question_count:120,assigned_questions:52,reported_questions:37,available:68},
+  {id:'b',chapter:'گفتار ۲',title:'تکانه',question_count:60,available:60}
+ ]}]
+ vi.mocked(api).mockImplementation(async path=>(path.endsWith('/books')?books:[]) as never)
+ setup()
+ fireEvent.click(screen.getAllByRole('button',{name:/افزودن بازه برای/})[0])
+ editDescription('فیزیک')
+ fireEvent.click(screen.getByRole('button',{name:'کتاب بازه'}))
+ const dialog=within(screen.getByRole('dialog',{name:'انتخاب کتاب'}))
+ const click=async(name:string)=>fireEvent.click(await dialog.findByRole('button',{name}))
+ await click('جامع')
+ await click('فصل ۱')
+ expect(dialog.getAllByRole('cell').slice(0,3).map(cell=>cell.textContent)).toEqual(['۱۲۰','۵۲','۳۷'])
+ fireEvent.click(dialog.getByRole('checkbox'))
+ await click('ثبت در بازه')
+ expect(dialog.getByRole('alert')).toBeTruthy()
+ fireEvent.change(dialog.getByLabelText('تعداد سؤال حرکت'),{target:{value:'12'}})
+ await click('بازگشت')
+ await click('گفتار ۲')
+ fireEvent.change(dialog.getByLabelText('تعداد سؤال تکانه'),{target:{value:'۸'}})
+ await click('ثبت در بازه')
+ expect(descriptionText()).toBe('فیزیک\nحرکت، تکانه\n۲۰ تست، جامع')
+ fireEvent.click(screen.getByRole('button',{name:'ذخیره و انتشار برنامه'}))
+ await waitFor(()=>expect(vi.mocked(api).mock.calls.some(([url,opts])=>url==='/plans'&&opts?.body&&
+   JSON.stringify(JSON.parse(String(opts.body)).activities[0].book_allocations)===JSON.stringify([{topic_id:'a',count:12},{topic_id:'b',count:8}]))).toBe(true))
+})
+
+test('saving a book fills editable lines two and three even when only the count changes',async()=>{
+ const books=[{id:'b',active:true,owned:true,subject:'فیزیک',title:'خیلی سبز',topics:[{id:'t',title:'تکانه',question_type:'test',question_count:45,available:45}]}]
+ vi.mocked(api).mockImplementation(async path=>(path.endsWith('/books')?books:[]) as never)
+ setup()
+ fireEvent.click(screen.getAllByRole('button',{name:/افزودن بازه برای/})[0])
+ editDescription('فیزیک یازدهم')
+ for(const count of ['10','15']){
+  fireEvent.click(screen.getByRole('button',{name:'کتاب بازه'}))
+  const dialog=within(screen.getByRole('dialog',{name:'انتخاب کتاب'}))
+  fireEvent.click(await dialog.findByText('خیلی سبز'))
+  fireEvent.click(dialog.getByText('سایر مباحث'))
+  const checkbox=dialog.getByRole<HTMLInputElement>('checkbox')
+  if(!checkbox.checked)fireEvent.click(checkbox)
+  fireEvent.change(dialog.getByLabelText('تعداد سؤال تکانه'),{target:{value:count}})
+  fireEvent.click(dialog.getByText('ثبت در بازه'))
+  expect(descriptionText()).toBe('فیزیک یازدهم\nتکانه\n'+Number(count).toLocaleString('fa-IR')+' تست، خیلی سبز')
+ }
+ editDescription('فیزیک\nمرور تکانه\n۱۵ تست منتخب')
+ expect(descriptionText()).toBe('فیزیک\nمرور تکانه\n۱۵ تست منتخب')
 })

@@ -128,3 +128,43 @@ test('volume durations are rendered in one RTL text run',()=>{
  expect(duration.dir).toBe('rtl')
  expect(duration.textContent).toBe('۱ ساعت و ۳۰ دقیقه')
 })
+
+test.each([true,false])('PDF aligns school and orders 15:50 before 16:00 across pages (color=%s)',colored=>{
+ const days=['یکشنبه','دوشنبه','سه‌شنبه'].map(label=>({label,date:''}))
+ const plan={days,day_start_time:'08:00',day_end_time:'24:00',activities:[
+  ...days.map(({label})=>({day:label,start_time:'08:00',end_time:'14:00',title:'مدرسه'})),
+  {day:'یکشنبه',start_time:'15:50',end_time:'18:00',title:'تاریخ'},
+  {day:'دوشنبه',start_time:'16:00',end_time:'17:30',title:'زیست'},
+  {day:'سه‌شنبه',start_time:'14:15',end_time:'15:00',title:'ریاضی'},
+ ]} as WeeklyPlan
+ const sheets=days.map(day=>createPrintSheet(document.createElement('div'),plan,colored,[day]))
+ const grids=sheets.map(s=>s.querySelector<HTMLElement>('.print-plan-cards')!)
+ expect(new Set(grids.map(g=>g.style.gridTemplateColumns)).size).toBe(1)
+ const cards=grids.map(g=>g.querySelectorAll<HTMLElement>('.print-plan-card:not(.print-plan-rest)'))
+ expect(cards[0][0].style.gridColumn).toBe('1 / 2')
+ expect(new Set(cards.map(row=>row[0].style.gridColumn)).size).toBe(1)
+ expect(parseInt(cards[0][1].style.gridColumn)).toBeLessThan(parseInt(cards[1][1].style.gridColumn))
+})
+
+test.each([true,false])('PDF header groups planned hours and tests for the entire plan (color=%s)',colored=>{
+ const plan={days:[{label:'جمعه'},{label:'شنبه'}],weekly_mission:'مرور',motivational_quote:'ادامه بده',activities:[
+  {day:'جمعه',title:'حرکت',subject:'فیزیک',start_time:'08:00',end_time:'09:15',book_question_count:10,test_count:7},
+  {day:'جمعه',title:'اسیدها',subject:'شیمی',start_time:'10:00',end_time:'10:45',test_count:50},
+  {day:'شنبه',title:'نور',subject:'فیزیک',start_time:'08:00',end_time:'09:15',book_question_count:12}
+ ]} as WeeklyPlan
+ const sheet=createPrintSheet(document.createElement('div'),plan,colored,[plan.days[0]])
+ const summary=sheet.querySelector<HTMLTableElement>('.print-hero-message + .print-subject-summary')!
+ expect(Array.from(summary.rows,r=>Array.from(r.cells,c=>c.textContent))).toEqual([
+  ['نام درس','فیزیک','شیمی'],['تعداد ساعت','۰۲:۳۰','۰۰:۴۵'],['تعداد تست','۲۲','۰']
+ ])
+ expect(summary.nextElementSibling?.className).toBe('print-hero-brand')
+ expect(sheet.querySelector('.print-hero-mission strong')?.textContent).toBe('مرور')
+})
+
+test.each([15,29,30,45,60,61,120])('rest symbols match %i minutes',duration=>{
+ const end=String(Math.floor(duration/60)).padStart(2,'0')+':'+String(duration%60).padStart(2,'0')
+ const plan={days:[{label:'شنبه'}],day_start_time:'00:00',day_end_time:end,activities:[]} as unknown as WeeklyPlan
+ const sheet=createPrintSheet(document.createElement('div'),plan)
+ const allowed=duration<30?['apple','tea','music']:duration<=60?['dumbbell','meal']:['meal','bed']
+ expect(allowed).toContain(sheet.querySelector('[data-rest-icon]')?.getAttribute('data-rest-icon'))
+})

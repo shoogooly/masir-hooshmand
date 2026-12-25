@@ -197,6 +197,7 @@ class Activity(Base, TimeMixin):
     day: Mapped[str] = mapped_column(String(20))
     subject: Mapped[str] = mapped_column(String(80))
     book_topic_id: Mapped[str] = mapped_column(String(36), default="")
+    book_allocations_json: Mapped[str] = mapped_column(Text, default="[]", server_default="[]")
     book_question_count: Mapped[int] = mapped_column(Integer, default=0)
     calendar_topic_ids_json: Mapped[str] = mapped_column(Text, default="[]", server_default="[]")
     color: Mapped[str] = mapped_column(String(7), default="")
