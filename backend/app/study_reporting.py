@@ -34,7 +34,7 @@ def report_day_key(plan, target):
     days = json.loads(plan.schedule_days_json or "[]")
     dated_days = [(day, date) for day in days if (date := schedule_date(day.get("date")))]
     if dated_days:
-        return next((day.get("key", day["label"]) for day, date in dated_days if date == target), None)
+        return next((day.get("key") or day.get("label") for day, date in dated_days if date == target), None)
     start, end, _ = report_bounds(plan)
     midnight = datetime.combine(target, time.min, IRAN)
     if start >= midnight + timedelta(days=1) or end <= midnight:
@@ -42,7 +42,7 @@ def report_day_key(plan, target):
     label = WEEKDAY_LABELS[target.weekday()]
     if not days:
         return label
-    return next((day.get("key", day["label"]) for day in days if day["label"] == label), None)
+    return next((day.get("key") or day.get("label") for day in days if day["label"] == label), None)
 
 
 def ensure_report_editable(plan):

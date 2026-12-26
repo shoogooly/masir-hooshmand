@@ -155,7 +155,7 @@ def send_chat(payload:ChatInput,user=Depends(roles("student")),db=Depends(get_db
     turn=AITurn(student_id=user.id,request_id=request_id,message=payload.message,week=week,created_at=now)
     db.add(turn);db.commit()
     try:
-        context,_=ai.student_context(db,user.id);db.commit()
+        context,_=ai.student_context(db,user.id,for_chat=True);db.commit()
         answer=ai.chat_reply(config,context,payload.message)
         gate=db.execute(update(AIStudentAccess).execution_options(synchronize_session='fetch').where(AIStudentAccess.student_id==user.id,AIStudentAccess.chat_token==token)
             .values(chat_token="",chat_until=None))

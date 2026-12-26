@@ -148,3 +148,4 @@ def add_year_evidence(db, student_id, context, calendar, target, now):
         monthly[jalali(row["date"])[:7]].append(row)
     stats["year"]["months"] = {m: evidence(monthly[m]) for m in sorted(monthly)}
     stats["year"]["totals"] = evidence(rows)
+    return plans, reports

@@ -18,7 +18,7 @@ from app.book_service import inventory
 from app.db.session import SessionLocal
 from app.models import (AssignedExam, AssignedExamSheet, ExamSession, ExternalExamResult,
                         StudentProfile, User, utcnow)
-from app.study_reporting import IRAN, schedule_date
+from app.study_reporting import IRAN, schedule_date, report_day_key, legacy_report
 
 
 def academic_year(day):
@@ -143,7 +143,7 @@ def build_path(db, student_id, context, calendar, target, now, curriculum=None, 
     year = academic_year(target)
     profile = context["student_profile"]
     stats = context["advisor_statistics"]
-    add_year_evidence(db, student_id, context, calendar, target, now)
+    plans, reports = add_year_evidence(db, student_id, context, calendar, target, now)
     data = stats["year"]
     data["exam_results"] = year_exams(db, student_id, data["start"], min(target, today))
     ranked = weekly_curriculum(calendar, year, target)
@@ -160,7 +160,7 @@ def build_path(db, student_id, context, calendar, target, now, curriculum=None, 
         path["previous"] = dict(as_of=old["as_of"], goal=old["goal"], totals=old["year"]["totals"])
     context["study_path"] = path
     if not save or target != today:
-        return
+        return plans, reports
     snapshot = {k:v for k,v in path.items() if k != "previous"}
     snapshot.update(year=data, schedule=schedule, exams=stats["school_exams"], days=stats["preparation"])
     # Avoid a growing history of daily copies or replacing today's path with a hypothetical draft.
@@ -172,6 +172,37 @@ def build_path(db, student_id, context, calendar, target, now, curriculum=None, 
     if previous:
         db.expire(previous)
     return snapshot
+
+
+def student_guidance(db, student_id, profile, books, calendar, now):
+    """Reuse current year calculations, without advisor evaluations, internal notes or AI reviews."""
+    local = now.astimezone(IRAN)
+    today = local.date()
+    exams = upcoming_exams(db, student_id, today)
+    days = preparation(profile, exams, today)
+    stats = dict(school_exams=exams, preparation=days)
+    scratch = dict(student_profile=profile, available_books=books, advisor_statistics=stats)
+    plans, reports = build_path(db, student_id, scratch, calendar, today, now)
+    # Plans are ordered newest first. Even a deliberately empty day supersedes older assignments.
+    for offset, day in enumerate(days):
+        day["published"] = None
+        for plan in plans:
+            key = report_day_key(plan, today + timedelta(days=offset))
+            if not key:
+                continue
+            activities = []
+            for a in sorted((a for a in plan.activities if a.day == key), key=lambda a:a.start_time):
+                report = reports.get((plan.id, "activity:"+a.id), legacy_report(a))
+                item = dict(subject=a.subject, title=a.title, minutes=a.planned_minutes,
+                            questions=a.book_question_count, report=report)
+                if plan.plan_mode == "timed":
+                    item.update(start=a.start_time, end=a.end_time)
+                activities.append(item)
+            day["published"] = dict(mode=plan.plan_mode, mission=plan.weekly_mission[:500],
+                                    activities=activities, daily_report=reports.get((plan.id,"day:"+key), {}))
+            break
+    return dict(tehran_time=local.strftime("%H:%M"), week=days, exams=exams,
+                year=stats["year"], priorities=scratch["study_path"]["priorities"])
 
 
 def refresh(db, student_id, now):
