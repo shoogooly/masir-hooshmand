@@ -105,7 +105,34 @@ def parse(raw, fallback):
     except (ValueError,TypeError): return fallback
 def cut(text, size=900): return str(text or "")[:size]
 
-def student_context(db, student_id, advisor_id=None, *, target_date=None):
+def calendar_for(db, student_id, profile, advisor_id):
+    selected_calendar=db.get(StudentAcademicCalendar,student_id)
+    calendar=db.get(AcademicCalendar,selected_calendar.calendar_id) if selected_calendar else None
+    if advisor_id and profile:
+        if calendar and (calendar.grade != profile.grade or calendar.major != profile.major):
+            calendar = selected_calendar = None
+        if not calendar:
+            calendar = db.scalar(select(AcademicCalendar).where(
+                AcademicCalendar.grade == profile.grade, AcademicCalendar.major == profile.major,
+                or_(AcademicCalendar.source_student_id.is_(None), AcademicCalendar.source_student_id == student_id)
+            ).order_by(AcademicCalendar.created_at.desc()).limit(1))
+    calendar_nodes=(parse(selected_calendar.override_nodes_json,[]) if selected_calendar and selected_calendar.override_nodes_json is not None
+                    else [{"id":node.id,"parent_id":node.parent_id,"subject":node.subject,"title":node.title,"month":node.month,"day":node.day} for node in calendar.nodes] if calendar else [])
+    calendar_items=(parse(selected_calendar.override_items_json,[]) if selected_calendar and selected_calendar.override_items_json is not None
+                    else [{"month":item.month,"day":item.day,"subject":item.subject,"topics":item.topics} for item in calendar.items] if calendar else [])
+    today=jdatetime.date.fromgregorian(date=utcnow().astimezone(IRAN).date())
+    school_year=today.year if today.month>=7 else today.year-1
+    academic_calendar={"id":calendar.id,"title":calendar.title,"grade":calendar.grade,"major":calendar.major,
+        "recurrence":"Every academic year begins on 1 Mehr (month 7) and ends on the last day of Shahrivar (month 6). Dates are month/day only; months 1-6 belong to the following Jalali calendar year.",
+        "current_academic_year_start":school_year,
+        "designer":{"name":calendar.designer_name,"role":calendar.designer_role},
+        "student_customized":bool(selected_calendar and selected_calendar.override_nodes_json is not None),
+        "nodes":[{**node,"academic_year_order":((node["month"]-7)%12)*31+node["day"] if node.get("month") and node.get("day") else None,
+                  "jalali_year_this_cycle":school_year+(1 if node.get("month") and node["month"]<7 else 0)} for node in calendar_nodes],
+        "items":[{**item,"topics":cut(item["topics"],1400)} for item in calendar_items]} if calendar else None
+    return academic_calendar
+
+def student_context(db, student_id, advisor_id=None, *, target_date=None, curriculum=None, save_path=False):
     # Historical totals remain available; details prioritize recent educational evidence.
     profile=db.scalar(select(StudentProfile).where(StudentProfile.user_id==student_id))
     plan_query=select(WeeklyPlan).where(WeeklyPlan.student_id==student_id,WeeklyPlan.status=="published")
@@ -164,22 +191,8 @@ def student_context(db, student_id, advisor_id=None, *, target_date=None):
         .order_by(ExternalExamResult.exam_date.desc(),ExternalExamResult.created_at.desc()).limit(50)).all()
     external_results=[{"id":row.id,"title":row.title,"exam_date":row.exam_date,
         **parse(row.details_json,{})} for row in external_rows]
-    selected_calendar=db.get(StudentAcademicCalendar,student_id)
-    calendar=db.get(AcademicCalendar,selected_calendar.calendar_id) if selected_calendar else None
-    calendar_nodes=(parse(selected_calendar.override_nodes_json,[]) if selected_calendar and selected_calendar.override_nodes_json is not None
-                    else [{"id":node.id,"parent_id":node.parent_id,"subject":node.subject,"title":node.title,"month":node.month,"day":node.day} for node in calendar.nodes] if calendar else [])
-    calendar_items=(parse(selected_calendar.override_items_json,[]) if selected_calendar and selected_calendar.override_items_json is not None
-                    else [{"month":item.month,"day":item.day,"subject":item.subject,"topics":item.topics} for item in calendar.items] if calendar else [])
     today=jdatetime.date.fromgregorian(date=utcnow().astimezone(IRAN).date())
-    school_year=today.year if today.month>=7 else today.year-1
-    academic_calendar={"id":calendar.id,"title":calendar.title,"grade":calendar.grade,"major":calendar.major,
-        "recurrence":"Every academic year begins on 1 Mehr (month 7) and ends on the last day of Shahrivar (month 6). Dates are month/day only; months 1-6 belong to the following Jalali calendar year.",
-        "current_academic_year_start":school_year,
-        "designer":{"name":calendar.designer_name,"role":calendar.designer_role},
-        "student_customized":bool(selected_calendar and selected_calendar.override_nodes_json is not None),
-        "nodes":[{**node,"academic_year_order":((node["month"]-7)%12)*31+node["day"] if node.get("month") and node.get("day") else None,
-                  "jalali_year_this_cycle":school_year+(1 if node.get("month") and node["month"]<7 else 0)} for node in calendar_nodes],
-        "items":[{**item,"topics":cut(item["topics"],1400)} for item in calendar_items]} if calendar else None
+    academic_calendar = calendar_for(db, student_id, profile, advisor_id)
     coverage={"plans":len(plans),"total_plans":total_plans,"reports":len(reports),"messages":len(chat),
         "total_messages":total_messages,"ai_messages":len(ai_chat),"exams":len(results)+len(legacy),
         "external_exams":len(external_results),"academic_calendar":bool(academic_calendar),
@@ -227,6 +240,9 @@ def student_context(db, student_id, advisor_id=None, *, target_date=None):
             context["available_books"], academic_calendar, utcnow(), target_date)
         stats = context["advisor_statistics"]
         stats["preparation"] = preparation(profile_data, stats["school_exams"], target_date or today.togregorian())
+        from app.study_path import build_path
+        build_path(db, student_id, context, academic_calendar, target_date or today.togregorian(), utcnow(), curriculum, save=save_path)
+        coverage["note"] = "آمار مسیر سال از تمام برنامه‌های منتشرشده و گزارش‌های تاریخ‌دار همین سال محاسبه شده است. " + coverage["note"]
     while len(json.dumps(context,ensure_ascii=False))>105000:
         buckets=[context[k] for k in ("plans","human_chat","ai_chat","exam_results","legacy_results","external_exam_results") if len(context[k])>1]
         if not buckets: break
@@ -319,7 +335,13 @@ def chat_reply(config,context,message):
         "Use context only when relevant. Do not replace the advisor's plan; suggest a small next step and, when needed, a question.",{
         "student_context":context,"latest_message":message},Reply,1800).answer
 def analyze(config,context):
-    return complete(config,GUIDANCE+"Prepare a detailed advisor briefing: factual summary, evidenced strengths and weaknesses, recent changes, "
+    return complete(config,GUIDANCE+"Write a Persian full academic-year assessment. In summary, connect student goal, grade, major, "
+        "monthly trend from year start to date, cumulative subject evidence, exams, remaining topics, deadlines and "
+        "the plan through year end. Compare year.months and study_path checkpoints. Explain changes since prior "
+        "path, catch-up workload, review vs first study, and realistic adjustments. Future dates are projections. "
+        "In changes, explain reported interest or fatigue by subject separately from performance, citing "
+        "dated student statements only if available. Use weekly time and question targets in next_week_plan. "
+        "Use all annual aggregates, not just recent examples. Prepare a detailed advisor briefing: factual summary, evidenced strengths and weaknesses, recent changes, "
         "a realistic proposed week (Saturday to Friday, minutes per day), prioritized advisor actions and useful follow-up questions. "
         "Evidence must cite supplied plan week/day, exam title/date or dated chat/report. Clearly separate inference from observation. "
         "Respect school/extra classes, prior actual study capacity, rest and incomplete data. Do not infer laziness from missing data. "

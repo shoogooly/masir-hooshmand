@@ -121,14 +121,22 @@ def reconcile(result, payload, checklist, exams, activity_type):
             if any(key in " "+normalize(a.title)+" " and not a.title.startswith(fixed) and not conflicts(a,day)
                    for a in rows):
                 continue
-            slot = free_slot(day, rows, payload) if len(rows)<10 else None
+            duration = task.get("suggested_minutes")
+            slot = None
+            if len(rows) < 10:
+                if duration and duration >= 20:
+                    slot = free_slot(day, rows, payload, duration)
+                slot = slot or free_slot(day, rows, payload)
             if not slot:
                 missing.append(subject)
                 continue
             purpose = "آمادگی امتحان "+task["exam"] if task.get("exam") else "آمادگی برای مدرسه فردا"
             if task.get("exam") and task.get("school_tomorrow"):
                 purpose += " و مدرسه فردا"
-            activity = activity_type(day=day["day"], title=subject+"\n"+purpose,
+            if task.get("suggested_questions") and duration:
+                count = max(1, round(task["suggested_questions"] * (as_minutes(slot[1])-as_minutes(slot[0])) / duration))
+                purpose += f" و حل {count} سؤال"
+            activity = activity_type(day=day["day"], title=(subject+"\n"+purpose)[:180],
                                      start_time=slot[0], end_time=slot[1])
             rows.append(activity)
             result.activities.append(activity)

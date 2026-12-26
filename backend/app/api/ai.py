@@ -175,6 +175,15 @@ def send_chat(payload:ChatInput,user=Depends(roles("student")),db=Depends(get_db
         raise HTTPException(503,"پاسخ دریافت نشد؛ سهمیه شما کم نمی‌شود")
     return ok({"turn":turn_dict(turn),"usage":ai.usage(db,user.id)})
 
+@router.get("/students/{student_id}/study-path")
+def study_path(student_id:str, user=Depends(roles("advisor","super_admin")), db=Depends(get_db)):
+    from app.study_path import refresh
+    ai.require_student(db,student_id,user)
+    path = refresh(db, student_id, utcnow())
+    db.commit()
+    return ok(path)
+
+
 @router.get("/students/{student_id}/analyses")
 def analyses(student_id:str,user=Depends(roles("advisor","super_admin")),db=Depends(get_db)):
     ai.require_student(db,student_id,user)

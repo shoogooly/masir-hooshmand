@@ -181,3 +181,31 @@ def test_model_input_for_review_and_policy_for_mixed_requests(monkeypatch):
     ai.chat_reply(None, {}, "ریاضی را توضیح بده و یک فیلم معرفی کن")
     assert len(calls)==3 and "Answer only the educational portion" in calls[-1][0]
     assert ai.OFF_TOPIC in calls[-1][0]
+
+
+def test_academic_year_counts_beyond_recent_plans_and_excludes_prior_year(env):
+    from app.models import WeeklyPlan, Activity, StudyReport
+    from app.ai_year import add_year_evidence
+
+    *_, sid, aid = env
+    with SessionLocal() as db:
+        for i in range(11):
+            date = TODAY-i*DAY if i<10 else TODAY-365*DAY
+            plan = WeeklyPlan(student_id=sid, advisor_id=aid, status="published", published_at=NOW,
+                              schedule_days_json=json.dumps([dict(key="day", date=jalali(date))]),
+                              title="مطالعه", week_label="هفته")
+            activity = Activity(day="day", subject="درس نمونه", title="درس نمونه", calendar_topic_ids_json='["annual"]')
+            plan.activities.append(activity)
+            db.add(plan)
+            db.flush()
+            db.add(StudyReport(plan_id=plan.id, scope="activity:"+activity.id,
+                               data_json=json.dumps(dict(status="done", question_count=12, correct=11, actual_minutes=40))))
+        db.flush()
+        node = dict(id="annual", subject="درس نمونه", title="نمونه")
+        context = dict(available_books=[], student_profile={}, advisor_statistics=dict(preparation=[], school_exams=[]))
+        add_year_evidence(db, sid, context, dict(nodes=[node]), TODAY, NOW)
+        assert node["year"]["assigned"] == 10
+        assert node["year"]["questions"] == 120
+        assert node["year"]["minutes"] == 400
+        assert node["year"]["signal"] == "strong"
+        db.rollback()

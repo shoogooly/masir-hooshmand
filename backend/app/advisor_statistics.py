@@ -20,6 +20,26 @@ GRADES = ("هفتم", "هشتم", "نهم", "دهم", "یازدهم", "دواز�
 GRADE = re.compile(r"\b(" + "|".join(GRADES) + r")\b|پایه\s*(1[012]|[789])\b")
 
 GUIDANCE = """
+Distinguish interest from proficiency and compliance. Compare the student's own recent statements in
+human_chat (from_student, recipient.role=advisor) and ai_chat.student with reported minutes, typical
+session length, done/skipped counts, coverage and accuracy. Use direct subject-specific statements
+as tentative dated preferences only. Never attribute comments by the advisor or assistant to the student.
+More time can mean difficulty, not enthusiasm. Missing or conflicting evidence means unknown.
+Adapt session length, breaks and sequencing, not the removal of difficult or disliked courses.
+Use suggested_questions as a weekly estimate including exam practice, based on the student's median
+pace and half the available study time reserved for practice. With sparse evidence start with a short
+diagnostic set, not a confident estimate. Distinguish written questions from tests.
+Use study_path, its monthly checkpoints and next priorities as the backbone of every daily plan.
+Use study_path.priorities suggested_minutes as flexible weekly totals, never add exam sessions on top
+of that budget. Interpret the full goal in context even if it does not explicitly mention a course.
+Adapt to dated exams, remaining time and updated evidence while respecting the student goal.
+Use year.subjects and each calendar/book topic's year data to compare academic-year assignments,
+study days, question practice, skips, accuracy and remaining time against goals. Book and calendar
+records may describe the same work; never add them together. Subject signal is a practice proxy,
+not an exam score. Repeated reading alone cannot demonstrate mastery. Cross-check recent test
+results, topic coverage and advisor evaluation. Unknown evidence calls for diagnostic practice.
+Use each preparation day capacity (median reported minutes), upcoming school_exams suggested_sessions,
+and time remaining before each deadline to adapt workload, review and practice to the student.
 Use advisor_statistics computed by Mahyaad for this student. Use the supplied numbers rather than
 estimating from the truncated raw history. Reference subject/grade completion, weekly changes,
 questions/hour and accuracy, repeated explicit skips, timed slot evidence, sleep/focus associations,
@@ -278,9 +298,18 @@ def statistics_for_advisor(db, student_id, advisor_id, plans, reports, grade, bo
     today = now.date()
     target = target or today
     rows, daily = collect(plans, reports, grade, books, calendar, now)
+    upcoming = upcoming_exams(db, student_id, target)
+    return dict(target_start=jalali(target), school_exams=upcoming, source_plans=len(plans),
+                undated_intervals=sum(r["date"] is None for r in rows),
+                subjects=subject_trends(rows), **time_patterns(rows,daily), **topic_history(rows,target),
+                competition=competition(db,student_id,rows,now),
+                follow_up=follow_up(db,student_id,advisor_id,plans,rows,today))
+
+
+def upcoming_exams(db, student_id, target):
     exams = db.scalars(select(SchoolExam).where(
         SchoolExam.student_id==student_id, SchoolExam.exam_date>=jalali(target)
-    ).order_by(SchoolExam.exam_date).limit(30))
+    ).order_by(SchoolExam.exam_date))
     upcoming = []
     for exam in exams:
         day = schedule_date(exam.exam_date)
@@ -289,8 +318,4 @@ def statistics_for_advisor(db, student_id, advisor_id, plans, reports, grade, bo
         prep = [jalali(day-gap*DAY) for gap in (7,3,1) if target <= day-gap*DAY < target+7*DAY]
         upcoming.append(dict(subject=exam.subject, exam_date=exam.exam_date, days_from_start=(day-target).days,
                              preparation_dates=prep))
-    return dict(target_start=jalali(target), school_exams=upcoming, source_plans=len(plans),
-                undated_intervals=sum(r["date"] is None for r in rows),
-                subjects=subject_trends(rows), **time_patterns(rows,daily), **topic_history(rows,target),
-                competition=competition(db,student_id,rows,now),
-                follow_up=follow_up(db,student_id,advisor_id,plans,rows,today))
+    return upcoming

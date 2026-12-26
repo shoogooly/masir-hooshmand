@@ -79,3 +79,19 @@ test('switching providers clears unsaved key and submits the selected provider',
  fireEvent.click(screen.getByRole('button',{name:'ذخیره تنظیمات'}))
  await waitFor(()=>expect(vi.mocked(api).mock.calls.some(([path,options])=>path==='/ai/settings'&&options?.method==='PUT'&&JSON.parse(options.body as string).provider==='mistral'&&JSON.parse(options.body as string).api_key==='new-mistral-key')).toBe(true))
 })
+
+test('annual path shows current priorities and separates missed from reported topics',async()=>{
+ const original=vi.mocked(api).getMockImplementation()!
+ vi.mocked(api).mockImplementation(async(path,init)=>path.endsWith('/study-path')?{
+  grade:'دهم',major:'تجربی',goal:'تقویت شیمی',start:'1405/07/01',as_of:'1405/09/20',
+  year:{totals:{assigned:1,minutes:60,questions:10},months:{},subjects:{},days_until_end_of_khordad:190,
+        exam_results:{site:0,external:0,subjects:{}}},
+  priorities:[{subject:'شیمی',focus:['پیوند یونی'],suggested_minutes:90}],
+  schedule:{'1405/09':{'شیمی':[{topic:'اتم',reported:true},{topic:'پیوند یونی',reported:false}]}},days:[],exams:[]
+ } as never:original(path,init))
+ setup(<AdvisorAIPage/>)
+ fireEvent.click(await screen.findByRole('button',{name:/پارسا رضایی/}))
+ expect(await screen.findByText('مسیر سال تحصیلی')).toBeTruthy()
+ expect(screen.getByText(/۹۰ دقیقه در هفته/)).toBeTruthy()
+ expect(screen.getByText(/۱ مبحث بدون گزارش از ۲/)).toBeTruthy()
+})

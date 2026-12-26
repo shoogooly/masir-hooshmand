@@ -16,7 +16,7 @@ from app.api.content import router as content_router
 from app.api.bale import router as bale_router
 from app.api.integrations import router as integrations_router
 from app.account_deletion import purge_worker
-from app.ai_jobs import worker as ai_worker
+from app.ai_jobs import worker as ai_worker, path_worker
 from app.bale_service import polling_worker as bale_polling_worker
 from threading import Event, Thread
 from contextlib import asynccontextmanager
@@ -58,6 +58,8 @@ async def lifespan(_app: FastAPI):
     ai_stop = Event()
     ai_thread = Thread(target=ai_worker, args=(ai_stop,), daemon=True, name="weekly-ai")
     ai_thread.start()
+    paths = Thread(target=path_worker, args=(ai_stop,), daemon=True, name="daily-study-path")
+    paths.start()
     cleanup = Thread(target=purge_worker, args=(ai_stop,), daemon=True, name="account-cleanup")
     cleanup.start()
     bale_stop = Event()
@@ -73,6 +75,7 @@ async def lifespan(_app: FastAPI):
         bale_stop.set()
         cleanup.join(timeout=3)
         ai_thread.join(timeout=2)
+        paths.join(timeout=2)
         bale_thread.join(timeout=3)
         daily_thread.join(timeout=3)
 

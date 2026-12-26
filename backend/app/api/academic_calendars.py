@@ -436,6 +436,27 @@ def planner_topics(student_id: str, user: User = Depends(current_user), db: Sess
     return {"success": True, "data": result, "meta": {}}
 
 
+def allowed_calendar_ids(db: Session, student_id: str, unique_ids: set[str]) -> set[str]:
+    if not unique_ids:
+        return set()
+    _, profile = profile_for(db, student_id)
+    grades = (["هفتم", "هشتم", "نهم"] if profile.grade in {"هفتم", "هشتم", "نهم"}
+              else ["دهم", "یازدهم", "دوازدهم"])
+    rows = db.execute(select(AcademicCalendarNode.id, AcademicCalendar.grade,
+                             AcademicCalendar.major, AcademicCalendar.id)
+                      .join(AcademicCalendar, AcademicCalendarNode.calendar_id == AcademicCalendar.id)
+                      .where(AcademicCalendarNode.id.in_(unique_ids), AcademicCalendar.grade.in_(grades))).all()
+    selected = db.get(StudentAcademicCalendar, student_id)
+    allowed = {node_id for node_id, grade, major, calendar_id in rows
+               if (grade in {"هفتم", "هشتم", "نهم"} or major == profile.major)
+               and (grade != profile.grade or selected is None or selected.calendar_id == calendar_id)}
+    if selected and selected.override_nodes_json is not None:
+        original_selected = {node.id for node in db.get(AcademicCalendar, selected.calendar_id).nodes}
+        allowed -= original_selected
+        allowed.update(node["id"] for node in json.loads(selected.override_nodes_json))
+    return allowed & unique_ids
+
+
 def selected_topic_ids(db: Session, student_id: str, activities: list[dict]) -> list[list[str]]:
     """Reject foreign topic IDs and keep the structured selection independent of edited text."""
     from app.book_service import allocations
@@ -456,21 +477,7 @@ def selected_topic_ids(db: Session, student_id: str, activities: list[dict]) -> 
         requested.append(ids)
     unique_ids = {value for ids in requested for value in ids}
     if unique_ids:
-        _, profile = profile_for(db, student_id)
-        grades = (["هفتم", "هشتم", "نهم"] if profile.grade in {"هفتم", "هشتم", "نهم"}
-                  else ["دهم", "یازدهم", "دوازدهم"])
-        rows = db.execute(select(AcademicCalendarNode.id, AcademicCalendar.grade,
-                                 AcademicCalendar.major, AcademicCalendar.id)
-                          .join(AcademicCalendar, AcademicCalendarNode.calendar_id == AcademicCalendar.id)
-                          .where(AcademicCalendarNode.id.in_(unique_ids), AcademicCalendar.grade.in_(grades))).all()
-        selected = db.get(StudentAcademicCalendar, student_id)
-        allowed = {node_id for node_id, grade, major, calendar_id in rows
-                   if (grade in {"هفتم", "هشتم", "نهم"} or major == profile.major)
-                   and (grade != profile.grade or selected is None or selected.calendar_id == calendar_id)}
-        if selected and selected.override_nodes_json is not None:
-            original_selected = {node.id for node in db.get(AcademicCalendar, selected.calendar_id).nodes}
-            allowed -= original_selected
-            allowed.update(node["id"] for node in json.loads(selected.override_nodes_json))
+        allowed = allowed_calendar_ids(db, student_id, unique_ids)
         if not unique_ids <= allowed:
             raise HTTPException(422, {"message": "یک یا چند مبحث برای پایه و رشته دانش‌آموز قابل انتخاب نیست",
                                       "details": [{"loc": ["activities", i]} for i, ids in enumerate(requested) if set(ids) - allowed]})

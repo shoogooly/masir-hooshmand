@@ -271,3 +271,53 @@ def test_optional_topic_subtitle_round_trip(env):
     new=admin.post(path,headers=headers,json={**data,"subtitle":""})
     assert new.status_code==200
     assert topics()=={tid:"شتاب",new.json()["data"]["id"]:""}
+
+
+def test_advisor_guidance_survives_invalid_ai_sources(env, monkeypatch):
+    from app.api.ai_planner import DraftResult
+
+    student, advisor, admin, sh, ah, mh, sid, _ = env
+    owned, topic = make_book(admin, mh, "فیزیک تمرین")
+    _, foreign = make_book(admin, mh, "منبع خارج از قفسه")
+    assert student.put(f"/api/v1/books/{owned}/ownership", headers=sh, json={"owned": True}).status_code == 200
+    path = f"/api/v1/students/{sid}/academic-calendar"
+    profile = advisor.get(path, headers=ah).json()["data"]
+    chemistry_id = str(uuid4())
+    created = admin.post("/api/v1/academic-calendars", headers=mh, json={
+        "title":"برنامه شیمی", "grade":profile["grade"], "major":profile["major"],
+        "nodes":[{"id":chemistry_id, "subject":"شیمی", "title":"پیوند یونی"}]})
+    assert advisor.put(f"{path}/{created.json()['data']['id']}", headers=ah).status_code == 200
+    instructions = "یکشنبه فیزیک بیشتر و شیمی آخر هفته، خارج از ساعت مدرسه"
+
+    def fake(config, prompt, data, schema, max_tokens):
+        assert data["advisor_preferences"] == instructions
+        context = data["student_context"]
+        assert context["student_identity"]["id"] == sid
+        assert "preparation" in context["advisor_statistics"]
+        assert "school_schedule" in context["student_profile"]
+        source = next(b for b in context["available_books"] if b["id"] == owned)
+        return DraftResult(title="برنامه", rationale="طبق درخواست مشاور", weekly_mission="", cautions=[],
+            activities=[
+                dict(day="یکشنبه", title="تمرین فیزیک", start_time="16:00", end_time="17:30",
+                     book_topic_id=source["topics"][0]["draft_ref"], book_question_count=20),
+                dict(day="پنجشنبه", title="مرور شیمی", start_time="17:00", end_time="18:00",
+                     book_topic_id=foreign, book_question_count=15, calendar_topic_ids=[str(uuid4())]),
+                dict(day="جمعه", title="مطالعه شیمی", start_time="17:00", end_time="18:00",
+                     book_topic_id=None, book_question_count=None, calendar_topic_ids=None),
+            ])
+
+    monkeypatch.setattr(ai, "complete", fake)
+    result = advisor.post(f"/api/v1/ai/students/{sid}/plan-draft", headers=ah, json={
+        "start_date":"1405/06/21", "day_start_time":"08:00", "day_end_time":"22:00", "instructions":instructions})
+    assert result.status_code == 200, result.text
+    draft = result.json()["data"]
+    assert draft["cautions"] == []
+    assert foreign not in result.text
+    physics = next(a for a in draft["activities"] if a["book_topic_id"]==topic)
+    assert physics["day"]=="یکشنبه" and physics["book_question_count"]==20
+    chemistry = next(a for a in draft["activities"] if "حل 15 سؤال" in a["title"])
+    assert chemistry["day"]=="پنجشنبه" and chemistry["start_time"]=="17:00"
+    assert chemistry["book_topic_id"]=="" and chemistry["book_question_count"]==0
+    assert chemistry["calendar_topic_ids"]==[chemistry_id]
+    assert "پیوند یونی" in chemistry["title"] and "کتاب" not in chemistry["title"]
+    assert any(a["title"].startswith("مطالعه شیمی") for a in draft["activities"])

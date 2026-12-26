@@ -48,7 +48,7 @@ def run_analysis(db, student_id, advisor_id, kind="manual"):
         db.rollback()
         raise HTTPException(409,"بررسی هفتگی قبلاً آغاز شده است")
     try:
-        context,coverage=ai.student_context(db,student_id,advisor_id=advisor_id)
+        context,coverage=ai.student_context(db,student_id,advisor_id=advisor_id,save_path=True)
         db.commit()
         result=ai.analyze(config,context)
         gate=db.execute(update(AIStudentAccess).execution_options(synchronize_session='fetch').where(AIStudentAccess.student_id==student_id,AIStudentAccess.analysis_token==token)
@@ -95,6 +95,15 @@ def weekly_tick(stop=None):
         except Exception:
             # No student messages, provider bodies or credentials enter logs.
             logging.getLogger(__name__).warning("Weekly AI review deferred for retry")
+
+def path_worker(stop):
+    from app.study_path import daily_tick
+    while not stop.wait(60):
+        try:
+            daily_tick(stop)
+        except Exception:
+            logging.getLogger(__name__).warning("Study path scheduler will retry")
+
 
 def worker(stop):
     delay=60
