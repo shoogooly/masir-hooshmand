@@ -9,6 +9,10 @@ import type { SubscriptionPlanOption } from '../types'
 import { SiteFooterDetails } from './SiteInformation'
 import '../styles/home-sky.css'
 
+// Enamad requires the referring origin. Adding noreferrer breaks verification.
+const sealCode = 'P0QgzwjmlWwPbqTzimJMIpxA0s8IcoMF'
+const sealQuery = `id=7969734&Code=${sealCode}`
+
 const services = [
   { icon: CalendarDays, label: 'برنامه‌ریزی شخصی', title: 'برنامه‌ای که به زندگی تو می‌خورد', text: 'برنامه هفتگی و ساعتی با توجه به هدف، مدرسه و کلاس‌هایت. فعالیت‌ها، زمان مطالعه و تعداد تست را ثبت کن تا برنامه بعدی دقیق‌تر شود.', color: 'violet' },
   { icon: MessageCircleMore, label: 'مشاوره و گفت‌وگو', title: 'یک مشاور، کنار تمام قدم‌هایت', text: 'مشاور خودت را انتخاب کن، مستقیم پیام بده و درباره برنامه و نتیجه‌ها بازخورد بگیر. پرونده تحصیلی تو مبنای همراهی مشاور است.', color: 'mint' },
@@ -194,6 +198,10 @@ export default function HomePreviewPage() {
       ].map(([question, answer]) => <details key={question}><summary>{question}<ChevronDown size={19} /></summary><p>{answer}</p></details>)}</div></section>
 
     </main>
-    <footer className="mh-footer mh-wrap"><div className="mh-footer-main"><div><Brand light /><p>برنامه‌ریزی درسی، مشاوره و پیگیری پیشرفت.<br />هر هفته، یک قدم روشن‌تر.</p></div><div><h3>کشف مسیر</h3><a href="#preview-services">تمام خدمات</a><a href="#preview-path">مراحل شروع</a><a href="#preview-pricing">تعرفه اشتراک‌ها</a></div><div><h3>همراه ما باش</h3><Link to="/register">ثبت‌نام دانش‌آموز و مشاور</Link><Link to="/login">ورود به حساب کاربری</Link><a href="#preview-audiences">آشنایی با پنل‌ها</a></div><div className="mh-trust-seal"><h3>اعتماد و مجوزها</h3><a referrerPolicy="origin" target="_blank" rel="noopener noreferrer" href="https://trustseal.enamad.ir/?id=7969734&Code=P0QgzwjmlWwPbqTzimJMIpxA0s8IcoMF" aria-label="مشاهده اعتبار نماد اعتماد الکترونیکی مهیاد"><img referrerPolicy="origin" src="https://trustseal.enamad.ir/logo.aspx?id=7969734&Code=P0QgzwjmlWwPbqTzimJMIpxA0s8IcoMF" alt="نماد اعتماد الکترونیکی مهیاد" loading="lazy" /></a></div></div><SiteFooterDetails/><div className="mh-footer-bottom"><span>مهیاد · همراه مسیر یادگیری تو</span><a href="#preview-top">برگشت به بالا <ArrowUpLeft size={16} /></a></div></footer>
+    <footer className="mh-footer mh-wrap"><div className="mh-footer-main"><div><Brand light /><p>برنامه‌ریزی درسی، مشاوره و پیگیری پیشرفت.<br />هر هفته، یک قدم روشن‌تر.</p></div><div><h3>کشف مسیر</h3><a href="#preview-services">تمام خدمات</a><a href="#preview-path">مراحل شروع</a><a href="#preview-pricing">تعرفه اشتراک‌ها</a></div><div><h3>همراه ما باش</h3><Link to="/register">ثبت‌نام دانش‌آموز و مشاور</Link><Link to="/login">ورود به حساب کاربری</Link><a href="#preview-audiences">آشنایی با پنل‌ها</a></div><div className="mh-trust-seal"><h3>اعتماد و مجوزها</h3><a referrerPolicy="origin" target="_blank" rel="noopener"
+      href={`https://trustseal.enamad.ir/?${sealQuery}`} aria-label="مشاهده اعتبار نماد اعتماد الکترونیکی مهیاد">
+      <img referrerPolicy="origin" src={`https://trustseal.enamad.ir/logo.aspx?${sealQuery}`}
+        alt="نماد اعتماد الکترونیکی مهیاد" style={{cursor:'pointer'}} {...{code:sealCode}} />
+    </a></div></div><SiteFooterDetails/><div className="mh-footer-bottom"><span>مهیاد · همراه مسیر یادگیری تو</span><a href="#preview-top">برگشت به بالا <ArrowUpLeft size={16} /></a></div></footer>
   </div>
 }
