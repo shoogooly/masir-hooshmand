@@ -2,6 +2,7 @@
 
 import json
 from collections import defaultdict
+from statistics import median
 
 from fastapi import HTTPException
 
@@ -47,14 +48,32 @@ def add_block_history(checklist, plans, advisor_id, target):
             used += 1
             if used == 4:
                 break
+    all_lengths = [m for weeks in samples.values() for blocks in weeks for m in blocks]
+    overall = median(all_lengths) if len(all_lengths) >= 3 else None
     for day in checklist:
         weeks = samples.get(day["day"])
         if not weeks:
             continue
         lengths = [m for blocks in weeks for m in blocks]
-        day["recent_blocks"] = dict(samples=len(weeks), mean_count=round(len(lengths)/len(weeks), 2),
-                                    mean_minutes=round(sum(lengths)/len(lengths)) if lengths else None)
-
+        # A median stays stable even if a school day was recorded as study.
+        # Sparse weekdays borrow the student's baseline from the same publications.
+        center = median(lengths) if len(lengths) >= 3 else overall
+        if center:
+            clean_weeks = []
+            for blocks in weeks:
+                kept = [m for m in blocks if center / 3 <= m <= center * 2.5]
+                # A day with only anomalous records is unknown, not a rest day.
+                if kept or not blocks:
+                    clean_weeks.append(kept)
+            if not clean_weeks:
+                continue
+            weeks = clean_weeks
+            lengths = [m for blocks in weeks for m in blocks]
+        history = day["recent_blocks"] = dict(
+            samples=len(weeks), mean_count=round(len(lengths)/len(weeks), 2),
+            mean_minutes=round(sum(lengths)/len(lengths)) if lengths else None)
+        if lengths:
+            history.update(shortest=min(lengths), typical=round(median(lengths)))
 
 
 def windows(day, fixed, payload):
@@ -102,16 +121,31 @@ def enforce_durations(result, payload, checklist):
         gaps = windows(day, fixed, payload)
         original = [as_minutes(a.end_time)-as_minutes(a.start_time) for a in rows]
         cap = day.get("capacity", {}).get("minutes")
-        # History is a soft target. Never shorten a deliberate longer task.
-        typical = day.get("recent_blocks", {}).get("mean_minutes") or 105
-        preferred = max(30, 5 * round(typical / 5))
+        history = day.get("recent_blocks", {})
+        typical = history.get("typical") or history.get("mean_minutes") or 105
+        floor = history.get("shortest") or 0
+        preferred = max(floor, 30, 5 * round(typical / 5))
         targets = [minimum] if minimum else [preferred] + [
-            n for n in (105, 90, 75, 60, 45, 30) if n < preferred]
+            n for n in (105, 90, 75, 60, 45, 30) if floor < n < preferred]
+        if floor and not minimum and floor < preferred:
+            targets.append(floor)
         fitted = None
         for target in targets:
             lengths = [max(target, length) for length in original]
             if not minimum and cap is not None and sum(lengths) > max(cap,sum(original)):
-                continue
+                if not floor:
+                    continue
+                # Keep as many typical blocks as the budget allows without
+                # cutting a block below the shortest historical duration.
+                remaining = max(cap, sum(original)) - sum(lengths)
+                for i in sorted(range(len(rows)), key=original.__getitem__):
+                    reduction = min(-remaining, lengths[i] - max(original[i], floor))
+                    lengths[i] -= reduction
+                    remaining += reduction
+                    if remaining >= 0:
+                        break
+                if remaining < 0:
+                    continue
             fitted = fit(rows, gaps, lengths, 10)
             if not fitted and minimum:
                 fitted = fit(rows, gaps, lengths, 0)

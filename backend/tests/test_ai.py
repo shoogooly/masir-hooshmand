@@ -238,7 +238,7 @@ def test_ai_plan_draft_is_student_scoped_and_never_publishes(env,monkeypatch):
     assert seen[0]["student_context"]["student_identity"]["id"]==sid
     assert seen[0]["advisor_preferences"]=="جمعه سبک باشد"
     saturday = seen[0]["student_context"]["advisor_statistics"]["preparation"][0]
-    assert saturday["recent_blocks"] == dict(samples=4,mean_count=1,mean_minutes=85)
+    assert saturday["recent_blocks"] == dict(samples=4,mean_count=1,mean_minutes=85,shortest=70,typical=85)
     with SessionLocal() as db:
         assert db.scalar(select(func.count()).select_from(WeeklyPlan))==before
         for plan_id in history:

@@ -95,10 +95,65 @@ def test_previous_publications_shape_weekdays_without_repeating_dates():
              plan("2026/01/10",[90,90]), plan("2026/01/03",[210])]
     days = [dict(day=d,busy=[]) for d in ("شنبه","یکشنبه","دوشنبه")]
     add_block_history(days,plans,"a",date(2026,1,31))
-    assert days[0]["recent_blocks"] == dict(samples=3,mean_count=2,mean_minutes=90)
+    assert days[0]["recent_blocks"] == dict(samples=3,mean_count=2,mean_minutes=90,shortest=60,typical=90)
     assert days[1]["recent_blocks"] == dict(samples=1,mean_count=0,mean_minutes=None)
     assert "recent_blocks" not in days[2]
     for instructions, expected in [("",90),("حداقل طول بازه دو ساعت",120)]:
         result = draft()
         enforce_durations(result,request(instructions),days)
         assert all(as_minutes(a.end_time)-as_minutes(a.start_time)==expected for a in result.activities[1:])
+
+
+@pytest.mark.parametrize("capacity,expected", [
+    (315, [75,120,120]), (225, [75,75,75]), (None, [120,120,120]),
+])
+def test_hour_long_model_output_respects_prior_long_sessions(capacity, expected):
+    from datetime import date
+    from app.ai_block_time import add_block_history
+    from app.models import WeeklyPlan, Activity
+
+    plans = [WeeklyPlan(advisor_id="a", status="published", activities=[
+        Activity(day="شنبه", title="مطالعه", planned_minutes=n) for n in (75,120,120)
+    ]) for _ in range(4)]
+    days = [dict(day="شنبه",busy=[("08:00","14:00")],capacity=dict(minutes=capacity))]
+    add_block_history(days, plans, "a", date(2026,1,31))
+    history = days[0]["recent_blocks"]
+    assert history["typical"] == 120 and history["shortest"] == 75
+    result = draft()
+    for i, a in enumerate(result.activities[1:]):
+        a.start_time, a.end_time = f"{15+i}:00", f"{16+i}:00"
+    enforce_durations(result,request(),days)
+    validate_draft(result,request())
+    assert [as_minutes(a.end_time)-as_minutes(a.start_time) for a in result.activities[1:]] == expected
+    assert result.activities[0].end_time == "14:00"
+
+
+def test_history_reflows_around_school_and_respects_minimum_in_tight_day():
+    days = [dict(day="شنبه",busy=[("08:00","14:00")],
+                 recent_blocks=dict(shortest=120,typical=120,mean_minutes=120))]
+    result = draft()
+    payload = request("حداقل طول بازه ۹۰ دقیقه", end="18:30")
+    enforce_durations(result,payload,days)
+    validate_draft(result,payload)
+    assert all(as_minutes(a.end_time)-as_minutes(a.start_time)==90 for a in result.activities[1:])
+
+
+def test_outlier_durations_do_not_distort_count_minimum_or_typical_length():
+    from datetime import date
+    from app.ai_block_time import add_block_history
+    from app.models import WeeklyPlan, Activity
+
+    def plan(day, lengths):
+        return WeeklyPlan(advisor_id="a", status="published", activities=[
+            Activity(day=day, title="مطالعه", planned_minutes=m) for m in lengths])
+
+    plans = [plan("شنبه", [10, 75, 120, 120, 480]), plan("شنبه", [120, 120, 75]),
+             plan("یکشنبه", [10, 120]), plan("دوشنبه", [480])]
+    days = [dict(day=d) for d in ("شنبه", "یکشنبه", "دوشنبه")]
+    add_block_history(days, plans, "a", date(2026,1,31))
+    assert days[0]["recent_blocks"] == dict(samples=2, mean_count=3, mean_minutes=105,
+                                           shortest=75, typical=120)
+    assert days[1]["recent_blocks"] == dict(samples=1, mean_count=1, mean_minutes=120,
+                                           shortest=120, typical=120)
+    assert "recent_blocks" not in days[2]
+    assert len(plans[0].activities) == 5
