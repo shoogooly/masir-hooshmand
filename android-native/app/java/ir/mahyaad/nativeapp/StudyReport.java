@@ -1,6 +1,9 @@
 package ir.mahyaad.nativeapp;
 
 import android.graphics.Paint;
+import android.view.Gravity;
+import android.view.View;
+import android.text.InputFilter;
 import android.text.InputType;
 import android.widget.Button;
 import android.widget.EditText;
@@ -168,14 +171,26 @@ final class StudyReport {
 
         StudyDuration(MainActivity app, LinearLayout form, JSONObject values) {
             int total = values.optInt("actual_minutes", -1);
+            app.text(form, "زمان مطالعه‌ت چقدر بود؟", 15, INK, true);
             LinearLayout row = new LinearLayout(app);
+            row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+            row.setGravity(Gravity.BOTTOM);
             form.addView(row);
             LinearLayout hourColumn = app.column(), minuteColumn = app.column();
-            for (LinearLayout column : new LinearLayout[]{hourColumn, minuteColumn}) {
-                row.addView(column, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+            row.addView(hourColumn, new LinearLayout.LayoutParams(0, -2, 1));
+            TextView colon = app.text(row, ":", 22, INK, true);
+            colon.setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams divider = new LinearLayout.LayoutParams(app.dp(28), app.dp(48));
+            divider.bottomMargin = app.dp(8);
+            colon.setLayoutParams(divider);
+            row.addView(minuteColumn, new LinearLayout.LayoutParams(0, -2, 1));
+            hours = app.field(hourColumn, "ساعت", total < 0 ? "" : String.valueOf(total / 60), NUMBER);
+            minutes = app.field(minuteColumn, "دقیقه", total < 0 ? "" : String.valueOf(total % 60), NUMBER);
+            for (EditText field : new EditText[]{hours, minutes}) {
+                field.setGravity(Gravity.CENTER);
+                field.setHint("۰۰");
+                field.setFilters(new InputFilter[]{new InputFilter.LengthFilter(2)});
             }
-            hours = app.field(hourColumn, "ساعت مطالعه", total < 0 ? "" : String.valueOf(total / 60), NUMBER);
-            minutes = app.field(minuteColumn, "دقیقه مطالعه", total < 0 ? "" : String.valueOf(total % 60), NUMBER);
         }
 
         Integer totalMinutes() {

@@ -49,7 +49,10 @@ export default function StudentActivityReport({item,planId,volume,record,canEdit
   </div>
   {!closed&&values.status&&canEdit&&<form className="activity-inline-form" onSubmit={submit}><fieldset disabled={busy}>
    {values.status==='done'?<>
-    <div className="activity-duration">{timeInput('hours','ساعت مطالعه')}{timeInput('minutes','دقیقه مطالعه')}</div>
+    <div className="activity-duration" role="group" aria-label="زمان مطالعه‌ت چقدر بود؟">
+     <strong>زمان مطالعه‌ت چقدر بود؟</strong>
+     {timeInput('hours','ساعت')}<span aria-hidden="true">:</span>{timeInput('minutes','دقیقه')}
+    </div>
     {number('question_count','چند سؤال حل کردی؟')}{values.question_count!=null&&<div className="activity-question-split">{number('correct','درست')}{number('wrong','غلط')}{number('unanswered','حل‌نشده')}</div>}<label className="activity-note">توضیحات<textarea rows={1} maxLength={2000} value={values.quality||''} placeholder="از تجربه‌ات بگو…" onChange={e=>change({quality:e.target.value})}/></label></>:<label className="activity-note">چرا انجامش ندادی؟<textarea rows={1} maxLength={2000} value={values.not_done_reason||''} placeholder="دلیلش رو بنویس…" onChange={e=>change({not_done_reason:e.target.value})}/></label>}
    <div className="activity-save"><button type="submit" disabled={!dirty||busy} className="btn btn-primary"><Save aria-hidden="true"/>{busy?'در حال ذخیره…':'ثبت گزارش'}</button><button type="button" disabled={busy} onClick={()=>{setClosed(true);setDirty(false);setValues(record?.values||{});setError('')}}>بستن</button><small role="status">{dirty?'ذخیره نشده':saved?'گزارشت ثبت شد ✨':'ذخیره‌شده'}</small></div>
   </fieldset></form>}

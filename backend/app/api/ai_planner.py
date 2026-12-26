@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlalchemy import update, or_
 from app import ai_service as ai
+from app.ai_preparation import reconcile
 from app.ai_models import AIStudentAccess
 from app.core.security import roles
 from app.db.session import get_db
@@ -87,7 +88,8 @@ def generate_draft(student_id:str,payload:DraftRequest,user=Depends(roles("advis
         db.rollback();raise HTTPException(409,"طراحی یا بررسی دیگری در جریان است؛ حداقل یک دقیقه بین درخواست‌ها فاصله بگذارید")
     db.commit()
     try:
-        context,coverage=ai.student_context(db,student_id,advisor_id=user.id);db.commit()
+        target = jdatetime.date(*map(int,payload.start_date.split("/"))).togregorian()
+        context,coverage=ai.student_context(db,student_id,advisor_id=user.id,target_date=target);db.commit()
         requested_year,requested_month,_=map(int,payload.start_date.split("/"))
         requested_academic_year=requested_year if requested_month>=7 else requested_year-1
         if context.get("academic_calendar"):
@@ -97,14 +99,17 @@ def generate_draft(student_id:str,payload:DraftRequest,user=Depends(roles("advis
             for entry in [*calendar.get("nodes",[]),*calendar.get("items",[])]:
                 if entry.get("month"):
                     entry["jalali_year_for_requested_week"]=requested_academic_year+(entry["month"]<7)
+        stats = context["advisor_statistics"]
         result=ai.complete(config,
-            "Design a concrete EDITABLE seven-day study timetable draft, not just advice. "
+            ai.GUIDANCE+"Design a concrete EDITABLE seven-day study timetable draft, not just advice. "
             "Use ONLY the supplied student_identity and student_context. Respect the advisor's requested dates and daily bounds. "
             "Return activities with exact HH:MM start_time/end_time and the supplied Persian day names. No overlap; maximum 10 activities per day. "
             "Use the persistent advisor_evaluation and Jalali academic milestones, comparing deadlines with requested_week. "
             "Prioritize unlearned/unpracticed topics due soon; mastered topics need review rather than repeated first study. "
             "Flag overdue or infeasible objectives in cautions; never claim completion without evidence. "
             "Plan realistically using recent actual study capacity, weak exam topics, reports, school and extra classes. "
+            "Follow advisor_statistics.preparation for EACH date. Cover every required subject by name in a study interval "
+            "on that date, avoiding busy hours. Include exam review before the exam, never postpone it to the exam day. "
             "For school preparation on each Persian day, use student_profile.next_day_school_preparation for that day: "
             "the lessons scheduled at school tomorrow must be studied today. Never schedule today's school lessons merely "
             "because they appear in today's school timetable; today's timetable is only an availability constraint. "
@@ -143,6 +148,8 @@ def generate_draft(student_id:str,payload:DraftRequest,user=Depends(roles("advis
                 book,topic=topics[activity.book_topic_id]
                 kind="تست" if topic["question_type"]=="test" else "سؤال تشریحی"
                 activity.title=f"حل {activity.book_question_count} {kind} از مبحث {topic['title']}\nاز کتاب {book['title']}"
+        validate_draft(result,payload)
+        reconcile(result, payload, stats["preparation"], stats["school_exams"], DraftActivity)
         validate_draft(result,payload)
         ai.require_student(db,student_id,user)
         audit(db,user.id,"ai.plan_draft","user",student_id,after={"activities":len(result.activities),"start_date":payload.start_date})

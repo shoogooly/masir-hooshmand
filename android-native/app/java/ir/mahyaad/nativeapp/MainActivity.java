@@ -253,7 +253,7 @@ public final class MainActivity extends Activity {
             shortcut(shortcuts, "people", "دانش‌آموزان و برنامه‌ساز", true, () -> tab(this::students));
             shortcut(shortcuts, "people", "معرفی دانش‌آموز", false, () -> open(this::referStudent));
             shortcut(shortcuts, "mail", "درخواست‌های انتخاب", false, () -> open(() -> listing("درخواست‌های انتخاب", "/advisors/assignment-requests")));
-            shortcut(shortcuts, "spark", "پیشنهادات هوش مصنوعی", false, () -> open(() -> listing("پیشنهادات هوش مصنوعی", "/insights")));
+            shortcut(shortcuts, "spark", "پیشنهادات هوش مصنوعی", false, () -> open(() -> AdvisorAI.students(this)));
             shortcut(shortcuts, "article", "مقالات من", false, () -> open(() -> listing("مقالات من", "/articles/mine")));
             shortcut(shortcuts, "article", "آزمون گروهی", false, () -> open(() -> ExamForms.create(this,null)));
         } else {
@@ -610,7 +610,7 @@ public final class MainActivity extends Activity {
     }
 
     private void aiChat() {
-        layout(studentCopy("گفتگو با هوش مصنوعی","گپ با هوش مصنوعی مهیاد (مهیار)"), studentCopy("مهیاد","هر سؤالی داری، از مهیار بپرس."), null);
+        layout(studentCopy("گفتگو با هوش مصنوعی","گپ با هوش مصنوعی مهیاد (مهیار)"), studentCopy("مهیاد","سؤال‌های درسی‌ات را از مهیار بپرس."), null);
         LinearLayout history = column();
         body.addView(history);
         LinearLayout composer = card(body);
@@ -630,14 +630,7 @@ public final class MainActivity extends Activity {
             JSONObject payload = json("message", content, "request_id", attempt[1]);
             submit(send, () -> api.call("POST", "/ai/chat", payload), ignored -> show(this::aiChat));
         });
-        remote("/ai/chat", data -> {
-            for (JSONObject turn : rows(array(object(data).opt("turns")))) {
-                text(card(history), string(turn, "message"), 16, INK, true);
-                String reply = string(turn, "reply");
-                if (reply.isEmpty()) reply = string(turn, "error");
-                if (!reply.isEmpty()) text(card(history), reply, 16, INK, false);
-            }
-        });
+        AdvisorAI.history(this, history, "/ai/chat");
     }
 
     private void settings() {

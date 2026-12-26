@@ -136,7 +136,7 @@ final class MahyaadApi {
         try {
             conn.setInstanceFollowRedirects(false);
             conn.setConnectTimeout(10000);
-            conn.setReadTimeout(path.endsWith("/plan-draft") ? 125000 :
+            conn.setReadTimeout(path.startsWith("/ai/") ? 135000 :
                 path.contains("assigned-exams") || path.endsWith("/group-exams") ? 60000 : 15000);
             conn.setRequestMethod(method);
             conn.setRequestProperty("Accept", "application/json");

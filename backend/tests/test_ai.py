@@ -153,6 +153,7 @@ def test_students_context_and_advisor_access_never_mix(env,monkeypatch):
     assert a.post(f"/api/v1/ai-suggestions/{other_id}",headers=ah).status_code==403
     assert a.put(f"/api/v1/ai/students/{other_id}/lock",headers=ah,json={"locked":True}).status_code==403
     def inspect(c,ctx):
+        assert "advisor_statistics" in ctx
         assert marker not in json.dumps(ctx,ensure_ascii=False)
         return RESULT
     monkeypatch.setattr(ai,"analyze",inspect)
