@@ -617,7 +617,7 @@ final class Planner {
                 if (duration < 1 || durationByDay[day] > 1440) throw new IllegalArgumentException();
                 last = time(durationByDay[day]);
             }
-            activities.put(json("id", string(item, "id"), "day", keys.get(day), "subject", string(item, "subject"),
+            activities.put(json("id", string(item, "id"), "day", keys.get(day), "subject", SubjectPalette.name(string(item,"title"),string(item,"subject")),
                 "title", string(item, "title"), "start_time", first, "end_time", last, "planned_minutes", duration,
                 "color", string(item, "color"), "book_topic_id", string(item, "book_topic_id"),
                 "book_allocations", array(item.opt("book_allocations")), "book_question_count", item.optInt("book_question_count"), "calendar_topic_ids", array(item.opt("calendar_topic_ids"))));

@@ -404,3 +404,26 @@ test('saving a book fills editable lines two and three even when only the count 
  editDescription('فیزیک\nمرور تکانه\n۱۵ تست منتخب')
  expect(descriptionText()).toBe('فیزیک\nمرور تکانه\n۱۵ تست منتخب')
 })
+
+
+test('multi-subject blocks use the first lesson without requiring a manual choice',()=>{
+ const title='فصل منطق ریاضی'
+ const item={id:'a',dayId:'sat',title,start:'08:00',end:'09:00'}
+ expect(timelineIssues([item],'08:00','24:00',false).issues.size).toBe(0)
+ setup()
+ fireEvent.click(screen.getAllByRole('button',{name:/افزودن بازه برای/})[0])
+ editDescription(title)
+ const block=screen.getByRole('button',{name:'ویرایش بازه '+title})
+ const dot=block.querySelector('.range-color-dot') as HTMLElement
+ expect(dot.style.background).toBe('rgb(101, 84, 154)')
+ fireEvent.click(within(block).getByRole('button',{name:'رنگ بازه'}))
+ const palette=within(screen.getByRole('dialog',{name:'رنگ بازه'}))
+ fireEvent.click(palette.getByRole('button',{name:'ریاضی'}))
+ expect(dot.style.background).toBe('rgb(181, 45, 64)')
+ fireEvent.click(palette.getByRole('button',{name:'فیروزه‌ای متوسط'}))
+ expect(dot.style.background).toBe('rgb(7, 153, 143)')
+ fireEvent.click(palette.getByRole('button',{name:'رنگ خودکار درس'}))
+ expect(dot.style.background).toBe('rgb(101, 84, 154)')
+ fireEvent.click(palette.getByRole('button',{name:'انجام شد'}))
+ expect(screen.queryByRole('dialog',{name:'رنگ بازه'})).toBeNull()
+})

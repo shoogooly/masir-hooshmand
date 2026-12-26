@@ -3,6 +3,7 @@ import {LastPlanReport,latestPublished} from './PlannerInsights'
 import PlannerBooks, {type PlannerTopic,type RangeSelection} from './PlannerTopics'
 import SchoolExams,{useSchoolExams} from './SchoolExams'
 import SchoolEditor, { schoolDetails, validSchool } from '../components/SchoolEditor'
+import RangeColorDialog from '../components/RangeColorDialog'
 import PlannerDialog from '../components/PlannerDialog'
 import { isMobileApp } from '../utils/mobileApp'
 import ExternalResultsPage from './ExternalResultsPage'
@@ -12,7 +13,7 @@ import '../styles/account-settings.css'
 import BooksPage, {type LibraryBook} from './BooksPage'
 import { advisorMessengerThread } from '../utils/chatRoutes'
 import {softTimelinePositions} from '../utils/softTimeline'
-import {subjectColors,detectSubjectColor,detectSubjects,isDarkSubjectColor,lightSubjectBlockStyle,subjectBlockStyle,withSubjectColorMode} from '../utils/subjectColors'
+import {subjectColors,detectSubjectColor,detectSubjects,lightSubjectBlockStyle,subjectBlockStyle} from '../utils/subjectColors'
 import AdvisorEvaluationPage from './AdvisorEvaluationPage'
 import SchoolSchedulePage from './SchoolSchedulePage'
 import TimeFields from '../components/TimeFields'
@@ -431,36 +432,6 @@ function TimelineTrack({weekPositions,issues,items,rangeStart,rangeEnd,fit=false
 }
 
 
-function OldEditableDayTimeline({items,rangeStart,rangeEnd,day,books,volume=false,onAdd,onChange,onDelete}:{items:TimelineDraft[];rangeStart:string;rangeEnd:string;day:string;books:LibraryBook[];volume?:boolean;onAdd:()=>string;onChange:(id:string,key:'start'|'end'|'title'|'subject'|'color'|'book_topic_id'|'book_question_count'|'duration',value:string)=>void;onDelete:(id:string)=>void}){
- const [selectedId,setSelectedId]=useState<string|null>(null)
- const selected=items.find(item=>item.id===selectedId)
- const [chooseColor,setChooseColor]=useState(false)
- const candidates=selected?detectSubjects(selected.title):[]
- const host=useRef<HTMLDivElement>(null)
- useEffect(()=>{setChooseColor(false);if(selectedId)host.current?.querySelector<HTMLInputElement>('.on-chart-editor input')?.focus()},[selectedId])
- const incomplete=items.filter(item=>!Number.isFinite(timeToMinutes(item.start))||!Number.isFinite(timeToMinutes(item.end))||timeToMinutes(item.end)<=timeToMinutes(item.start))
- const issue=selected?validateTimeline(items,rangeStart,rangeEnd):null
- return <div ref={host} className="editable-day-chart">
-  <div className="editable-chart-surface">
-   <TimelineTrack fit volume={volume} items={items.map(item=>({id:item.id,start_time:item.start,end_time:item.end,title:item.title||'برنامه جدید',subject:item.subject,color:item.color}))} rangeStart={rangeStart} rangeEnd={rangeEnd} onSelect={setSelectedId}/>
-   {!items.length&&<span className="chart-empty-hint">برای شروع، دکمهٔ افزودن بازه را بزنید.</span>}
-   {incomplete.length>0&&<div className="chart-unscheduled">{incomplete.map((item,i)=><button key={item.id} type="button" onClick={()=>setSelectedId(item.id)}>بازهٔ بدون زمان {faDigits(String(i+1))}</button>)}</div>}
-   {selected&&<div className="on-chart-editor" role="dialog" aria-label={'ویرایش بازه '+day} onKeyDown={event=>{if(event.key==='Escape'){event.stopPropagation();setSelectedId(null)}}}>
-    <header><b>ویرایش بازه · {day}</b><button type="button" aria-label="بستن ویرایش بازه" onClick={()=>setSelectedId(null)}>×</button></header>
-    <div className="on-chart-times">{volume?<label>مدت بازه (دقیقه)<input aria-label="مدت بازه (دقیقه)" type="number" min="1" max="1440" value={selected.duration??60} onChange={event=>onChange(selected.id,'duration',event.target.value)}/></label>:<><TimeSelect key={selected.id+'-start'} label="از" value={selected.start} onChange={value=>onChange(selected.id,'start',value)}/><TimeSelect key={selected.id+'-end'} label="تا" value={selected.end} onChange={value=>onChange(selected.id,'end',value)}/></>}</div>
-    <label className="timeline-description">توضیحات (تا ۳ خط)<textarea rows={3} maxLength={180} value={selected.title} onChange={event=>onChange(selected.id,'title',event.target.value.replace(/\r/g,'').split('\n').slice(0,3).join('\n'))} placeholder="درس، فعالیت و هدف این بازه را بنویسید."/></label>
-    <small className="detected-subject"><span style={{background:subjectBlockStyle(selected.title,selected.subject,selected.color).background}}/> رنگ بازه: {detectSubjectColor(selected.title,selected.subject).label}</small>
-    {issue&&<small className="timeline-error">{issue}</small>}
-    <div className="activity-book-fields"><label>منبع سؤال (اختیاری)<select aria-label="منبع سؤال" value={selected.book_topic_id||''} onChange={event=>{onChange(selected.id,'book_topic_id',event.target.value);onChange(selected.id,'book_question_count','0')}}><option value="">بدون اتصال به کتاب</option>{(Array.isArray(books)?books:[]).filter(b=>b.active).map(book=><optgroup key={book.id} label={bookLabel(book)}>{book.topics.map(topic=><option value={topic.id} key={topic.id}>{bookTopicLabel(topic)} · {topic.question_type==='test'?'تستی':'تشریحی'} · {topic.available} سؤال باقی‌مانده · تکرار مجاز</option>)}</optgroup>)}</select></label>{selected.book_topic_id&&<label>تعداد سؤال این بازه<input aria-label="تعداد سؤال این بازه" type="number" min={1} max={10000} value={selected.book_question_count||''} onChange={event=>onChange(selected.id,'book_question_count',event.target.value)}/></label>}</div>
-    <div className="manual-color"><label>رنگ دلخواه بازه<input type="color" aria-label="رنگ دلخواه بازه" value={subjectBlockStyle(selected.title,selected.subject,selected.color).background} onChange={event=>{onChange(selected.id,'color',event.target.value);setChooseColor(false)}}/></label>{selected.color&&<button type="button" className="small-secondary" onClick={()=>onChange(selected.id,'color','')}>بازگشت به رنگ خودکار</button>}</div>
-    {chooseColor&&<div className="subject-color-choice" role="group" aria-label="انتخاب رنگ درس"><b>رنگ این بازه برای کدام درس باشد؟</b><div>{candidates.map(subject=><button type="button" key={subject.id} style={subjectBlockStyle(subject.label)} onClick={()=>{onChange(selected.id,'subject',subject.label);onChange(selected.id,'color','');setChooseColor(false);setSelectedId(null)}}>{subject.label}</button>)}</div></div>}
-    <div className="on-chart-actions"><button type="button" className="small-secondary" onClick={()=>{onDelete(selected.id);setSelectedId(null)}}><Trash2 size={16}/> حذف بازه</button><button type="button" className="btn btn-primary" onClick={()=>{if(candidates.length>1&&!selected.color){setChooseColor(true)}else{onChange(selected.id,'subject',detectSubjectColor(selected.title,selected.subject).label);setSelectedId(null)}}}>ثبت بازه</button></div>
-   </div>}
-  </div>
-  <button type="button" className="add-chart-range" aria-label={'افزودن بازه برای '+day} onClick={()=>setSelectedId(onAdd())}><Plus/><span>افزودن بازه</span></button>
- </div>
-}
-
 const lowerTopicGrades=['هفتم','هشتم','نهم']
 const upperTopicGrades=['دهم','یازدهم','دوازدهم']
 
@@ -491,9 +462,8 @@ function EditableDayTimeline({weekPositions,issues,items,rangeStart,rangeEnd,day
    if(mobileEditor && selectedId && editorDialog.current && !editorDialog.current.open) editorDialog.current.showModal()
  },[mobileEditor,selectedId])
  const compactClock=panel==='time'&&!mobileEditor
- const settingsPanel=selected&&panel&&panel!=='book'&&<div className={compactClock?'range-popover compact-clock-panel':'range-popover'} role="dialog" aria-label={`تنظیمات بازه ${day}`}><div className="range-inline-content"><div className="range-inline-head"><b>{day} · {subject}</b><button type="button" className={compactClock?'clock-close':'small-secondary'} aria-label={compactClock?'بستن پنجره ساعت':undefined} onClick={()=>setPanel(null)}>{compactClock?'×':'بستن'}</button></div>
+ const settingsPanel=selected&&panel==='time'&&<div className={compactClock?'range-popover compact-clock-panel':'range-popover'} role="dialog" aria-label={`تنظیمات بازه ${day}`}><div className="range-inline-content"><div className="range-inline-head"><b>{day} · {subject}</b><button type="button" className={compactClock?'clock-close':'small-secondary'} aria-label={compactClock?'بستن پنجره ساعت':undefined} onClick={()=>setPanel(null)}>{compactClock?'×':'بستن'}</button></div>
    {panel==='time'&&<div className="range-inline-times">{volume?<label>مدت بازه (دقیقه)<input type="number" min="1" max="1440" value={selected.duration??60} onChange={e=>onChange(selected.id,'duration',e.target.value)}/></label>:<><TimeSelect label="شروع بازه" value={selected.start} onChange={value=>onChange(selected.id,'start',value)} onComplete={()=>{endHourInput.current?.focus();endHourInput.current?.select()}}/><TimeSelect label="پایان بازه" value={selected.end} onChange={value=>onChange(selected.id,'end',value)} hourInputRef={endHourInput}/></>}</div>}
-   {panel==='color'&&<div className="range-panel"><label>رنگ دلخواه<input type="color" aria-label="رنگ دلخواه بازه" value={subjectBlockStyle(selected.title,selected.subject,selected.color).background} onChange={e=>onChange(selected.id,'color',withSubjectColorMode(e.target.value,isDarkSubjectColor(selected.color)))}/></label><button type="button" className="small-secondary" aria-pressed={isDarkSubjectColor(selected.color)} onClick={()=>onChange(selected.id,'color',withSubjectColorMode(subjectBlockStyle(selected.title,selected.subject,selected.color).background,!isDarkSubjectColor(selected.color)))}>{isDarkSubjectColor(selected.color)?'حالت روشن':'حالت تیره · نوشته سفید'}</button><button type="button" className="small-secondary" onClick={()=>onChange(selected.id,'color','')}>رنگ خودکار درس</button>{detectSubjects(selected.title).length>1&&<div>{detectSubjects(selected.title).map(choice=><button type="button" className="small-secondary" key={choice.id} onClick={()=>{onChange(selected.id,'subject',choice.label);onChange(selected.id,'color',isDarkSubjectColor(selected.color)?withSubjectColorMode(subjectBlockStyle(choice.label).background,true):'')}}>{choice.label}</button>)}</div>}</div>}
    {!mobileEditor&&<small>توضیحات را با کلیک روی خود بازه در جدول ویرایش کنید؛ انتخاب مباحث حتی پس از ویرایش متن باقی می‌ماند.</small>}
   </div></div>
  const panelTitle=panel?{time:'زمان بازه',book:'انتخاب کتاب',color:'رنگ بازه'}[panel]:''
@@ -521,7 +491,7 @@ function EditableDayTimeline({weekPositions,issues,items,rangeStart,rangeEnd,day
        {([['ویرایش',null],['کتاب','book'],['رنگ','color']] as const).map(([label,next])=><button type="button" key={label} onClick={()=>{setQuick(next!==null);setSelectedId(item.id);setPanel(next)}}>{label}</button>)}
        <button type="button" onClick={()=>onCopy(item)}>کپی</button><button type="button" onClick={()=>{if(window.confirm('این بازه حذف شود؟'))onDelete(item.id)}}>حذف</button>
       </div>
-      {quick&&selected?.id===item.id&&panel&&panel!=='book'&&<PlannerDialog title={panelTitle} onClose={()=>{setPanel(null);setSelectedId(null);setQuick(false)}}>{settingsPanel}</PlannerDialog>}
+      {quick&&selected?.id===item.id&&panel==='time'&&<PlannerDialog title={panelTitle} onClose={()=>{setPanel(null);setSelectedId(null);setQuick(false)}}>{settingsPanel}</PlannerDialog>}
       {mobileEditor && !quick && selected?.id===item.id && <dialog className="phone-range-dialog" ref={editorDialog} onCancel={event=>{if(choosingSubject){event.preventDefault();setChoosingSubject(false)}else setSelectedId(null)}} aria-label="ویرایش بازه">
         <button className="phone-editor-back" type="button" onClick={()=>setSelectedId(null)}>بازگشت</button>
         <h2>ویرایش بازه</h2><p>{day}</p>
@@ -534,7 +504,7 @@ function EditableDayTimeline({weekPositions,issues,items,rangeStart,rangeEnd,day
         <button type="button" onClick={()=>setPanel('book')}>انتخاب کتاب و مبحث کتاب</button>
         <button type="button" onClick={()=>setPanel('color')}>رنگ بازه</button>
         <button type="button" onClick={()=>onCopy(item)}>کپی بازه</button>
-        <button type="button" onClick={()=>{onDelete(selected.id);setSelectedId(null)}}>حذف بازه</button>{panel&&panel!=='book'&&<PlannerDialog title={panelTitle} onClose={()=>setPanel(null)}>{settingsPanel}</PlannerDialog>}
+        <button type="button" onClick={()=>{onDelete(selected.id);setSelectedId(null)}}>حذف بازه</button>{panel==='time'&&<PlannerDialog title={panelTitle} onClose={()=>setPanel(null)}>{settingsPanel}</PlannerDialog>}
         <button type="button" className="phone-action" onClick={()=>setSelectedId(null)}>ثبت بازه</button>
       </dialog>}
     </div>) : <TimelineTrack weekPositions={weekPositions} issues={issues} fit volume={volume} items={items.map(item=>({id:item.id,start_time:item.start,end_time:item.end,title:item.title||'برنامه جدید',subject:item.subject,color:item.color}))} rangeStart={rangeStart} rangeEnd={rangeEnd} onSelect={id=>{setSelectedId(id);setPanel(null)}} editingId={selectedId} onTitleChange={(id,value)=>onChange(id,'title',value)} onTimeSelect={id=>{setSelectedId(id);setPanel('time')}} renderActions={id=>{const item=items.find(entry=>entry.id===id);if(!item)return null;const open=(next:'color'|'book')=>{setSelectedId(id);setPanel(current=>selectedId===id&&current===next?null:next)};return <div className="timeline-block-actions" onClick={event=>event.stopPropagation()} onKeyDown={event=>event.stopPropagation()}>
@@ -556,6 +526,8 @@ function EditableDayTimeline({weekPositions,issues,items,rangeStart,rangeEnd,day
   {!mobileEditor&&<div className="compact-add-range">{volume?<label>دقیقه<input type="number" aria-label={`مدت بازه جدید ${day}`} min="1" max="1440" value={newDuration} onChange={e=>setNewDuration(Number(e.target.value))}/></label>:<><TimeSelect label="شروع" value={newStart} onChange={setNewStart}/><TimeSelect label="پایان" value={newEnd} onChange={setNewEnd}/></>}
    <button type="button" className="add-chart-range" aria-label={'افزودن بازه برای '+day} onClick={add}><Plus size={18}/><span>افزودن</span></button>{addError&&<small role="alert">{addError}</small>}</div>
   }{!mobileEditor && settingsPanel}
+  {selected&&panel==='color'&&<RangeColorDialog item={selected} day={day} onChange={onChange}
+    onClose={()=>{setPanel(null);if(quick){setSelectedId(null);setQuick(false)}}}/>}
   {selected&&panel==='book'&&<PlannerBooks grades={topicGrades} subject={subject} books={bookOptions} topics={availableTopics} item={selected}
     onSave={selection=>onTopicsChange(selected.id,{...selection,title:persianDescription(selection.title)})}
     onClose={()=>{setPanel(null);if(quick){setSelectedId(null);setQuick(false)}}}/>}
@@ -604,8 +576,6 @@ export function timelineIssues(items:TimelineDraft[],rangeStart:string,rangeEnd:
     if(!Number.isInteger(count)||count<0||count>10000||(!item.book_topic_id&&count))mark(item,'تعداد سؤال یا مبحث کتاب را اصلاح کنید.')
     if((item.book_topic_id?.length??0)>36||(item.calendar_topic_ids?.length??0)>20)mark(item,'مباحث بازه را بررسی کنید.')
     if(!item.title.trim())mark(item,'توضیحات همه بازه‌ها را کامل کنید.')
-    const lessons=detectSubjects(item.title)
-    if(lessons.length>1&&!item.color&&!lessons.some(lesson=>lesson.label===item.subject))mark(item,'برای بازه‌های چنددرسی، رنگ درس را با زدن «ثبت بازه» انتخاب کنید.')
     if(item.color&&!/^[@#][0-9a-f]{6}$/i.test(item.color))mark(item,'رنگ بازه معتبر نیست.')
     if(from>=to)mark(item,'ساعت پایان هر برنامه باید بعد از ساعت شروع آن باشد.')
     if(!globalError&&(from<start||to>end))mark(item,'همه برنامه‌ها باید داخل بازه کلی روز باشند.')
