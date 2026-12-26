@@ -219,15 +219,31 @@ def test_ai_plan_draft_is_student_scoped_and_never_publishes(env,monkeypatch):
         seen.append(data)
         return result
     monkeypatch.setattr(ai,"complete",complete)
-    with SessionLocal() as db:before=db.scalar(select(func.count()).select_from(WeeklyPlan))
+    with SessionLocal() as db:
+        history = []
+        for i, date in enumerate(("1405/06/14","1405/06/07","1405/05/31","1405/05/24")):
+            plan = WeeklyPlan(student_id=sid,advisor_id=aid,title="قبلی",week_label="قبل",status="published",
+                              published_at=utcnow(),
+                              schedule_days_json=json.dumps([dict(key="d",date=date)]),
+                              activities=[Activity(day="d",title="فیزیک",subject="فیزیک",planned_minutes=70+10*i)])
+            db.add(plan)
+            db.flush()
+            history.append(plan.id)
+        db.commit()
+        before=db.scalar(select(func.count()).select_from(WeeklyPlan))
     response=a.post(f"/api/v1/ai/students/{sid}/plan-draft",headers=ah,json=payload)
     assert response.status_code==200,response.text
     draft=response.json()["data"]
     assert draft["student_id"]==sid and len(draft["days"])==7
     assert seen[0]["student_context"]["student_identity"]["id"]==sid
     assert seen[0]["advisor_preferences"]=="جمعه سبک باشد"
+    saturday = seen[0]["student_context"]["advisor_statistics"]["preparation"][0]
+    assert saturday["recent_blocks"] == dict(samples=4,mean_count=1,mean_minutes=85)
     with SessionLocal() as db:
         assert db.scalar(select(func.count()).select_from(WeeklyPlan))==before
+        for plan_id in history:
+            db.delete(db.get(WeeklyPlan,plan_id))
+        db.commit()
         assert draft["student_name"]==db.get(User,sid).full_name
         assert ai.usage(db,sid)["used"]==0
     assert s.post(f"/api/v1/ai/students/{sid}/plan-draft",headers=sh,json=payload).status_code==403

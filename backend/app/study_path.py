@@ -138,12 +138,15 @@ def weekly_priorities(schedule, stats, goal, target):
     return priorities
 
 
-def build_path(db, student_id, context, calendar, target, now, curriculum=None, *, save=False):
+def build_path(db, student_id, context, calendar, target, now, curriculum=None, *, save=False, draft_advisor_id=None):
     today = now.astimezone(IRAN).date()
     year = academic_year(target)
     profile = context["student_profile"]
     stats = context["advisor_statistics"]
     plans, reports = add_year_evidence(db, student_id, context, calendar, target, now)
+    if draft_advisor_id:
+        from app.ai_block_time import add_block_history
+        add_block_history(stats["preparation"], plans, draft_advisor_id, target)
     data = stats["year"]
     data["exam_results"] = year_exams(db, student_id, data["start"], min(target, today))
     ranked = weekly_curriculum(calendar, year, target)

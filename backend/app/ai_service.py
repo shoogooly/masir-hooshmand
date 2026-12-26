@@ -260,7 +260,8 @@ def student_context(db, student_id, advisor_id=None, *, target_date=None, curric
         stats = context["advisor_statistics"]
         stats["preparation"] = preparation(profile_data, stats["school_exams"], target_date or today.togregorian())
         from app.study_path import build_path
-        build_path(db, student_id, context, academic_calendar, target_date or today.togregorian(), utcnow(), curriculum, save=save_path)
+        build_path(db, student_id, context, academic_calendar, target_date or today.togregorian(), utcnow(), curriculum, save=save_path,
+                   draft_advisor_id=advisor_id if curriculum is not None else None)
         coverage["note"] = "آمار مسیر سال از تمام برنامه‌های منتشرشده و گزارش‌های تاریخ‌دار همین سال محاسبه شده است. " + coverage["note"]
     # Measure compressed sections once. Budget raw detail only, not annual evidence,
     # book topics, deadlines, advisor instructions or the current published week.

@@ -1,8 +1,60 @@
 """Duration policy for editable AI drafts, independent of the model's arithmetic."""
 
+import json
+from collections import defaultdict
+
 from fastapi import HTTPException
 
-from app.ai_preparation import as_minutes, clock, reserved_times, FIXED, minimum_minutes
+from app.ai_preparation import as_minutes, clock, reserved_times, FIXED, minimum_minutes, normalize
+from app.study_reporting import WEEKDAY_LABELS, schedule_date
+
+
+def add_block_history(checklist, plans, advisor_id, target):
+    """Use up to four previous publications, newest first, counting each date once."""
+    seen = set()
+    samples = defaultdict(list)
+    labels = {normalize(label).replace(" ", ""): label for label in WEEKDAY_LABELS}
+    used = 0
+    for plan in plans:
+        if plan.advisor_id != advisor_id or plan.status != "published":
+            continue
+        durations = defaultdict(list)
+        for activity in plan.activities:
+            durations[activity.day]  # Keep a day containing only fixed commitments.
+            if any((v or "").strip().startswith(FIXED) for v in (activity.title, activity.subject)):
+                continue
+            if 0 < activity.planned_minutes <= 1440:
+                durations[activity.day].append(activity.planned_minutes)
+        days = json.loads(plan.schedule_days_json or "[]")
+        if not days:
+            days = [{"key": key} for key in durations]
+        included = False
+        for day in days:
+            key = day.get("key") or day.get("label")
+            date = schedule_date(day.get("date"))
+            if date:
+                if date >= target or date in seen:
+                    continue
+                seen.add(date)
+                label = WEEKDAY_LABELS[date.weekday()]
+            else:
+                label = labels.get(normalize(day.get("label") or key or "").replace(" ", ""))
+                if not label:
+                    continue
+            samples[label].append(durations.get(key, []))
+            included = True
+        if included:
+            used += 1
+            if used == 4:
+                break
+    for day in checklist:
+        weeks = samples.get(day["day"])
+        if not weeks:
+            continue
+        lengths = [m for blocks in weeks for m in blocks]
+        day["recent_blocks"] = dict(samples=len(weeks), mean_count=round(len(lengths)/len(weeks), 2),
+                                    mean_minutes=round(sum(lengths)/len(lengths)) if lengths else None)
+
 
 
 def windows(day, fixed, payload):
@@ -50,9 +102,11 @@ def enforce_durations(result, payload, checklist):
         gaps = windows(day, fixed, payload)
         original = [as_minutes(a.end_time)-as_minutes(a.start_time) for a in rows]
         cap = day.get("capacity", {}).get("minutes")
-        # A specific minimum is binding. Otherwise prefer 105 minutes, keeping
-        # shorter blocks only when the day or the observed workload requires it.
-        targets = [minimum] if minimum else [105, 90, 75, 60, 45, 30]
+        # History is a soft target. Never shorten a deliberate longer task.
+        typical = day.get("recent_blocks", {}).get("mean_minutes") or 105
+        preferred = max(30, 5 * round(typical / 5))
+        targets = [minimum] if minimum else [preferred] + [
+            n for n in (105, 90, 75, 60, 45, 30) if n < preferred]
         fitted = None
         for target in targets:
             lengths = [max(target, length) for length in original]

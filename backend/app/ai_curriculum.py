@@ -5,7 +5,7 @@ from datetime import timedelta
 
 import jdatetime
 
-from app.ai_preparation import as_minutes, free_slot, minimum_minutes, normalize
+from app.ai_preparation import as_minutes, free_slot, minimum_minutes, normalize, FIXED
 
 
 def rank_topics(calendar, year, target, assigned, done):
@@ -169,8 +169,10 @@ def fill_missing_subjects(result, payload, checklist, ranked, allowed, activity_
         def priority(day):
             activities = by_day[day["day"]]
             subject = normalize(row["subject"])
+            typical = day.get("recent_blocks", {}).get("mean_count")
+            count = sum(not a.title.startswith(FIXED) for a in activities)
             return (subject not in day.get("advisor_focus", []), subject in day.get("prefer_other_day", []),
-                    day["date"] >= row["target_date"], len(activities))
+                    day["date"] >= row["target_date"], typical is not None and count >= typical, len(activities))
         for day in sorted(checklist, key=priority):
             rows = by_day[day["day"]]
             capacity = day.get("capacity", {}).get("minutes")

@@ -75,3 +75,30 @@ def test_impossible_minimum_never_returns_short_blocks():
     with pytest.raises(HTTPException) as exc:
         enforce_durations(draft(),request("حداقل هر بازه ۹۰ دقیقه","18:00"),[dict(day="شنبه",busy=[])])
     assert exc.value.status_code==422 and "شنبه" in exc.value.detail
+
+
+def test_previous_publications_shape_weekdays_without_repeating_dates():
+    import json
+    from datetime import date
+    from app.ai_block_time import add_block_history
+    from app.models import WeeklyPlan, Activity
+
+    def plan(day, lengths, advisor="a", status="published"):
+        return WeeklyPlan(advisor_id=advisor, status=status,
+            schedule_days_json=json.dumps([dict(key="d", date=day)]),
+            activities=[Activity(day="d", title="مدرسه", planned_minutes=360)] +
+                       [Activity(day="d", title="ریاضی", planned_minutes=n) for n in lengths])
+
+    plans = [plan("2026/01/31",[200]), plan("2026/01/24",[180],status="draft"),
+             plan("2026/01/24",[150],advisor="b"), plan("2026/01/24",[60,90,90]),
+             plan("2026/01/24",[200]), plan("2026/01/18",[]), plan("2026/01/17",[120]),
+             plan("2026/01/10",[90,90]), plan("2026/01/03",[210])]
+    days = [dict(day=d,busy=[]) for d in ("شنبه","یکشنبه","دوشنبه")]
+    add_block_history(days,plans,"a",date(2026,1,31))
+    assert days[0]["recent_blocks"] == dict(samples=3,mean_count=2,mean_minutes=90)
+    assert days[1]["recent_blocks"] == dict(samples=1,mean_count=0,mean_minutes=None)
+    assert "recent_blocks" not in days[2]
+    for instructions, expected in [("",90),("حداقل طول بازه دو ساعت",120)]:
+        result = draft()
+        enforce_durations(result,request(instructions),days)
+        assert all(as_minutes(a.end_time)-as_minutes(a.start_time)==expected for a in result.activities[1:])
