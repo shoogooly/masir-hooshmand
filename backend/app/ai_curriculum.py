@@ -5,7 +5,7 @@ from datetime import timedelta
 
 import jdatetime
 
-from app.ai_preparation import as_minutes, free_slot, normalize
+from app.ai_preparation import as_minutes, free_slot, minimum_minutes, normalize
 
 
 def rank_topics(calendar, year, target, assigned, done):
@@ -176,7 +176,7 @@ def fill_missing_subjects(result, payload, checklist, ranked, allowed, activity_
             capacity = day.get("capacity", {}).get("minutes")
             load = sum(as_minutes(a.end_time)-as_minutes(a.start_time) for a in rows
                        if not a.title.startswith(("مدرسه", "کلاس", "استراحت")))
-            if not load or len(rows) >= 10 or (capacity is not None and load + 30 > capacity):
+            if not load or len(rows) >= 10 or (capacity is not None and load + (minimum_minutes(payload.instructions) or 75) > capacity):
                 continue
             slot = free_slot(day, rows, payload)
             if slot:

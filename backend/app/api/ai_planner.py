@@ -8,7 +8,8 @@ from sqlalchemy import update, or_
 from app import ai_service as ai
 from app.api.academic_calendars import allowed_calendar_ids, selected_topic_ids
 from app.book_service import inventory, validate_allocations
-from app.ai_preparation import reconcile
+from app.ai_preparation import reconcile, minimum_minutes
+from app.ai_block_time import enforce_durations
 from app.ai_week_guide import weekly_guide, prioritize_week, ensure_week_focus
 from app.ai_curriculum import apply_sources, fill_missing_subjects
 from app.ai_models import AIStudentAccess
@@ -135,6 +136,9 @@ def generate_draft(student_id:str,payload:DraftRequest,user=Depends(roles("advis
                 if entry.get("month"):
                     entry["jalali_year_for_requested_week"]=requested_academic_year+(entry["month"]<7)
         stats = context["advisor_statistics"]
+        minimum = minimum_minutes(payload.instructions)
+        if minimum and minimum > minutes(payload.day_end_time)-minutes(payload.day_start_time):
+            raise HTTPException(422, "حداقل زمان هر بازه از طول روز انتخابی بیشتر است.")
         guide = weekly_guide(payload.instructions, context)
         prioritize_week(stats["preparation"], guide)
         # Short codes avoid requiring the model to transcribe UUIDs. Map against
@@ -156,6 +160,10 @@ def generate_draft(student_id:str,payload:DraftRequest,user=Depends(roles("advis
              if payload.instructions.strip() else "") + ai.GUIDANCE+"Design a concrete EDITABLE seven-day study timetable draft, not just advice. "
             "Use ONLY the supplied student_identity and student_context. Respect the advisor's requested dates and daily bounds. "
             "Return activities with exact HH:MM start_time/end_time and the supplied Persian day names. No overlap; maximum 10 activities per day. "
+            "Honor minimum_study_minutes for every study block including reviews, exercises and exam preparation. "
+            "If null, prefer 105 minutes per block, normally more than 60 minutes and ideally over 90 when feasible. "
+            "Plan fewer substantial blocks instead of tiny tasks. Group related work and leave breaks between blocks. "
+            "A specific advisor duration wins over these defaults. Never change school/class times. "
             "Use the persistent advisor_evaluation and Jalali academic milestones, comparing deadlines with requested_week. "
             "Prioritize unlearned/unpracticed topics due soon; mastered topics need review rather than repeated first study. "
             "Flag overdue or infeasible objectives in cautions; never claim completion without evidence. "
@@ -200,13 +208,17 @@ def generate_draft(student_id:str,payload:DraftRequest,user=Depends(roles("advis
             "For reading or non-book study use empty book_topic_id and zero book_question_count. "
             "Do not fabricate exam dates, textbook pages or chapters. Provide Persian rationale and a weekly mission. "
             "This response will be reviewed and edited by the human advisor; nothing is published.",
-            {"advisor_preferences":payload.instructions,"weekly_focus":guide,
+            {"advisor_preferences":payload.instructions,"weekly_focus":guide,"minimum_study_minutes":minimum,
              "student_context":context,"requested_week":payload.days(),"daily_start":payload.day_start_time,
              "daily_end":payload.day_end_time},DraftResult,6500)
         validate_draft(result,payload)
+        # Reserve the mandatory duration before inserting optional catch-up work.
+        if minimum:
+            enforce_durations(result, payload, stats["preparation"])
         reconcile(result, payload, stats["preparation"], stats["school_exams"], DraftActivity)
         ensure_week_focus(result, payload, stats["preparation"], guide, DraftActivity)
         resolve_draft_sources(db, student_id, result, references, ranked, payload, stats["preparation"])
+        enforce_durations(result, payload, stats["preparation"])
         validate_draft(result,payload)
         ai.require_student(db,student_id,user)
         audit(db,user.id,"ai.plan_draft","user",student_id,after={"activities":len(result.activities),"start_date":payload.start_date})

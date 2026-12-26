@@ -1,7 +1,7 @@
 """Request-local scheduling hints. Never change the student's annual path or stored history."""
 import re
 
-from app.ai_preparation import normalize, as_minutes, free_slot
+from app.ai_preparation import normalize, as_minutes, free_slot, minimum_minutes
 
 
 def weekly_guide(text, context):
@@ -63,9 +63,9 @@ def ensure_week_focus(result, payload, days, rules, activity_type):
             rows = [a for a in result.activities if a.day == day["day"]]
             cap = day.get("capacity", {}).get("minutes")
             load = sum(duration(a) for a in rows if not a.title.startswith(("مدرسه", "کلاس", "استراحت")))
-            if len(rows) >= 10 or (cap is not None and load+30 > cap):
+            if len(rows) >= 10 or (cap is not None and load + (minimum_minutes(payload.instructions) or 75) > cap):
                 continue
-            slot = free_slot(day, rows, payload, 30)
+            slot = free_slot(day, rows, payload)
             if slot:
                 result.activities.append(activity_type(day=day["day"], start_time=slot[0], end_time=slot[1],
                                                        title=subject+"\nمطالعه و تمرین"))

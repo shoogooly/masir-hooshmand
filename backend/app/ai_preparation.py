@@ -67,9 +67,41 @@ def conflicts(activity, day):
                for left,right in day["busy"])
 
 
-def free_slot(day, rows, payload, duration=None):
-    lower, upper = as_minutes(payload.day_start_time), as_minutes(payload.day_end_time)
-    busy = [(a.start_time, a.end_time) for a in rows] + day["busy"]
+FIXED = ("مدرسه", "کلاس", "استراحت", "حضور در مدرسه", "شرکت در کلاس")
+
+
+def minimum_minutes(instructions):
+    text = instructions.translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩يك‌", "01234567890123456789یک "))
+    numbers = {"یک":1, "یه":1, "دو":2, "سه":3, "چهار":4, "پنج":5, "نود":90, "شصت":60,
+               "هفتاد و پنج":75, "صد و بیست":120, "صد و پنج":105, "سی":30, "چهل و پنج":45}
+    for clause in re.split(r"[\n،,؛!؟]", text):
+        if not re.search(r"بازه|پارت|جلسه", clause):
+            continue
+        if not re.search(r"حد\s*اقل|کمتر\s*از|کمتر\s*نباش|کوتاه\s*تر\s*از|دست\s*کم", clause):
+            continue
+        if "استراحت" in clause and "مطالعه" not in clause:
+            continue
+        clause = re.sub(r"\s+", " ", clause)
+        for word, value in numbers.items():
+            clause = re.sub(rf"\b{word}\b", str(value), clause)
+        clause = re.sub(r"(\d+)\s*و\s*نیم\s*ساعت", r"\1.5 ساعت", clause)
+        match = re.search(r"(\d{1,3}(?:[.٫/]\d+)?)\s*(ساعت|دقیقه)(?:\s*و?\s*(نیم|ربع|\d+\s*دقیقه))?", clause)
+        if match:
+            amount, unit, extra = match.groups()
+            value = float(re.sub("[٫/]", ".", amount))
+            if unit == "ساعت":
+                value *= 60
+                if extra:
+                    value += 30 if extra == "نیم" else 15 if extra == "ربع" else int(extra.replace("دقیقه", ""))
+            return round(value)
+        match = re.search(r"\b(\d{1,2}):([0-5]\d)\b", clause)
+        if match:
+            return as_minutes(match[0])
+    return None
+
+
+def reserved_times(day, payload):
+    busy = list(day["busy"])
     # Preserve explicit time ranges in the advisor's instructions, including rest.
     busy += re.findall(r"(\d{1,2}(?::\d{2})?)\s*(?:تا|[-–])\s*(\d{1,2}(?::\d{2})?)", payload.instructions)
     intervals = []
@@ -79,8 +111,15 @@ def free_slot(day, rows, payload, duration=None):
         except (ValueError, TypeError):
             continue
         if left < right:
-            intervals.append((left-10,right+10))
-    minimum = duration or 20
+            intervals.append((left,right))
+    return intervals
+
+
+def free_slot(day, rows, payload, duration=None):
+    lower, upper = as_minutes(payload.day_start_time), as_minutes(payload.day_end_time)
+    busy = reserved_times(day, payload) + [(as_minutes(a.start_time), as_minutes(a.end_time)) for a in rows]
+    intervals = [(left-10,right+10) for left,right in busy]
+    minimum = duration or minimum_minutes(payload.instructions) or 75
     gaps = []
     for left, right in sorted(intervals)+[(upper,upper)]:
         if min(upper,left)-lower >= minimum:
@@ -92,7 +131,7 @@ def free_slot(day, rows, payload, duration=None):
     # Prefer after-school preparation without consuming the entire gap.
     if start < 15*60 <= end-minimum:
         start = 15*60
-    return clock(start), clock(min(start+(duration or 30),end))
+    return clock(start), clock(start+minimum)
 
 
 def reconcile(result, payload, checklist, exams, activity_type):
@@ -104,7 +143,7 @@ def reconcile(result, payload, checklist, exams, activity_type):
         rows = [a for a in result.activities if a.day==day["day"]]
         # A lesson in school is not independent preparation. Move overlapping
         # study blocks without shortening them or overwriting book allocations.
-        fixed = ("مدرسه", "کلاس", "استراحت", "حضور در مدرسه", "شرکت در کلاس")
+        fixed = FIXED
         for activity in rows:
             if activity.title.startswith(fixed) or not conflicts(activity, day):
                 continue
@@ -124,9 +163,7 @@ def reconcile(result, payload, checklist, exams, activity_type):
             duration = task.get("suggested_minutes")
             slot = None
             if len(rows) < 10:
-                if duration and duration >= 20:
-                    slot = free_slot(day, rows, payload, duration)
-                slot = slot or free_slot(day, rows, payload)
+                slot = free_slot(day, rows, payload)
             if not slot:
                 missing.append(subject)
                 continue
@@ -134,7 +171,7 @@ def reconcile(result, payload, checklist, exams, activity_type):
             if task.get("exam") and task.get("school_tomorrow"):
                 purpose += " و مدرسه فردا"
             if task.get("suggested_questions") and duration:
-                count = max(1, round(task["suggested_questions"] * (as_minutes(slot[1])-as_minutes(slot[0])) / duration))
+                count = task["suggested_questions"]
                 purpose += f" و حل {count} سؤال"
             activity = activity_type(day=day["day"], title=(subject+"\n"+purpose)[:180],
                                      start_time=slot[0], end_time=slot[1])

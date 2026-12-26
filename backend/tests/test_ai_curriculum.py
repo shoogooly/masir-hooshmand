@@ -97,6 +97,9 @@ def test_recovery_respects_capacity_and_school():
     assert len(draft.activities) == 1
     checklist[0]["capacity"] = {"minutes":90}
     fill_missing_subjects(draft, payload, checklist, ranked, {"x"}, DraftActivity)
+    assert len(draft.activities) == 1  # 30 spare minutes should not create a short catch-up slot.
+    checklist[0]["capacity"] = {"minutes":135}
+    fill_missing_subjects(draft, payload, checklist, ranked, {"x"}, DraftActivity)
     assert len(draft.activities) == 2
     assert all(a.start_time >= "14:00" for a in draft.activities)
 

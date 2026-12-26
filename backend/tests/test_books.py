@@ -287,10 +287,11 @@ def test_advisor_guidance_survives_invalid_ai_sources(env, monkeypatch):
         "title":"برنامه شیمی", "grade":profile["grade"], "major":profile["major"],
         "nodes":[{"id":chemistry_id, "subject":"شیمی", "title":"پیوند یونی"}]})
     assert advisor.put(f"{path}/{created.json()['data']['id']}", headers=ah).status_code == 200
-    instructions = "یکشنبه فیزیک بیشتر و شیمی آخر هفته، خارج از ساعت مدرسه"
+    instructions = "یکشنبه فیزیک بیشتر و شیمی آخر هفته، خارج از ساعت مدرسه\nحداقل طول بازه ها 1 ساعت و نیم باشن"
 
     def fake(config, prompt, data, schema, max_tokens):
         assert data["advisor_preferences"] == instructions
+        assert data["minimum_study_minutes"] == 90
         context = data["student_context"]
         assert context["student_identity"]["id"] == sid
         assert "preparation" in context["advisor_statistics"]
@@ -317,6 +318,7 @@ def test_advisor_guidance_survives_invalid_ai_sources(env, monkeypatch):
     assert physics["day"]=="یکشنبه" and physics["book_question_count"]==20
     chemistry = next(a for a in draft["activities"] if "حل 15 سؤال" in a["title"])
     assert chemistry["day"]=="پنجشنبه" and chemistry["start_time"]=="17:00"
+    assert chemistry["end_time"] == "18:30"
     assert chemistry["book_topic_id"]=="" and chemistry["book_question_count"]==0
     assert chemistry["calendar_topic_ids"]==[chemistry_id]
     assert "پیوند یونی" in chemistry["title"] and "کتاب" not in chemistry["title"]
