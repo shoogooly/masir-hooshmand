@@ -1,0 +1,221 @@
+@media screen {
+  .workspace[data-themed][data-glass] .app-sidebar {
+    .advisor-light-switch {
+      position:relative;align-self:center;flex:none;direction:ltr;display:flex;
+      align-items:center;justify-content:space-between;width:88px;height:42px;padding:0 12px;
+      color:#496a96;border:1px solid #96b8e590;border-radius:30px;background:#c4daf498;
+      box-shadow:inset 0 2px 4px #253b6118;cursor:pointer;margin:12px 0;
+    }
+    .advisor-light-switch::before {
+      content:"";position:absolute;left:4px;width:34px;height:34px;
+      border-radius:50%;background:#fff;box-shadow:0 3px 9px #08264d26;
+      transition:transform .34s cubic-bezier(.2,.82,.26,1.15);
+    }
+    .advisor-light-switch svg {position:relative}
+    .advisor-light-switch svg:first-child {color:#cf5900}
+    .advisor-light-switch[aria-checked=true] {
+      background:#050f23;border-color:#426599;color:#95accd;
+      &::before {transform:translateX(44px);background:linear-gradient(145deg,#289bff,#2252c7);box-shadow:0 0 12px #289bff66}
+      svg:first-child {color:#a2b7d2}
+      svg:last-child {color:white;fill:white}
+    }
+    .advisor-light-switch+.advisor-theme {margin-top:0}
+    @media (prefers-reduced-motion:reduce) {.advisor-light-switch::before {transition:none}}
+  }
+  @media (min-width:761px) {
+    .workspace[data-themed][data-glass][data-compact] .app-sidebar .advisor-light-switch {display:none}
+  }
+
+  .workspace[data-themed][data-glass][data-dark] {
+    color-scheme:dark;
+    --campus-accent:#75c4ff;--campus-deep:#f4f8ff;--campus-glow:#289bff;
+    --campus-line:#9abafa36;--campus-wash:#19365d;
+    --ice:linear-gradient(130deg,#42639973,#1729459c);
+    --mist:linear-gradient(125deg,#33497769,#101b35a3);
+    --rim:inset 0 1px #c2daff19,0 3px 9px #02061721;
+    --blue:linear-gradient(120deg,#0c4d96,#1d368f);
+    --quiet:#b7c9e3;--surface:#101d35;--edge:#8db7f336;
+    background:#050811;color:#f4f8ff;
+    &::before {
+      background:
+        url("/brand/advisor-night.svg") center/100% 100% no-repeat,
+        radial-gradient(ellipse 52% 68% at 104% -8%,#8296f2,#293e90 36%,transparent 80%),
+        radial-gradient(ellipse 34% 46% at 106% 78%,#08758d,#0d3973 36%,transparent 80%),
+        radial-gradient(ellipse 63% 64% at -9% 112%,#477dff,#112d99 40%,transparent 83%),
+        linear-gradient(145deg,#101a36,#040710 48%,#101d45);
+    }
+    scrollbar-color:#436698 #091328;
+    .app-sidebar {
+      background:linear-gradient(165deg,#22346685,#0c132574 60%,#102b5294);
+      border-color:#c2ddff42;color:var(--quiet);box-shadow:inset 1px 0 #d9edff18;
+      :is(nav button,.sidebar-logout,.advisor-theme,.advisor-collapse) {
+        background:linear-gradient(125deg,#eef6ff1c,#9bc9ff0c);
+        box-shadow:inset 0 0 0 1px #c8e1ff21,inset 0 1px #ffffff16;
+      }
+      .advisor-theme {margin-bottom:6px}
+      @media(max-width:760px) {background:linear-gradient(165deg,#233666f7,#0b172ef5,#0c355cf7)}
+      .brand {border-color:var(--edge)}
+      .brand .brand-logo {filter:brightness(0) invert(1)}
+      :is(nav button,.sidebar-logout,.advisor-theme,.advisor-collapse,.sidebar-close) {color:#d1e0f6}
+      :is(nav button,.sidebar-logout,.advisor-theme,.advisor-collapse):hover,nav button.selected {
+        color:white;background:linear-gradient(115deg,#75beff47,#289bff50);box-shadow:inset 0 0 0 1px #8ccdff66,inset -3px 0 #42bcff
+      }
+      nav button.selected svg {color:#55c2ff}
+    }
+    .app-header {background:#0c162bbb;border-color:var(--edge)}
+    .app-main {
+      --text:#edf4ff;--muted:var(--quiet);--ai-muted:var(--quiet);
+      .advisor-followup .advisor-table-scroll {
+        border-radius:13px;
+        border:1px solid #b9d8ff30;
+        background:linear-gradient(115deg,#b0d6ff14,#5085ec0a 60%,#62c8ff12);
+        box-shadow:inset 0 1px #ffffff10;
+      }
+      .advisor-followup .advisor-table-scroll table :is(th,td,tbody,tr) {background:transparent}
+      .advisor-followup table thead {background:linear-gradient(105deg,#69afff25,#84dcff19)}
+      .advisor-followup table thead th {background:transparent;color:#e1f1ff}
+      .advisor-followup table tbody tr {border-top:1px solid #b5d8ff20}
+      .advisor-followup table tbody tr:hover {background:#8dbbff10}
+      .advisor-followup .advisor-student-progress progress {accent-color:#47bdff}
+      .advisor-student-file-heading>.section-head,
+      .school-schedule-editor-page>:is(.section-head,.school-settings) {
+        background:transparent;border:0;box-shadow:none;
+      }
+      :is(.app-user,.app-menu,h1,h2,h3,h4,h5,.panel-title,.student-cards b,.metric b,.ai-intro h1,
+        .ai-student-list button,.advisor-student-name,.file-tabs button,.advisor-plan-toggle,
+        .study-plan-heading,.ai-review-toggle,.advisor-followup td,.advisor-performance-totals,
+        .advisor-plan-toggle b,.book-toggle,.calendar-card strong,.advisor-billing-options label) {color:#f3f7ff}
+      :is(p,small,label,legend,.student-cards small,.advisor-profile-empty,.ai-eyebrow,.advisor-report-guide,
+        .study-muted,.advisor-plan-toggle small,.app-user small,.advisor-report-archive p,.ai-intro p,
+        .ai-intro .ai-eyebrow,.app-search,.ai-plan-designer label,.settings-form label,.school-schedule-table label,
+        .planner-setup label,.book-content label,.calendar-card label,.exam-grid label) {color:var(--quiet)}
+      :is(.panel,.metric,.section-head,.page-head,.calendar-card,.student-cards>button,.advisor-student-file-heading,
+        .advisor-report-archive,.advisor-study-plan,.advisor-plan-section,.ai-intro,.ai-metrics article,
+        .ai-student-list,.ai-student-detail,.ai-empty,.book-card,.books-intro,.school-exams,.school-exam-row,
+        .online-key-builder,.online-subject,.online-question,.exam-history-row,.managed-articles article,
+        .group-student-grid label,.ai-select-student,.plan-picker,.advisor-evaluation,.study-path,
+        .study-path article,.study-day,.study-day-report,.study-activity,.school-settings,.advisor-plan-entry,
+        .advisor-plan-entry-heading,.ai-review-entry,.summary-cards>*,.advisor-billing-options label,
+        .advisor-school-days article,.exam-grid>article,.advisor-plan-choice,.advisor-performance-totals>*) {
+        background:var(--mist);border-color:var(--edge);color:#f1f6ff;
+      }
+      .ai-student-list>button,.online-question button:not(.selected,[aria-pressed=true]) {background:#22365b;color:white;border-color:#446291}
+      .ai-student-list>button[aria-pressed=true],.online-question button.selected {background:#124d93;color:white}
+      :is(.ai-metrics span,.work-levels legend,.settings-photo strong,.ai-plan-designer small,.app-user b,.advisor-progress-chart p) {color:#c5dafa}
+      .dashboard-welcome {
+        border-color:#c9deff40;background:radial-gradient(ellipse at 21% 115%,#166bdb99,transparent 66%),linear-gradient(120deg,#1c3673aa,#0b152cee)
+      }
+      .dashboard-welcome:before {opacity:.4}
+      :is(.advisor-home-actions,.student-home-actions) .btn.btn-primary {background:var(--ice);color:white;border-color:var(--edge)}
+      :is(.metric>span,:is(.advisor-home-actions,.student-home-actions) .btn svg,.avatar,.icon-btn,.advisor-chat-link,.notification-trigger,.ai-avatar,.ai-icon,.plan-picker-icon) {
+        background:#289bff26;color:#54baff;border-color:var(--edge)
+      }
+      .metric>span.green,:is(.advisor-home-actions,.student-home-actions) .btn:nth-child(2) svg {background:#04deb21f;color:#04deb2}
+      .metric>span.orange,:is(.advisor-home-actions,.student-home-actions) .btn:nth-child(3) svg {background:#ff670220;color:#ff934b}
+      :is(.date-chip,.app-search,.advisor-followup-search,.list-search,.ai-search,.mm-compose,.mm-search,
+        .file-tabs button,.small-secondary,.btn-outline:not(.danger),.icon-button,.day-copy-actions button,
+        .advisor-plan-toggle,.ai-tabs button,.book-toggle,.plan-picker-options button,.study-mission,
+        .book-heading,.books-empty,.volume-guidance,.study-activity-heading,.study-activity-report,
+        .schedule-grid button,.school-settings button,.advisor-search-results a:hover) {
+        background:#1b3151;border-color:var(--edge);color:#d4eaff
+      }
+      :is(.file-tabs button.active,.btn-primary,.small-primary,.advisor-plan-choice[aria-expanded=true],
+        .mm-compose button,.ai-tabs button.active,.plan-picker-options button[aria-selected=true]) {
+        background:var(--blue);color:white;border-color:#3269af
+      }
+      :is(input:not([type=color],[type=radio],[type=checkbox],[type=range]),textarea,select) {
+        background-color:#081329cc;color:#f4f8ff;border-color:#89b9f447;box-shadow:none
+      }
+      :is(.app-search,.advisor-followup-search,.mm-search,.mm-compose) :is(input,textarea) {background:transparent}
+      :is(input,textarea)::placeholder {color:#9eb4d1}
+      :is(input,textarea,select):focus-visible {outline-color:#289bff}
+      option {background:#0a182c;color:white}
+      :is(dialog,.notification-popover,.advisor-search-results,.range-popover,.plan-picker-options) {background:#10213a;color:#f2f7ff;border-color:#446490}
+      :is(.file-tabs,table,tbody,tr,td,th,.book-content,.work-levels,.settings-photo) {border-color:var(--edge)}
+      :is(table td,.advisor-student-profile-table td,.work-levels,.settings-photo,.school-schedule-table tr,.school-schedule-table td) {background:#101e36;color:#e7f1ff}
+      :is(table th,.advisor-student-profile-table th,.advisor-followup thead th) {background:#1c3355;color:#dbedff}
+      .advisor-report-status.is-missing,.books-error,.timeline-error {color:#ff93a8}
+      .advisor-report-status.is-done {color:#04deb2}
+      .panel-title a,.text-button,.section-head small {color:#81caff}
+    }
+  }
+}
+@media screen {
+  .workspace[data-themed][data-glass][data-dark] {
+    .app-main .timeline-planner {
+      background:#06112675;border-color:var(--edge);
+      :is(.planner-calendar-row,.planner-meta,.ai-builder-disclosure,.ai-plan-designer,.last-plan,
+          .timeline-editor-list,.timeline-editor-day>header,.day-school-schedule small,.range-inline-content) {
+        background:#122545c4;color:#e6f1ff;border-color:var(--edge)
+      }
+      :is(.timeline-editor-day,.timeline-editor-body,.editable-chart-surface) {border-color:var(--edge)}
+      .timeline-track.inline-timeline {
+        background-color:#081329b8;
+        background-image:linear-gradient(to left,#a6caff29 1px,transparent 1px);
+        border-color:var(--edge)
+      }
+      :is(.timeline-editor-day>header>b,.timeline-editor-day>header span,.day-school-schedule strong,.planner-meta label,
+        .ai-plan-designer p,.draft-badge,.ai-builder-disclosure summary,.chart-empty-hint,.timeline-edge,.daily-range-fields label) {color:#badaff}
+      .timeline-track.inline-timeline .timeline-block:not(.range-ghost)>small {
+        background:linear-gradient(#214776,#163159);border-color:#5184b8;color:white;
+      }
+      .timeline-block-actions button,.add-chart-range {background:#1a3455;border-color:#4575a9;color:#b2dcff}
+      .timeline-block-actions button:first-child {color:#ff92a3}
+      .timeline-block .timeline-inline-description {outline-color:#289bff}
+      .last-plan tbody td {background:transparent;color:#1c2942}
+      .last-plan tbody tr:not([class]) td {color:white}
+    }
+    .mahyaad-messenger {
+      --ink:#f5f8ff;--muted:#bdd1ec;--teal:#289bff;
+      &, .mm-inbox,.mm-thread,.mm-bottom,.mm-mast,.mm-tools,.mm-contacts,.mm-header {
+        background:#0a172deb;border-color:var(--edge);color:white;
+      }
+      .mm-wall {background:radial-gradient(ellipse at 0 100%,#193770,#071124 75%)}
+      .mm-person strong,.mm-person small,.mm-idle h2,.mm-mast h1 {color:#eaf4ff}
+      .mm-contacts>button:hover,.mm-contacts>button[aria-current=true] {background:#203e65}
+      :is(.mm-date,.mm-back,.mm-mast>span,.mm-idle>span,.mm-filters button:not([aria-pressed=true]),.mm-bubble.in) {background:#1a3051;color:#d5ebff}
+      .mm-bubble.out {background:linear-gradient(135deg,#104f9a,#12407a)}
+      .mm-bubble :is(p,footer,time) {color:#eff8ff}
+    }
+    .loading-overlay {background:#0107188c}
+    .loading-overlay-card {background:var(--ice);color:white;border-color:var(--edge)}
+  }
+  body:has(.workspace[data-dark]) :is(.range-palette,.planner-topics .pt-shell) {
+    background:#0e1b33;color:#f2f7ff;border-color:#345374;color-scheme:dark;
+    :is(.pt-heading,.pt-scroll,.pt-sources,.pt-search,.book-confirm,.rp-modes,.rp-custom,
+      input:not([type=color],[type=checkbox],[type=range]),td,th) {background:#132642;color:#e6f1ff;border-color:#345374}
+    :is(.pt-heading h2,.pt-heading small,.book-confirm small,.pt-scroll h3) {color:#d1e7ff}
+  }
+}
+
+@media screen {
+  .workspace[data-themed][data-glass][data-dark] .app-main {
+    :is(.school-settings section,.school-schedule-table-wrap,.evaluation-card,.advisor-evaluation footer.evaluation-actions,
+      .student-plan-picker summary,.study-plan-heading,.study-day-report,.chat-shell,.chat-shell header,
+      .chat-shell footer,.chat-shell form,.chat-shell .chat-contact-search,.chat-shell .chat-messages,
+      .advisor-student-profile-table,.profile-photo-preview,.advisor-search-results,.notification-popover,
+      .notification-popover article,.notification-popover header,.notification-popover footer,
+      .range-popover,.range-inline-head,.compact-clock-panel,.ai-review,.ai-week-proposal article) {
+      background:var(--ice);color:#eff6ff;border-color:var(--edge)
+    }
+    :is(.notification-popover,.advisor-search-results,.range-popover,.compact-clock-panel) {
+      background:linear-gradient(135deg,#182846f9,#091428fa);box-shadow:0 10px 32px #0005;
+    }
+    :is(.page-state,.advisor-progress-chart figcaption,.advisor-progress-chart time,.student-cards strong,
+      .settings-photo b,.work-levels span,.student-plan-picker summary b,.student-plan-picker summary small,
+      .study-activity-heading span,.study-day-report small,.planner-actions span,.ai-builder-disclosure summary span,
+      .jalali-input span,.selected-calendar,.evaluation-card label,.evaluation-actions small,.chat-shell b,
+      .chat-shell small,.advisor-search-results a,.notification-popover strong,.range-inline-head strong,
+      .study-plan-heading p,.ai-metrics article span,.ai-student-list button small) {color:#c7def9}
+    .timeline-planner .day-school-schedule>strong {background:#223d62;color:#d4e9ff}
+    .timeline-planner .timeline-block-actions button:not(:first-child) {color:#95caff}
+    .timeline-planner .timeline-block-actions button:hover {background:#23558c}
+    .timeline-planner .last-plan tbody th {background:transparent;color:#132542}
+    .timeline-planner .last-plan tbody tr:not([class]) th {color:#e8f1ff}
+    .app-user p b,.app-user p small {color:#e9f4ff}
+    .app-user .avatar {background:#18345b;color:#a4d4ff}
+    .plan-picker-options button[aria-pressed=true],.plan-picker-options button:hover {background:#244c7a}
+    .advisor-progress-chart figcaption {line-height:1.9}
+    .study-day-report,.advisor-study-plan .study-plan-heading {background:var(--ice)}
+  }
+}

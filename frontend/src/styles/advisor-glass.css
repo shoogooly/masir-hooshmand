@@ -1,0 +1,356 @@
+@media screen {
+  .workspace[data-themed] .app-sidebar {
+    .advisor-collapse,.advisor-theme {
+      display:flex;align-items:center;gap:12px;color:inherit;background:transparent;
+      border:1px solid transparent;border-radius:11px;font:inherit;cursor:pointer;
+    }
+    .advisor-collapse {position:absolute;top:37px;left:15px;padding:7px}
+    .advisor-theme {margin-top:auto;padding:12px 14px;font-size:14px}
+    .advisor-theme + .sidebar-logout {margin-top:0}
+    :is(.advisor-collapse,.advisor-theme):hover {background:#ffffff2b}
+  }
+  @media (min-width:761px) {
+    .workspace[data-themed]:not(.mobile-workspace) {
+      grid-template-columns:245px minmax(0,1fr);
+      .app-sidebar {
+        justify-self:start;width:245px;overflow:hidden;white-space:nowrap;
+        contain:layout paint;transition:clip-path .16s ease-out;clip-path:inset(0);
+      }
+      .app-sidebar svg {flex-shrink:0}
+      .app-sidebar>.brand {transition:opacity .14s;min-height:66px}
+      .app-sidebar :is(nav button,.advisor-theme,.sidebar-logout) {
+        min-height:48px;overflow:hidden;flex-shrink:0;
+      }
+      &[data-compact] {
+        grid-template-columns:76px minmax(0,1fr);
+        .app-sidebar {
+          clip-path:inset(0 0 0 169px);padding-inline:10px;
+          >nav,>.advisor-theme,>.sidebar-logout {width:56px}
+        }
+        .app-sidebar>.brand {visibility:hidden;opacity:0}
+        .app-sidebar .advisor-collapse {left:auto;right:21px}
+        .app-sidebar :is(nav button,.advisor-theme,.sidebar-logout) {
+          font-size:0;gap:0;justify-content:center;padding-inline:0;
+        }
+        .app-sidebar :is(nav button,.advisor-theme,.sidebar-logout) svg {width:21px;height:21px}
+      }
+    }
+  }
+  @media (max-width:760px) {
+    .workspace[data-themed] .app-sidebar .advisor-collapse {display:none}
+  }
+
+  .workspace[data-themed][data-glass] {
+    --campus-accent:#145fc3;--campus-deep:#152e54;--campus-wash:#e4f1ffbd;
+    --campus-glow:#68acfa;--campus-line:#749aca38;
+    --ice:linear-gradient(125deg,#ffffffb8,#ffffff66);
+    --rim:inset 0 1px #ffffffe0,0 2px 6px #25498709;
+    --mist:linear-gradient(125deg,#ffffff94,#f7fbff55);
+    --blue:linear-gradient(120deg,#177bea,#315bd6);
+    color:var(--campus-deep);
+    isolation:isolate;background:#dce9fb;
+    &::before {
+      content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+      background:
+      radial-gradient(ellipse 38vw 68vh at 105% 10%,#ffd297 6%,#ff9780 45%,#fc837a 55%,#ffc5bd 55.5%,#eef2ff 56.6%,transparent 57%,#ff98a64a 73%,transparent 74%),
+      radial-gradient(ellipse 47vw 51vh at 10% 111%,#5350d8 5%,#127afb 47%,#3fcbff 68%,#b5ebff 69%,#f6faff 71%,transparent 71.6%),
+      radial-gradient(ellipse 61vw 61vh at 33% 55%,#a5ceff99,transparent 83%),
+      linear-gradient(120deg,#cfdfef,#d3ecff 38%,#e4ddfa 66%,#ffe4de);
+    }
+    scrollbar-color:#6b92c788 transparent;
+    .app-sidebar {
+      color:#1a3658;background:linear-gradient(165deg,#fffdf9ca,#d8efffea 60%,#d7ecffef);
+      border-left:1px solid #ffffffac;
+      box-shadow:-6px 0 34px #50517d0d;
+    }
+    .app-sidebar>.brand {border-color:#28478520;justify-content:center}
+    .app-sidebar>.brand>span {display:none}
+    .app-sidebar>.brand .brand-logo {
+      filter:brightness(0) saturate(100%) invert(16%) sepia(57%) saturate(1180%) hue-rotate(181deg) brightness(91%);
+      width:44px;height:44px;object-fit:contain;
+    }
+    .app-sidebar :is(nav button,.sidebar-logout,.advisor-theme,.advisor-collapse) {
+      color:#203758;border-radius:13px;transition:background .2s,box-shadow .2s;
+    }
+    .app-sidebar :is(nav button,.sidebar-logout,.advisor-theme,.advisor-collapse):hover,
+    .app-sidebar nav button.selected,.app-sidebar .advisor-collapse {
+      background:var(--ice);color:#114f9e;box-shadow:var(--rim);
+    }
+    .app-sidebar nav button.selected svg {color:#0879f4}
+    .app-header {background:#ffffff52;border-color:#fff9;box-shadow:0 2px 14px #25447408}
+    .app-header .app-search,.advisor-followup-search,.notification-trigger,.profile-avatar {
+      background:#ffffffa8;border-color:#fff9;color:#254e84;box-shadow:var(--rim)
+    }
+    .dashboard-welcome {
+      background:linear-gradient(115deg,#fff8,#ffffff59),linear-gradient(85deg,#74cbff80,#d7d9ff8c,#fff9);
+      box-shadow:var(--rim);border:1px solid #ffffff9c;
+    }
+    .dashboard-welcome:before {
+      mask-image:none;
+      background:
+        radial-gradient(ellipse 22% 175% at 39% 130%,transparent 42%,#ffffff8a 43%,#839aff4d 46%,#effaff7a 61%,transparent 62%),
+        radial-gradient(ellipse 42% 240% at 19% -70%,transparent 53%,#fff9 54%,#8bc8ff70 55%,#719eff4d 64%,#fff9 65%,transparent 66%);
+    }
+    .dashboard-welcome h1 {color:var(--campus-deep)}
+    .dashboard-welcome .date-chip {background:#fffc;box-shadow:var(--rim)}
+    :is(.panel,.metric,.content-page>.section-head,.page-head,.books-intro,.ai-intro,
+      .student-cards>button,.advisor-student-file-heading,.student-summary,.advisor-plan-section,
+      .ai-student-list,.ops-grid article,.module-grid article,.group-student-grid label:not(.selected),
+      .calendar-cards article,.management-plan-list article,.exam-create-form,.content-editor,
+      .settings-form,.referral-form,.integration-card,.summary-cards>*,.exam-grid>article,
+      .mahyaad-messenger,.mm-inbox,.mm-thread) {
+      background:var(--mist);border-color:#ffffffa8;box-shadow:var(--rim);border-radius:18px;
+    }
+    :is(.advisor-home-actions,.student-home-actions) .btn.btn-primary {
+      background:var(--ice);color:var(--campus-deep);border-color:#fffc;box-shadow:var(--rim);
+    }
+    :is(.advisor-home-actions,.student-home-actions) .btn svg {background:#d8ecff;color:#0968d4}
+    :is(.advisor-home-actions,.student-home-actions) .btn:nth-child(2) svg {background:#cff6ec;color:#087760}
+    :is(.advisor-home-actions,.student-home-actions) .btn:nth-child(3) svg {background:#e7e1ff;color:#714fc5}
+    .metric {background:var(--ice)}
+    .metric b,.panel-title h2,.advisor-student-name {color:var(--campus-deep)}
+    :is(table,tbody,tbody tr:not([class])) {background:transparent}
+    :is(table td,table th,.file-tabs) {border-color:#577fb721}
+    table thead th,.advisor-followup thead th {background:#d9eaff9c;color:#23416a}
+    thead th:first-child {border-start-start-radius:11px}
+    thead th:last-child {border-start-end-radius:11px}
+    tbody tr:not([class]):hover {background:#ffffff52}
+    :is(.avatar,.advisor-chat-link,.icon-btn,.plan-picker-icon) {background:#dfedff;color:#135ec0}
+    :is(input:not([type=radio],[type=checkbox],[type=color],[type=range],[type=file],[type=submit]),textarea,select) {
+      background-color:#ffffffa8;border-color:#688db63d;
+      border-radius:10px;color:#192f50;box-shadow:inset 0 1px 3px #34578509;
+      transition:background-color .2s,box-shadow .2s,border-color .2s;
+    }
+    :is(input,textarea,select):focus-visible {
+      outline:2px solid #4298ff80;outline-offset:1px;border-color:#4085d8;background-color:#fffffff2;
+    }
+    :is(.app-search,.advisor-followup-search,.mm-search,.mm-compose) :is(input,textarea) {
+      background:transparent;box-shadow:none;
+    }
+    :is(input,select,textarea) {accent-color:var(--campus-accent)}
+    :is(button,.btn,summary) {
+      transition:background-color .12s;
+    }
+    :is(.btn,.small-primary,.file-tabs button,.advisor-plan-choice,.advisor-plan-toggle,
+      .ai-student-list button,.planner-actions button,.day-copy-actions button,.mm-filters button,
+      .mm-lock,.mm-block button,.mm-back,.add-chart-range) {
+      border-radius:12px;box-shadow:inset 0 1px #ffffff60,0 3px 9px #1939690b;
+    }
+    :is(.btn-outline,.advisor-plan-choice,.day-copy-actions button,.mm-filters button,.add-chart-range) {
+      background:var(--ice);border-color:#b7cff0;color:#154a91;
+    }
+    .content-page .btn-primary,.btn-primary,.small-primary,.mm-filters button[aria-pressed=true] {
+      background:var(--blue);border-color:#3489e8;color:white;box-shadow:inset 0 1px #ffffff61,0 5px 13px #286ad134
+    }
+    .file-tabs :is(a,button).active,.advisor-plan-choice[aria-expanded=true] {
+      color:#095ab8;background:#ffffffba;border-color:#3b93ff;
+    }
+    :is(button,a.btn,summary):not(:disabled):hover {box-shadow:0 4px 15px #155bac21,inset 0 0 0 1px #ffffff7a}
+    .file-tabs button:not(.active):hover {background:#ffffff82}
+    :is(dialog,.notification-panel,.range-popover,.advisor-global-search [role=listbox]) {
+      background:linear-gradient(130deg,#f8fcfffa,#eaf2fff5);color:#193452;
+      border:1px solid #fff;box-shadow:0 22px 72px #0d336738;border-radius:18px;
+    }
+    dialog::backdrop {background:#1937585e;}
+  }
+}
+
+@media screen {
+  .workspace[data-themed][data-glass] {
+    .loading-overlay {
+      animation:advisorWait .12s step-end both;
+      background:linear-gradient(125deg,#344d7740,#c4dcff60);backdrop-filter:none;
+    }
+    .loading-overlay-card {
+      color:#123763;background:linear-gradient(120deg,#fffffff2,#e5f2fff5 65%,#f5ecffed);
+      border:1px solid white;border-radius:20px;box-shadow:0 12px 36px #22477625,inset 0 1px white;
+    }
+    .loading-overlay-spinner {border-color:#b8d8ff;border-top-color:#1767da;border-right-color:#59b9ff}
+    .sidebar-close,.mm-mast,.mm-mast h1,.ai-intro .ai-eyebrow {color:var(--campus-deep)}
+    .ai-page {--ai-purple:var(--campus-accent);--ai-line:var(--campus-line);--ai-muted:#405979}
+    .ai-icon,.ai-avatar,.ai-eyebrow,.ai-metrics b {color:var(--campus-accent);border-color:var(--campus-line)}
+    :is(.ai-metrics article,.ai-student-detail,.ai-advisor-layout>.ai-empty,.ai-select-student:not(.active),
+      .ai-review-entry,.ai-search,.study-path,.study-path article,.advisor-evaluation,.book-card,
+      .book-heading,.books-empty,.calendar-card,.school-exams,.school-schedule,.report-table,
+      .advisor-study-plan,.advisor-report-archive,.notification-popover,.managed-articles article,
+      .advisor-school-days article,.advisor-performance-totals>*,.list-search) {
+      background:var(--ice);border-color:#ffffffb3;box-shadow:var(--rim);border-radius:15px;color:var(--campus-deep);
+    }
+    :is(.book-toggle,.ai-tabs button:not(.active),.ai-select-student,.study-path summary,.file-tabs button:not(.active)) {
+      color:var(--campus-deep);
+    }
+    .app-main {
+      --muted:#526781;--text:#192f50;
+      :is(h1,h2,h3,h4,.panel-title,.section-head,.book-heading,.ai-empty,.ai-review-toggle,
+        .advisor-performance-totals,.advisor-school-days article>b,.school-schedule-view article>b,
+        .file-tabs button,.file-tabs a,.planner-meta label,.daily-range-fields label,.book-topic-names,
+        .school-schedule-table th,.calendar-card h3,.calendar-card strong,.settings-form label,
+        .ai-tabs button,.timeline-editor-day>header span,.student-cards b,.student-cards small,
+        .advisor-plan-toggle,.ai-builder-disclosure summary,.ai-plan-designer h3) {color:var(--campus-deep)}
+      :is(.small-secondary,.btn-outline:not(.danger),.btn.download-mono,.btn.download-color,
+        .icon-button,.book-toggle,.calendar-card-actions button:not(.danger,.calendar-delete),
+        .schedule-grid button,.topic-plus,.ai-tabs button,.ai-review-toggle,.advisor-plan-toggle,
+        .day-copy-actions button,.file-tabs :is(a,button),.school-settings button,.mm-back) {
+        background-color:#e6f1ffbc;border-color:#bcd6f0;color:#144f9a;border-radius:10px;
+      }
+      :is(.btn-primary,.small-primary,.ai-tabs button.active,.calendar-design-modes button.active,
+        .file-tabs :is(a,button).active,.mm-compose button,.advisor-plan-choice[aria-expanded=true]) {
+        background:var(--blue);border-color:#327be0;color:white;
+      }
+      :is(.advisor-home-actions,.student-home-actions) .btn.btn-primary {background:var(--ice);color:var(--campus-deep);border-color:#fffc}
+      :is(.danger,.calendar-delete,.book-remove) {background:#fff1f4;color:#ab2146;border-color:#ffccd6}
+      :is(.settings-form,.school-schedule-table,.book-content,.calendar-card,.exam-grid,.planner-setup) label {color:#203b62}
+    }
+    .advisor-search-results {background:#f6fbff;border-color:#c9def7;color:#18385e}
+    .advisor-search-results a:hover,.advisor-search-results a:focus-visible {background:#deedff}
+    .advisor-search-results small,.advisor-report-guide {color:#486383}
+    .app-main :is(.study-day,.study-day-report,.school-settings,.calendar-filters,.advisor-billing-options label) {
+      background:#eef6ffb8;border-color:#c6dcf3;color:var(--campus-deep);
+    }
+    .app-main :is(.study-day h3,.study-day h4,.calendar-tree-node summary,.book-topic b,.advisor-chart-bars b) {color:var(--campus-deep)}
+    .app-main .advisor-chart-bar {background:var(--blue)}
+    .notification-popover {background:#f7fbfffa}
+    .mahyaad-messenger {--ink:#182e50;--muted:#526780;--teal:#1164ca}
+    .mahyaad-messenger :is(.mm-inbox,.mm-thread) {border-radius:0;box-shadow:none}
+    .mahyaad-messenger .mm-wall {
+      background:radial-gradient(circle at 72% 17%,#d3e5ff90,transparent 46%),
+        linear-gradient(150deg,#f2faffdf,#eeeaffcf),url("/brand/messenger-paper.png") repeat center/390px;
+    }
+    :is(.mm-mast,.mm-header,.mm-tools,.mm-bottom,.mm-contacts) {background:#f4faff66;border-color:#ffffffb3}
+    :is(.mm-search,.mm-compose,.mm-date,.mm-bubble.in,.mm-idle>span,.mm-mast>span) {
+      background:#ffffffbf;border-color:#fff;color:#155791;box-shadow:var(--rim);
+    }
+    .mm-bubble.out {background:linear-gradient(120deg,#d0eeff,#c6dbff);box-shadow:var(--rim)}
+    .mm-bubble :is(p,footer) {color:#173255}
+    .mm-contacts>button {background:transparent;border-radius:14px}
+    .mm-contacts>button:hover {background:#ffffff70}
+    .mm-contacts>button[aria-current=true] {background:#fffd;box-shadow:inset -3px 0 #3486f9,var(--rim)}
+    .mm-compose button,.mm-counter {background:var(--blue);color:white}
+    .mm-filters button:not([aria-pressed=true]),.mm-back {background:#f2f8ff;color:#27578e}
+    /* Static highlights preserve the inline lesson colour, including in the
+       drag preview. Avoid per-cell blur, shadows and layout transitions. */
+    .advisor-plan-section:has(.timeline-planner) {background:#f7fbff38}
+    .app-main .timeline-planner {
+      background:#f6fbff45;border-color:#ffffffc4;border-radius:18px;box-shadow:var(--rim);
+      :is(button,input,select,textarea,small,b,.timeline-block,.timeline-track) {
+        transition:none;box-shadow:none;
+      }
+      :is(.planner-calendar-row,.planner-meta,.ai-builder-disclosure,.ai-plan-designer,.last-plan) {
+        background:var(--ice);border-color:#bad2ee;border-radius:12px;
+      }
+      .timeline-editor-list {background:#f3f9ff38;border-color:#fff9;border-radius:12px}
+      .last-plan>div:first-child {background:var(--blue)}
+      :is(.timeline-editor-day,.timeline-editor-body,.editable-chart-surface) {background:transparent;border-color:#ffffffc4}
+      .timeline-editor-day>header {background:linear-gradient(140deg,#e4f2ffbd,#f6fbff91);border-color:#cbdff8}
+      .timeline-editor-day>header>b,.day-school-schedule strong,.ai-builder-disclosure summary {color:#204b89}
+      .day-school-schedule small {background:#dcecff9c;color:#25466e;border-color:#bdd8f544}
+      .timeline-track.inline-timeline {background-color:#ffffff50;border-color:#c4d7ea;border-radius:11px}
+      .timeline-track.inline-timeline .timeline-block>b {
+        border-radius:11px;
+        background-image:linear-gradient(145deg,#ffffffa1 0%,#ffffff38 27%,#ffffff14 46%,transparent 47%,#ffffff32 100%)!important;
+        box-shadow:inset 0 1px #fffe,inset 1px 0 #ffffff75,inset 0 -1px #34578115;
+      }
+      .timeline-block:not([aria-invalid=true])>b:not(.timeline-inline-description) {border-color:#39537946!important}
+      .timeline-block .timeline-inline-description {outline-color:#2974d7}
+      .timeline-track .timeline-block:not(.range-ghost)>small {
+        color:#173864;background:linear-gradient(#e6f4ff,#d2e9ff);
+        border:1px solid #99bbdb;border-radius:8px;font-weight:700;
+      }
+      .timeline-block-actions button {border-radius:5px;background:#ffffffc4;border-color:#b2cdeb;box-shadow:none}
+      .timeline-block-actions button:not(:first-child) {color:#2765ab}
+      .timeline-block-actions button:hover {background:#d9edff}
+      .timeline-track .timeline-block.range-ghost>b {outline:2px dashed #2274d1;box-shadow:0 3px 8px #2361a82b}
+      .timeline-track .timeline-block.range-ghost>small {background:var(--blue);border-color:white}
+      .timeline-block>i[data-gesture]:hover {background:#2d86f875}
+      .range-popover {background:#f5fafff7;box-shadow:0 12px 34px #25497829;border-color:#fff}
+    }
+    :is(.advisor-student-file-heading,.advisor-report-archive,.advisor-study-plan) {
+      padding:clamp(12px,1.35vw,22px);min-width:0;
+    }
+    .advisor-student-file-heading .section-head {min-width:0;gap:12px}
+    .advisor-student-file-heading .icon-btn {flex-shrink:0}
+    .advisor-student-file-heading h1 {overflow-wrap:anywhere}
+    .school-schedule-editor-page>.section-head {padding-inline:clamp(10px,1.2vw,18px)}
+    .app-main .school-schedule-editor-page>.school-settings {
+      background:transparent;border:0;box-shadow:none;
+    }
+    .school-schedule-editor-page>.school-settings>div:first-child {
+      display:flex;flex-wrap:wrap;gap:10px;padding:8px clamp(10px,1.2vw,18px);
+    }
+    .advisor-student-profile-table {
+      border-color:#c8dcf3;border-radius:12px;
+      th {background:#dcecffb8;color:#24466f}
+      td {background:#ffffffb8;color:#192f50}
+      tr+tr>* {border-color:#dce7f3}
+      .advisor-profile-empty {color:#53677e}
+    }
+    @media (max-width:1080px) {
+      .advisor-student-file-heading {grid-template-columns:minmax(0,1fr);gap:12px}
+      .advisor-student-profile-table {max-width:none}
+    }
+    @media (max-width:600px) {
+      .advisor-student-profile-table {
+        &,tbody {display:block}
+        tr {display:grid;grid-template-columns: minmax(105px,36%) minmax(0,1fr)}
+        :is(th,td) {text-align:start;padding:7px 9px;font-size:13px;line-height:1.8}
+        tr>*:nth-child(n+3) {border-top:1px solid #dce7f3}
+      }
+      .app-header {gap:6px}
+      .app-header .app-search {min-width:0;flex:1}
+      .app-header .app-search input {min-width:0;width:100%}
+      .file-tabs {gap:6px}
+      .file-tabs button {white-space:normal;max-width:100%}
+      .advisor-study-plan .study-plan-heading {flex-wrap:wrap;gap:10px}
+    }
+    .app-main .exam-create-form {
+      :is(label,input,textarea,select,fieldset,.online-key-builder) {min-width:0;max-width:100%}
+      label {grid-template-columns:minmax(0,1fr)}
+      .online-subject>header label {flex:1 1 145px}
+      .online-question-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}
+      .online-key-builder {background:#f4f9ffdf;border-color:#c2d9ef}
+      .online-question button:not(.selected,[aria-pressed=true]) {color:#22436b;background:#edf5ff}
+      .online-question button.selected {color:#124988;background:#d1e8ff;border-color:#317edf}
+      input[type=file] {width:100%;text-overflow:ellipsis}
+    }
+    .app-main :is(.student-cards p,.referral-form label,.referral-form input,
+      .jalali-input small,.advisor-report-guide,.advisor-report-archive p,
+      .content-page:has(.advisor-report-archive) p,
+      .school-schedule-editor-page .btn-primary) {font-size:13px;line-height:1.8}
+    .app-main .day-copy-actions button {font-size:11px;gap:2px;padding-inline:2px}
+    .app-main :is(.plan-picker-options button,.ai-plan-designer p,.ai-plan-designer label,
+      .draft-badge,.timeline-planner .volume-guidance,.jalali-input,.advisor-report-guide) {color:#314e73}
+    .app-main :is(.plan-picker-options button,.timeline-planner .volume-guidance) {background:#edf5ff}
+    .app-main .plan-picker-options button[aria-selected=true] {background:#d7eaff;color:#0d4a91}
+    .app-main :is(.book-card,.calendar-card,.managed-articles article,.advisor-study-plan) {
+      min-width:0;overflow-wrap:anywhere;
+    }
+    .advisor-report-archive>.advisor-report-guide {margin:5px 0 14px}
+    .advisor-report-archive>.advisor-plan-entry:last-child {margin-bottom:0}
+    .advisor-plan-entry,.advisor-plan-entry-heading {background:var(--ice);border-color:#fff}
+    .advisor-plan-toggle {color:var(--campus-deep)}
+    .advisor-plan-section .advisor-plan-choice[aria-expanded=true] {background:var(--blue);color:white}
+  }
+  body:has(.workspace[data-glass]) :is(.range-palette,.planner-topics .pt-shell) {
+    background:linear-gradient(145deg,#fffffffa,#eef6fff5);
+    border:1px solid white;box-shadow:0 16px 68px #19375740;
+    >header {background:linear-gradient(125deg,#1956b1,#1478d5)}
+    button {transition:background-color .2s,box-shadow .2s}
+    input:not([type=color],[type=checkbox],[type=range]) {background-color:#ffffffc2;border-color:#c8dff9}
+  }
+}
+@keyframes advisorWait {from {visibility:hidden} to {visibility:visible}}
+@keyframes advisorLift {
+  from {scale:.97 .92}
+  65% {scale:1.012 1.03}
+  to {scale:1}
+}
+@media screen and (prefers-reduced-motion:no-preference) {
+  .workspace[data-glass] {
+    :is(.range-popover,dialog[open],.notification-popover,.loading-overlay-card) {animation:advisorLift .18s ease-out}
+    .timeline-block:not(.range-ghost)>small:active {cursor:grabbing}
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  .workspace[data-themed]:not(.mobile-workspace) .app-sidebar,
+  .workspace[data-glass] :is(button,a,select,textarea,input) {transition:none}
+}

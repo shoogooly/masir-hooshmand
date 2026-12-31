@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="rim" x1="0" y1="0" x2=".94" y2=".6">
+      <stop stop-color="#389aff" stop-opacity=".1"/>
+      <stop offset=".35" stop-color="#bcfaff" stop-opacity=".85"/>
+      <stop offset=".66" stop-color="#669bff" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#5465ff" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="blue" cx=".46" cy=".53" r=".55">
+      <stop stop-color="#101455"/>
+      <stop offset=".63" stop-color="#1532ad"/>
+      <stop offset=".88" stop-color="#0661bc"/>
+      <stop offset=".94" stop-color="#218fda"/>
+      <stop offset=".97" stop-color="#5acbff"/>
+      <stop offset="1" stop-color="#2c59b8"/>
+    </radialGradient>
+    <radialGradient id="indigo" cx=".57" cy=".45" r=".57">
+      <stop stop-color="#7494ff" stop-opacity=".35"/>
+      <stop offset=".79" stop-color="#203894" stop-opacity=".58"/>
+      <stop offset=".94" stop-color="#4869e0" stop-opacity=".86"/>
+      <stop offset=".98" stop-color="#93bbff" stop-opacity=".72"/>
+      <stop offset="1" stop-color="#434dba" stop-opacity=".32"/>
+    </radialGradient>
+    <linearGradient id="wave" x1="0" y1="0" x2=".8" y2=".3">
+      <stop stop-color="#148aff" stop-opacity=".05"/>
+      <stop offset=".5" stop-color="#2853f6" stop-opacity=".36"/>
+      <stop offset="1" stop-color="#4edaff" stop-opacity=".04"/>
+    </linearGradient>
+  </defs>
+  <g transform="rotate(-32 1420 115)" stroke="url(#rim)">
+    <ellipse cx="1420" cy="115" rx="305" ry="410" fill="url(#indigo)" stroke-width="3"/>
+    <ellipse cx="1420" cy="115" rx="322" ry="429" fill="none"/>
+    <ellipse cx="1420" cy="115" rx="351" ry="455" fill="none" opacity=".35"/>
+  </g>
+  <g transform="rotate(17 152 1030)" stroke="url(#rim)">
+    <ellipse cx="152" cy="1030" rx="570" ry="380" fill="url(#blue)" stroke-width="3"/>
+    <ellipse cx="152" cy="1030" rx="581" ry="391" fill="none" stroke-width="2"/>
+    <ellipse cx="152" cy="1030" rx="615" ry="422" fill="none" opacity=".5"/>
+  </g>
+  <path d="M-20 730 C380 1040 760 450 1140 776 S1460 820 1490 740 V940 H-20Z" fill="url(#wave)" stroke="url(#rim)"/>
+  <path d="M-20 738 C375 1050 764 458 1140 784 S1460 828 1490 748" fill="none" stroke="url(#rim)" opacity=".4"/>
+</svg>

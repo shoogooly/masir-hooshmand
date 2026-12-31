@@ -208,3 +208,47 @@ test('admin dashboard displays the unique online count next to total users',asyn
   expect(within(card).getByText('۱۲')).toBeTruthy()
   expect(card.previousElementSibling?.textContent).toContain('کل کاربران')
 })
+
+test.each(['student','secretary','super_admin','operations_admin','finance'] as const)(
+  '%s uses a separate desktop theme and keeps its sidebar controls',role=>{
+    const base=role==='student'?'student':role==='secretary'?'management':'admin'
+    const route='/app/'+base+'/overview'
+    const user={...student,role}
+    const view=setup(user,route)
+    fireEvent.click(screen.getByRole('switch',{name:'حالت تیره'}))
+    fireEvent.click(screen.getByRole('button',{name:'جمع کردن منو'}))
+    view.unmount()
+    const workspace=setup(user,route).container.querySelector('.workspace')!
+    expect(workspace.getAttribute('data-themed')).toBe(role)
+    expect(workspace.hasAttribute('data-dark')).toBe(true)
+    expect(workspace.hasAttribute('data-compact')).toBe(true)
+    fireEvent.click(screen.getByRole('button',{name:'ظاهر قبلی'}))
+    expect(workspace.hasAttribute('data-dark')).toBe(false)
+    for(const setting of ['glass','dark','compact'])localStorage.removeItem('mahyaad.'+role+'.'+setting)
+  }
+)
+
+test('advisor can collapse navigation and revert the glass theme without leaving the page',async()=>{
+  setup(advisor,'/app/advisor/overview')
+  const table=await screen.findByRole('table')
+  const workspace=table.closest('.workspace')!
+  expect(workspace.hasAttribute('data-glass')).toBe(true)
+  const mode=screen.getByRole('switch',{name:'حالت تیره'})
+  expect(mode.getAttribute('aria-checked')).toBe('false')
+  fireEvent.click(mode)
+  expect(workspace.hasAttribute('data-dark')).toBe(true)
+  expect(localStorage.getItem('mahyaad.advisor.dark')).toBe('true')
+  fireEvent.click(screen.getByRole('button',{name:'جمع کردن منو'}))
+  expect(workspace.hasAttribute('data-compact')).toBe(true)
+  fireEvent.click(screen.getByRole('button',{name:'ظاهر قبلی'}))
+  expect(workspace.hasAttribute('data-glass')).toBe(false)
+  expect(workspace.hasAttribute('data-dark')).toBe(false)
+  fireEvent.click(screen.getByRole('button',{name:'باز کردن منو'}))
+  fireEvent.click(screen.getByRole('button',{name:'ظاهر شیشه‌ای'}))
+  expect(workspace.hasAttribute('data-compact')).toBe(false)
+  expect(workspace.hasAttribute('data-dark')).toBe(true)
+  fireEvent.click(screen.getByRole('switch',{name:'حالت تیره'}))
+  expect(workspace.hasAttribute('data-dark')).toBe(false)
+  expect(workspace.hasAttribute('data-glass')).toBe(true)
+  expect(screen.getByRole('table')).toBe(table)
+})

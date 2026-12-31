@@ -63,6 +63,7 @@ export default function TimelineGestures({children,renderLines,disabled,lower,up
       const rect=target.getBoundingClientRect()
       const delta=((rect.right-px)/rect.width-anchor)*(upper-lower)
       const placement=dragPlacement(mode,start,end,delta,lower,upper)
+      if(latest?.dayId===dayId&&latest.start===placement.start&&latest.end===placement.end)return
       latest={...placement,id:block.dataset.rangeId!,dayId,copy:mode==='copy'}
       setPreview({...paint,...placement,track:target})
     }

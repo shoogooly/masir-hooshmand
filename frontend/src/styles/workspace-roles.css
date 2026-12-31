@@ -1,0 +1,214 @@
+/* Shared navigation for the longer student and administration menus. */
+@media screen {
+  .workspace[data-themed] .app-sidebar nav {
+    min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
+    button {white-space:normal;overflow-wrap:anywhere;gap:8px;padding-inline:10px}
+    button svg {flex-shrink:0}
+  }
+  .workspace[data-themed][data-glass]:not([data-themed=advisor]) {
+    --soft:#e7f2ffb8;
+    --control:#164982;
+    --subtext:#405978;
+    --floating:#f3f8ff;
+    --row:#ffffff4f;
+    --selected:#d6ebff;
+    --positive:#086951;
+    --negative:#af2646;
+    --negative-bg:#fff1f5;
+    &[data-dark] {
+      --soft:#233e60b8;
+      --control:#c5e5ff;
+      --subtext:#bfd2eb;
+      --floating:#101f39;
+      --row:#86bcff0d;
+      --selected:#154881;
+      --positive:#46edc3;
+      --negative:#ffacbd;
+      --negative-bg:#59203b;
+    }
+    .app-main {
+      .dashboard-welcome :is(h1,p,span) {color:var(--campus-deep)}
+      :is(.admin-actions button,.ops-grid article,.module-grid article,.chart-card,.student-advisor-strip,
+        .admin-detail,.advisor-detail,.detail-grid article,.student-control-grid>div,.student-control-grid>form,
+        .staff-list article,.school-schedule-view article,.management-plan-list article,.secretary li,
+        .assigned-student-list>*,.catalog-grid>article,.audit-list>article,.empty-state,.admin-card-list>article,
+        .plan-admin-grid article,.subscription-manager,.integration-card,.motivation-intro,.bale-hero,
+        .subscription-summary,.day-rating,.online-result,.online-key-review,.online-result-summary,.online-start-note,
+        .activity-inline-form,.student-plan-facts article,.exam-submission,.ai-chat-panel,.ai-review-section,
+        .ai-week-proposal article,.ai-composer,.ai-usage,.student-summary-heading,.ai-limit-panel) {
+        background:var(--ice);border-color:var(--campus-line);color:var(--campus-deep);box-shadow:var(--rim);
+        border-radius:14px;min-width:0;
+      }
+      :is(.ops-grid,.module-grid,.secretary,.student-advisor-strip,.admin-detail,.student-control-grid,
+        .staff-list,.advisor-detail,.admin-table,.management-plan-list,.admin-actions,.student-plan-facts,
+        .integration-card,.subscription-manager,.student-plan-summary,.ai-chat-panel,.chart-head) :is(b,strong,h3,h4) {
+        color:var(--campus-deep);
+      }
+      :is(.ops-grid,.module-grid,.admin-table,.secretary,.student-advisor-strip,.staff-list,.admin-detail,
+        .advisor-detail,.admin-student-control,.management-plan-list,.student-plan-facts,.ai-chat-panel,
+        .integration-card,.subscription-manager,.student-plan-summary,.subscription-editor,.student-performance-chart)
+        :is(p,small,label,figcaption,time) {color:var(--subtext)}
+      :is(.admin-actions button,.module-grid article>span,.chart-head,.chart-head b,.panel-title button,
+        .admin-table-row,.detail-close,.user-detail-link,.protected-account,.student-advisor-strip a,
+        .school-schedule-view article>b,.secretary-toggle::after,.student-review-detail summary,
+        .school-schedule-view small,.btn-soft,.text-button,.activity-readonly,.student-plan-downloads .download-mono) {color:var(--control)}
+      .chart-card .line {stroke:var(--campus-accent)}
+      .chart-card stop {stop-color:var(--campus-glow)}
+      .chart-card .grid {stroke:var(--campus-line)}
+      :is(.module-grid article>span,.student-advisor-strip a,.btn-soft,.detail-close,
+        .access-matrix-head,.admin-table-head,.detail-row>strong,.profile-change-head,.switch-line,
+        .staff-list header,.json-summary,.activity-note,.book-counts,.bale-note,.school-schedule-view small) {
+        background:var(--soft);color:var(--control);border-color:var(--campus-line)
+      }
+      :is(.admin-table,.student-plan-scroll,.access-matrix-table,.profile-change-table,.online-result-table) {
+        background:var(--row);border:1px solid var(--campus-line);border-radius:13px;overflow:auto;
+      }
+      :is(.admin-table-row,.access-matrix-row,.detail-row,.secretary li,.student-plan-summary tbody td,
+        .profile-change-table td,.admin-table tbody td,.student-plan-summary tbody th) {
+        background:transparent;border-color:var(--campus-line);color:var(--campus-deep)
+      }
+      :is(.student-plan-summary,.admin-table) thead th {background:var(--soft);color:var(--control)}
+      :is(.admin-table-row,.access-matrix-row,.secretary-toggle,.student-plan-summary tbody tr,.admin-actions button):hover {
+        background:var(--soft);
+      }
+      :is(.admin-table-row.selected,.admin-table-row.active,.secretary-toggle[aria-expanded=true]) {
+        background:var(--selected);color:var(--campus-deep)
+      }
+      .secretary-toggle {border-radius:10px;gap:8px}
+      .secretary li {padding:10px 14px;margin-block:6px}
+      .secretary .panel {color:var(--campus-deep)}
+      .secretary-actions {margin-top:10px}
+      .user-detail-backdrop {background:#06142c75}
+      :is(.user-detail-modal,.online-finish-confirm,.messages-layout aside,.monitor-chat,.chat-shell) {
+        background:var(--floating);color:var(--campus-deep);border-color:var(--campus-line)
+      }
+      :is(.user-detail-modal,.subscription-editor,.staff-create-form,.admin-student-control,.integration-card,.site-editor,
+        .student-control-grid,.plan-admin-grid,.staff-control-page) :is(input:not([type=checkbox],[type=radio]),select,textarea) {
+        min-width:0;max-width:100%;border-color:var(--campus-line);color:var(--campus-deep);
+      }
+      :is(.btn-danger,.btn.danger,.delete-account,.secretary [role=alert],.form-error) {
+        background:var(--negative-bg);color:var(--negative);border-color:currentColor
+      }
+      :is(.service-ok:not(.warning),.restore-account,.success-note,.new-value) {color:var(--positive)}
+      :is(.admin-actions button,.secretary-actions button,.module-grid article,.user-detail-modal) {overflow-wrap:anywhere}
+      :is(.admin-metrics,.admin-table,.secretary-actions,.student-plan-summary,.student-home-actions) {min-width:0}
+      .student-plan-downloads .btn.download-color {background:var(--blue);color:white}
+      .student-home-actions .btn {background:var(--ice);color:var(--campus-deep);border-color:var(--campus-line)}
+    }
+    &[data-dark] .app-main {
+      :is(.student-advisor-strip,.admin-actions button,.student-plan-facts article,.student-home-actions .btn,
+        .ai-review-section,.student-activity-line,.student-activity-copy,.student-plan-facts article:nth-child(2),
+        .study-summary,.student-plan-page .study-plan,.inline-day-report,.day-note,.activity-question-split,
+        .day-rating,.assignment-request,.exam-analysis,.exam-note,.admin-profile-averages,.approvals-list article,
+        .bale-message,.message-list,.management-plan-list,.motivation-grid article,.photo-compare>div) {
+        color:var(--campus-deep);background:var(--mist);border-color:var(--edge)
+      }
+      :is(.student-plan-page,.admin-detail,.user-detail-modal,.staff-control-page,.student-control-grid,.access-grid,
+        .subscription-editor,.admin-toolbar,.integration-card,.ai-chat-panel,.admin-profile-edit,.site-editor)
+        :is(label,legend,h4,summary,small,p,strong,b) {color:var(--quiet)}
+      :is(.ai-bubble,.exam-file-line,.bale-status,.student-advisor-strip .avatar,.admin-table .avatar,
+        .message-list button,.chat-shell header,.chat-shell footer,.admin-profile-checks,.student-plan-facts span) {
+        background:#203859;color:#e9f4ff;border-color:var(--edge)
+      }
+      .ai-secondary {background:var(--soft);color:var(--control);border-color:var(--edge)}
+      .motivation-save span {color:var(--quiet)}
+      .bale-status span {background:var(--soft);color:var(--control)}
+      .bale-status span.ready {background:#084338;color:var(--positive)}
+      .ai-bubble p {color:#f3f9ff}
+      :is(.day-save,.activity-save,.secretary .btn-primary) {background:var(--blue);color:white}
+      .success-note {background:#084338}
+      .error-box {background:var(--negative-bg);color:var(--negative)}
+    }
+  }
+}
+
+/* Nested panels keep their own surface in the legacy layout. */
+@media screen {
+  .workspace[data-themed][data-dark] .app-main {
+    :is(.ai-settings-form,.motivation-grid label,.calendar-filters,.calendar-designer,
+        .calendar-tree-node,.calendar-tree-preview-node,.calendar-cards article,.admin-profile-edit,
+        .admin-card-list>button,.advisor-admin-grid>aside button,.assigned-student-list article,
+        .student-review-detail,.access-matrix-table,.profile-change-table,.subscription-change-form,
+        .student-online-sheet,.question-card,.settings-averages,.book-topic,.book-draft) {
+      background:var(--mist);color:var(--campus-deep);border-color:var(--edge);box-shadow:var(--rim);
+    }
+    .motivation-save {background:var(--surface);border-color:var(--edge);box-shadow:0 -4px 16px #02071930}
+    :is(.calendar-help,.ai-identity,.ai-review-meta>span,.ai-locked,.detail-grid p,.json-summary,
+        .advisor-documents a,.access-matrix-head,.profile-change-head,.photo-compare figure>div,
+        .messages-layout>aside button,.message-list article p,.admin-student-control header button,
+        .admin-badge,.staff-list em,.user-account-actions button,.approval-actions button,
+        .review-actions button,.chat-lock-button,.chat-blocked,.btn-soft,.question-card label.chosen) {
+      background:#1b3253;border-color:var(--edge);color:#e0efff;
+    }
+    :is(.admin-card-list>button,.advisor-admin-grid>aside button,.messages-layout>aside button,
+        .review-actions button):hover {background:#284972}
+    :is(.admin-card-list>button.active,.advisor-admin-grid>aside button.active,
+        .messages-layout>aside button.active,.message-list article.mine p,.expert-advisor-assignment label.selected) {
+      background:var(--blue);color:#fff;border-color:#4884c4
+    }
+    :is(.ai-settings-form,.ai-limit-row,.motivation-grid,.calendar-tree-list,.calendar-cards,.messages-layout,
+        .admin-card-list,.advisor-admin-grid,.assigned-student-list,.user-detail-modal,.student-control-grid)
+      :is(strong,b,h3,h4,summary) {color:var(--campus-deep)}
+    :is(.ai-settings-form,.ai-limit-row,.motivation-grid,.calendar-tree-list,.calendar-cards,.messages-layout,
+        .admin-card-list,.advisor-admin-grid,.assigned-student-list,.user-detail-modal,.student-control-grid)
+      :is(label,small,time,dt,dd,legend) {color:#c4d8f2}
+    :is(.current-subscription strong,.current-subscription>svg,.approval-status>svg,.calendar-help a,
+        .book-topic h3 small,.ai-helper,.ai-coverage,.ai-check,.ai-search svg) {color:#9bd6ff}
+    :is(.approval-status p,.ai-limit-row,.detail-grid p,.admin-profile-edit,.review-actions,.messages-layout button) {
+      border-color:var(--edge)
+    }
+    :is(.staff-list em.active,.admin-badge:is(.approved,.active,.paid),.dual-approval article.approved,
+        .user-account-actions .restore-account,.exam-send-success,.ai-success,.exam-analysis-complete) {
+      color:#72f2d0;background:#0a443f
+    }
+    :is(.admin-badge:is(.pending,.pending_approval,.pending_payment,.pending_assignment),.ai-review-meta .medium) {
+      color:#ffda99;background:#53391c
+    }
+    :is(.admin-badge:is(.rejected,.suspended,.failed,.deleted),.dual-approval article.rejected,
+        .user-account-actions .delete-account,.approval-actions button.danger,.review-actions button.danger,
+        .ai-error,.calendar-delete,.book-remove) {color:#ffb4c3;background:#56213a}
+  }
+}
+
+@media screen {
+  .workspace[data-themed][data-dark] .app-main {
+    .advisor-personnel-photo {background:#152a46;color:#bbdbff;border-color:var(--edge)}
+    .student-plan-downloads .btn.download-color {background:var(--blue);border-color:#427dbe;color:white}
+    .student-plan-downloads .btn.download-mono {background:#203657;color:#eef7ff;border-color:#5980a8}
+    :is(.student-study-plan .study-edit-note,.student-study-plan .study-day>h3 small,
+        .student-activity-copy small,.study-question-counts,.inline-day-report .day-rating,
+        .student-plan-facts .weekly-mission,.exam-history-row>span,.exam-history-row em,
+        .assigned-exam-card>header>span,.assigned-exam-card header em,.exam-timeline p,
+        .online-result-summary>span,.exam-file-line,.book-topic h3 small) {
+      background:#1b3457;color:#d5ebff;border-color:var(--edge)
+    }
+    .student-activity {background:#12233ee6;color:#eff6ff;border-color:var(--edge)}
+    .student-activity.done {background:#0d3241eb;border-color:#36877e}
+    .student-activity.not_done {background:#36233deb;border-color:#95506b}
+    .student-activity :is(.student-activity-copy,.student-activity-line,.activity-inline-form) {
+      background:transparent;box-shadow:none
+    }
+    .student-activity :is(b,strong,h4,p,.activity-readonly,.activity-note) {color:#eaf4ff}
+    .activity-inline-form fieldset {border-color:#86acce57}
+    .choice-done {background:#123c3d;color:#75efcb}
+    .choice-done[aria-pressed=true] {background:#096855;color:white}
+    .choice-skipped {background:#442439;color:#ffafc3}
+    .choice-skipped[aria-pressed=true] {background:#a32c4d;color:white}
+    .inline-day-report :is(.energy,.sleep,.stress) {background:#142947;color:#e9f4ff;border-color:var(--edge)}
+    .online-result tr.correct td {background:#103e3d}
+    .online-result tr.wrong td {background:#452138}
+    .mahyaad-messenger .mm-avatar {background:#234469;color:#cdeaff}
+    .competition-page {color:var(--campus-deep)}
+    .competition-card {background:var(--mist);border-color:var(--edge)}
+    .competition-board li {border-color:var(--edge)}
+    .competition-board .is-me {background:#10463f}
+    .competition-periods button,.competition-history-link {background:#203959;color:#daedff;border-color:var(--edge)}
+    .competition-periods button[aria-pressed=true] {background:var(--blue);color:white}
+    .competition-reset {color:var(--quiet)}
+    .ai-user-bubble {background:var(--blue)}
+    .ai-assistant-bubble {background:#192e4c}
+    .ai-conversation .ai-bubble small {color:#d3eaff}
+    .student-plan-summary tbody :is(th,td,td:nth-child(even)) {background:#122440;color:#eaf3ff}
+    .student-plan-summary tbody tr:hover :is(th,td) {background:#1b385d}
+  }
+}
