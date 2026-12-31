@@ -12,6 +12,7 @@ import '../styles/advisor-enhancements.css'
 import '../styles/account-settings.css'
 import BooksPage, {type LibraryBook} from './BooksPage'
 import { advisorMessengerThread } from '../utils/chatRoutes'
+import {usePlannerUndo} from './usePlannerUndo'
 import TimelineGestures,{displaySpan} from '../components/TimelineGestures'
 import {softTimelinePositions} from '../utils/softTimeline'
 import {subjectColors,detectSubjectColor,detectSubjects,lightSubjectBlockStyle,subjectBlockStyle} from '../utils/subjectColors'
@@ -700,6 +701,8 @@ export function PlanBuilder({studentId,studentName,advisorName,initialPlan,onDra
  const numberKey=['next-plan-number',studentId]
  const {data:suggestion}=useQuery({queryKey:numberKey,queryFn:()=>api<{number:number}>(`/advisors/students/${studentId}/next-plan-number`)})
  const editingPublished=initialPlan?.status==='published'&&activeId===initialPlan.id
+ // Autosave may assign an id after an edit. Keep it with that draft's history.
+ const draftIdentity=useRef<{id?:string}>({id:initialPlan?.id})
  const previousRange=useRef({startDate,dayCount})
  const datedDays=useRef(new Set<string>(initial.datedDayIds??[]))
  const allowOverlap=useRef(!initialPlan)
@@ -784,10 +787,10 @@ export function PlanBuilder({studentId,studentName,advisorName,initialPlan,onDra
   datedDays.current.clear()
   savedDays.current.clear()
  }
- const resetDraft=()=>{setFailedIds(null);clearImportedDays();setTitle('برنامه هفتگی');setManualNumber(undefined);setMission('');setItems([]);setStartDate(initialJalali());setDayCount(7);setRangeStart('08:00');setRangeEnd('24:00');setMode('timed');setActiveId(undefined);setClipboard(null);setDraftEpoch(e=>e+1)}
+ const resetDraft=()=>{setFailedIds(null);clearImportedDays();setTitle('برنامه هفتگی');setManualNumber(undefined);setMission('');setItems([]);setStartDate(initialJalali());setDayCount(7);setRangeStart('08:00');setRangeEnd('24:00');setMode('timed');draftIdentity.current={};setActiveId(undefined);setClipboard(null);setDraftEpoch(e=>e+1)}
  const refresh=()=>{void qc.invalidateQueries({queryKey:['plans']});void qc.invalidateQueries({queryKey:['books']});void qc.invalidateQueries({queryKey:['planner-topics',studentId]})}
  const lastAutosave=useRef('')
- const saveDraft=useMutation({mutationFn:()=>api<{id:string}>(activeId?`/plan-drafts/${activeId}`:'/plan-drafts',{method:activeId?'PUT':'POST',body:JSON.stringify({student_id:studentId,title:title.trim()||'پیش‌نویس برنامه',week_label:week,plan_mode:mode,draft_state:{title,week,manualNumber,mission,startDate,dayCount,rangeStart,rangeEnd,items,mode,datedDayIds:[...datedDays.current]}})}),onSuccess:plan=>{setActiveId(plan.id);setNotice(mobile?'پیش‌نویس در حساب مهیاد ذخیره شد.':'پیش‌نویس به‌صورت خودکار ذخیره شد و برای دانش‌آموز ارسال نشده است.');refresh()},onError:()=>{lastAutosave.current=''}})
+ const saveDraft=useMutation({onMutate:()=>draftIdentity.current,mutationFn:()=>api<{id:string}>(activeId?`/plan-drafts/${activeId}`:'/plan-drafts',{method:activeId?'PUT':'POST',body:JSON.stringify({student_id:studentId,title:title.trim()||'پیش‌نویس برنامه',week_label:week,plan_mode:mode,draft_state:{title,week,manualNumber,mission,startDate,dayCount,rangeStart,rangeEnd,items,mode,datedDayIds:[...datedDays.current]}})}),onSuccess:(plan,_,owner)=>{owner.id=plan.id;if(owner!==draftIdentity.current)return;setActiveId(plan.id);setNotice(mobile?'پیش‌نویس در حساب مهیاد ذخیره شد.':'پیش‌نویس به‌صورت خودکار ذخیره شد و برای دانش‌آموز ارسال نشده است.');refresh()},onError:()=>{lastAutosave.current=''}})
  const create=useMutation({mutationFn:async()=>{
   if(error)throw new Error(error)
   const activities=displayItems.map(item=>({id:item.id,day:dayKeys.get(item.dayId)!,subject:detectSubjectColor(item.title,item.subject).label,color:item.color||'',book_allocations:item.book_allocations||[],book_topic_id:item.book_topic_id||'',book_question_count:item.book_question_count||0,calendar_topic_ids:item.calendar_topic_ids||[],title:item.title.trim(),start_time:item.start,end_time:item.end,...(volume?{planned_minutes:item.duration}: {})}))
@@ -799,7 +802,7 @@ export function PlanBuilder({studentId,studentName,advisorName,initialPlan,onDra
   await api(`/plans/${plan.id}/publish`+suffix,{method:'POST'})
   await qc.invalidateQueries({queryKey:numberKey})
   return plan
- },onSuccess:()=>{if(mobile){try{localStorage.removeItem(localKey)}catch{/* Storage may be disabled. */}}resetDraft();setNotice('برنامه برای دانش‌آموز ارسال شد و در برنامه‌های ارسال‌شده قرار گرفت.');refresh()},onError:refresh})
+ },onSuccess:()=>{if(mobile){try{localStorage.removeItem(localKey)}catch{/* Storage may be disabled. */}}undo.clear();resetDraft();setNotice('برنامه برای دانش‌آموز ارسال شد و در برنامه‌های ارسال‌شده قرار گرفت.');refresh()},onError:refresh})
  const {error,issues:detected}=timelineIssues(displayItems,volume?'00:00':rangeStart,volume?'24:00':rangeEnd,volume,create.error)
  const issues=create.isError?detected:new Map([...detected].filter(([id])=>failedIds?.has(id)))
  const message=failedIds?(issues.values().next().value||(!detected.size?error:'')):''
@@ -815,14 +818,60 @@ export function PlanBuilder({studentId,studentName,advisorName,initialPlan,onDra
  const autosaveReady=useRef(false)
  useEffect(()=>{if(!autosaveReady.current){autosaveReady.current=true;return}if(mobile||editingPublished)return;if(create.isPending||saveDraft.isPending)return;if(!activeId&&!manualNumber&&dayCount===7&&items.every(item=>importedItems.current.has(item))&&!mission.trim()&&title==='برنامه هفتگی')return;const fingerprint=JSON.stringify({title,week,manualNumber,mission,startDate,dayCount,rangeStart,rangeEnd,items,mode});if(lastAutosave.current===fingerprint)return;const timer=window.setTimeout(()=>{lastAutosave.current=fingerprint;saveDraft.mutate()},900);return()=>window.clearTimeout(timer)},[title,week,manualNumber,mission,startDate,dayCount,rangeStart,rangeEnd,items,mode,create.isPending,saveDraft.isPending])
  const pending=create.isPending
- const addItem=(dayId:string,start:string,end:string,duration?:number)=>{const id=crypto.randomUUID();setItems(current=>[...current,{id,dayId,start,end,title:'',calendar_topic_ids:[],...(volume?{duration:duration||60}:{})}]);setNotice('');return id}
- const updateItem=(id:string,key:'start'|'end'|'title'|'subject'|'color'|'book_topic_id'|'book_question_count'|'duration',value:string)=>{setNotice('');setItems(current=>current.map(item=>item.id===id?{...item,[key]:['book_question_count','duration'].includes(key)?Number(value):value,...(key==='title'&&!isMobileApp()&&!detectSubjects(value).some(lesson=>lesson.label===item.subject)?{subject:undefined}:{})}:item))}
+ const undo=usePlannerUndo(studentId,()=>({
+   title,mission,manualNumber,startDate,dayCount,mode,rangeStart,rangeEnd,items,
+   dated:new Set(datedDays.current),saved:new Map(savedDays.current),overlap:allowOverlap.current,
+   owner:draftIdentity.current,epoch:draftEpoch
+ }),previous=>{
+   if(previous.owner!==draftIdentity.current){
+     draftIdentity.current=previous.owner
+     setActiveId(previous.owner.id)
+     lastAutosave.current=''
+   }
+   previousRange.current={startDate:previous.startDate,dayCount:previous.dayCount}
+   datedDays.current=previous.dated
+   savedDays.current=previous.saved
+   allowOverlap.current=previous.overlap
+   setTitle(previous.title)
+   setMission(previous.mission)
+   setManualNumber(previous.manualNumber)
+   setStartDate(previous.startDate)
+   setDayCount(previous.dayCount)
+   setRangeStart(previous.rangeStart)
+   setRangeEnd(previous.rangeEnd)
+   setMode(previous.mode)
+   setItems(previous.items)
+   setDraftEpoch(previous.epoch)
+   setFailedIds(null)
+   setNotice('')
+ },mobile||pending)
+ const editItems=(change:React.SetStateAction<TimelineDraft[]>,group='')=>{
+   undo.remember(group)
+   setItems(change)
+ }
+ const editDayTime=(edge:'start'|'end',value:string)=>{
+   if(value===(edge==='start'?rangeStart:rangeEnd))return
+   undo.remember('day-'+edge)
+   if(edge==='start')setRangeStart(value)
+   else setRangeEnd(value)
+ }
+ const addItem=(dayId:string,start:string,end:string,duration?:number)=>{const id=crypto.randomUUID();editItems(current=>[...current,{id,dayId,start,end,title:'',calendar_topic_ids:[],...(volume?{duration:duration||60}:{})}]);setNotice('');return id}
+ const updateItem=(id:string,key:'start'|'end'|'title'|'subject'|'color'|'book_topic_id'|'book_question_count'|'duration',value:string) =>{
+   const item=items.find(entry=>entry.id===id)
+   const next=key==='book_question_count'||key==='duration'?Number(value):value
+   if(!item||item[key]===next)return
+   setNotice('')
+   const group=['title','start','end','duration'].includes(key)?id+':'+key:''
+   editItems(current=>current.map(entry=>entry.id===id?{...entry,[key]:next,
+     ...(key==='title'&&!isMobileApp()&&!detectSubjects(value).some(lesson=>lesson.label===entry.subject)?{subject:undefined}:{})
+   }:entry),group)
+ }
  const updateTopics=(id:string,selection:RangeSelection)=>{
    setNotice('')
-   setItems(current=>current.map(item=>item.id===id?{...item,...selection}:item))
+   editItems(current=>current.map(item=>item.id===id?{...item,...selection}:item))
  }
- const changeMode=(next:'timed'|'volume')=>{if(next===mode)return;setItems(current=>next==='volume'?current.slice().sort((a,b)=>a.start.localeCompare(b.start)).map(a=>({...a,duration:Math.max(1,timeToMinutes(a.end)-timeToMinutes(a.start)||60)})):packedVolume(current));if(next==='timed'&&items.length)setRangeStart('00:00');setMode(next);setDraftEpoch(v=>v+1);setNotice('')}
- const paste=(day:TableDay)=>{if(!clipboard)return;if(clipboard.kind==='day'&&items.some(i=>i.dayId===day.id)&&!window.confirm(`برنامه فعلی ${day.label} با برنامه کپی‌شده جایگزین شود؟`))return;const copies=clipboard.items.map(i=>({...i,id:crypto.randomUUID(),dayId:day.id,calendar_topic_ids:[...(i.calendar_topic_ids||[])]}));setItems(current=>clipboard.kind==='day'?[...current.filter(i=>i.dayId!==day.id),...copies]:[...current,...copies]);setDraftEpoch(e=>e+1);setNotice(`${clipboard.kind==='range'?'بازه':'برنامه'} ${clipboard.day} در ${day.label} جایگذاری شد.`)}
+ const changeMode=(next:'timed'|'volume')=>{if(next===mode)return;editItems(current=>next==='volume'?current.slice().sort((a,b)=>a.start.localeCompare(b.start)).map(a=>({...a,duration:Math.max(1,timeToMinutes(a.end)-timeToMinutes(a.start)||60)})):packedVolume(current));if(next==='timed'&&items.length)setRangeStart('00:00');setMode(next);setDraftEpoch(v=>v+1);setNotice('')}
+ const paste=(day:TableDay)=>{if(!clipboard)return;if(clipboard.kind==='day'&&items.some(i=>i.dayId===day.id)&&!window.confirm(`برنامه فعلی ${day.label} با برنامه کپی‌شده جایگزین شود؟`))return;const copies=clipboard.items.map(i=>({...i,id:crypto.randomUUID(),dayId:day.id,calendar_topic_ids:[...(i.calendar_topic_ids||[])]}));editItems(current=>clipboard.kind==='day'?[...current.filter(i=>i.dayId!==day.id),...copies]:[...current,...copies]);setDraftEpoch(e=>e+1);setNotice(`${clipboard.kind==='range'?'بازه':'برنامه'} ${clipboard.day} در ${day.label} جایگذاری شد.`)}
  const importSchool=()=>{
   const additions:typeof items=[]
   for(const day of tableDays){
@@ -835,14 +884,16 @@ export function PlanBuilder({studentId,studentName,advisorName,initialPlan,onDra
     additions.push({id:crypto.randomUUID(),dayId:day.id,title:range.title,start:range.start,end:range.end,calendar_topic_ids:[]})
    }
   }
-  if(additions.length){setRangeStart([rangeStart,...additions.map(a=>a.start)].sort()[0]);setRangeEnd([rangeEnd,...additions.map(a=>a.end)].sort().at(-1)!)}setItems(current=>[...current,...additions]);setNotice(additions.length?'بازه‌های مدرسه و کلاس تقویتی اضافه شدند.':'برنامه مدرسه یا کلاس تقویتی ثبت نشده است.')
+  if(additions.length){setRangeStart([rangeStart,...additions.map(a=>a.start)].sort()[0]);setRangeEnd([rangeEnd,...additions.map(a=>a.end)].sort().at(-1)!);editItems(current=>[...current,...additions])}setNotice(additions.length?'بازه‌های مدرسه و کلاس تقویتی اضافه شدند.':'برنامه مدرسه یا کلاس تقویتی ثبت نشده است.')
  }
  const copyPreviousWeek=()=>{
   if(!previousPlan)return
+  undo.remember()
   clearImportedDays()
   const count=previousPlan.days.length||7
   const copiedDays=buildJalaliWeek(startDate,count)
   const fullWeeksEnd=Math.floor(count/7)*7
+  draftIdentity.current={}
   setActiveId(undefined)
   setTitle(previousPlan.title)
   setMission(previousPlan.weekly_mission||'')
@@ -850,7 +901,7 @@ export function PlanBuilder({studentId,studentName,advisorName,initialPlan,onDra
   setRangeEnd(previousPlan.day_end_time||'24:00')
   setMode(previousPlan.plan_mode||'timed')
   setDayCount(count)
-  setItems(previousPlan.activities.map(activity=>{
+  editItems(previousPlan.activities.map(activity=>{
    const index=previousPlan.days.findIndex(day=>(day.key??day.label)===activity.day)
    const weekStart=Math.floor(index/7)*7
    const target=index<0?undefined:index>=fullWeeksEnd?copiedDays[index]:
@@ -861,14 +912,14 @@ export function PlanBuilder({studentId,studentName,advisorName,initialPlan,onDra
   setNotice('برنامه هفته قبل کپی شد؛ می‌توانید آن را برای هفته جدید ویرایش کنید.')
  }
  const downloadDraft=useMutation({mutationFn:async()=>{if(error){setNotice(error);return}const plan:WeeklyPlan={id:'preview',student_id:studentId,title,week_label:week,version:0,status:'draft',plan_mode:mode,weekly_mission:mission,day_start_time:volume?'00:00':rangeStart,day_end_time:volume?'24:00':rangeEnd,days:planDays,time_slots:[],activities:displayItems.map(item=>({id:item.id,day:dayKeys.get(item.dayId)!,subject:detectSubjectColor(item.title,item.subject).label,title:item.title,color:item.color,book_question_count:item.book_question_count||0,start_time:item.start,end_time:item.end,planned_minutes:timeToMinutes(item.end)-timeToMinutes(item.start),actual_minutes:0,status:'pending',test_count:0,note:''}))};const source=document.createElement('div');source.innerHTML='<div class="pdf-reference-header"><h1></h1><p></p></div>';const reference=source.querySelector<HTMLElement>('.pdf-reference-header')!;reference.dataset.studentName=studentName||studentFile?.student?.full_name||'';reference.dataset.advisorName=advisorName||'—';source.querySelector('h1')!.textContent=`مباحث هفتگی ${reference.dataset.studentName}`;source.querySelector('p')!.textContent='پیش‌نمایش برنامه پیش از ارسال';await exportPlanPdf(source,plan,true)}})
- const aiDesigner=<AIPlanDesigner volume={volume} key={draftEpoch} studentId={studentId} startDate={`${startDate.year}/${String(startDate.month).padStart(2,'0')}/${String(startDate.day).padStart(2,'0')}`} rangeStart={rangeStart} rangeEnd={rangeEnd} hasDraft={items.length>0||Boolean(mission)} onApply={draft=>{clearImportedDays();setSetting('');setTitle(draft.title);setMission(draft.weekly_mission);setItems(draft.activities.filter(a=>tableDays.some(d=>d.label===a.day)).map(a=>({id:crypto.randomUUID(),dayId:draftDayId(a.day,tableDays),start:a.start_time,end:a.end_time,title:a.title,duration:timeToMinutes(a.end_time)-timeToMinutes(a.start_time),book_topic_id:a.book_topic_id,book_question_count:a.book_question_count,calendar_topic_ids:a.calendar_topic_ids||[]})));create.reset();setNotice('')}}/>
+ const aiDesigner=<AIPlanDesigner volume={volume} key={draftEpoch} studentId={studentId} startDate={`${startDate.year}/${String(startDate.month).padStart(2,'0')}/${String(startDate.day).padStart(2,'0')}`} rangeStart={rangeStart} rangeEnd={rangeEnd} hasDraft={items.length>0||Boolean(mission)} onApply={draft=>{undo.remember();clearImportedDays();setSetting('');setTitle(draft.title);setMission(draft.weekly_mission);setItems(draft.activities.filter(a=>tableDays.some(d=>d.label===a.day)).map(a=>({id:crypto.randomUUID(),dayId:draftDayId(a.day,tableDays),start:a.start_time,end:a.end_time,title:a.title,duration:timeToMinutes(a.end_time)-timeToMinutes(a.start_time),book_topic_id:a.book_topic_id,book_question_count:a.book_question_count,calendar_topic_ids:a.calendar_topic_ids||[]})));create.reset();setNotice('')}}/>
  const [setting,setSetting]=useState('')
  const [dateDraft,setDateDraft]=useState(startDate)
  const validDate=dateDraft.year>=1395&&dateDraft.year<=1425&&dateDraft.month>=1&&dateDraft.month<=12&&dateDraft.day>=1&&dateDraft.day<=jalaaliMonthLength(dateDraft.year,dateDraft.month)
  const closeSetting=()=>setSetting('')
  const choose=(action:()=>void)=>{action();closeSetting()}
  const settingButton=(label:string,value:string)=> <button type="button" onClick={()=>{setDateDraft(startDate);setSetting(label)}}>{label} · {value}</button>
- return <fieldset disabled={pending} style={{border:0,padding:0,margin:0,minWidth:0}}><div className="table-planner timeline-planner">
+ return <fieldset ref={undo.root} onBlurCapture={undo.endGroup} onPointerDownCapture={undo.endGroup} onPasteCapture={undo.endGroup} disabled={pending} style={{border:0,padding:0,margin:0,minWidth:0}}><div className="table-planner timeline-planner">
   {!mobile&&<><div className="planner-mode-switch" role="group" aria-label="نوع برنامه"><button type="button" className={mode==='timed'?'btn btn-primary':'btn btn-outline'} aria-pressed={mode==='timed'} onClick={()=>changeMode('timed')}>برنامه زمانی</button><button type="button" className={volume?'btn btn-primary':'btn btn-outline'} aria-pressed={volume} onClick={()=>changeMode('volume')}>برنامه حجمی</button><button type="button" className="btn btn-outline copy-previous-plan" disabled={!previousPlan} onClick={copyPreviousWeek}><Copy/> کپی برنامه هفته قبل</button></div>
   {volume&&<small className="volume-guidance">برنامه حجمی انتخاب شده است. برای ایجاد نظم روزانه و پیگیری دقیق‌تر، در صورت امکان استفاده از برنامه زمانی پیشنهاد می‌شود.</small>}
   {activeId&&<p className="draft-badge">{editingPublished?'در حال ویرایش برنامه ارسال‌شده؛ با ذخیره و ارسال، جایگزین می‌شود.':'در حال ویرایش پیش‌نویس ذخیره‌شده'}</p>}
@@ -879,9 +930,9 @@ export function PlanBuilder({studentId,studentName,advisorName,initialPlan,onDra
   {!mobile&&<details className="ai-builder-disclosure"><summary><BrainCircuit size={18}/> طراحی با هوش مصنوعی <span>راهنمای مشاور و پیشنهاد برنامه</span></summary>{aiDesigner}</details>}
   <div className="planner-setup">
   <div className="planner-meta numbered-meta">
-   <label>عنوان برنامه<input maxLength={160} value={title} onChange={e=>setTitle(e.target.value)}/></label>
+   <label>عنوان برنامه<input maxLength={160} value={title} onChange={e=>{undo.remember('title');setTitle(e.target.value)}}/></label>
    <label>بازه هفته<input readOnly value={week}/></label>
-   <label>شماره برنامه<input inputMode="numeric" dir="ltr" maxLength={10} value={shownNumber} onFocus={e=>e.target.select()} onBlur={()=>{if(!manualNumber)setManualNumber(undefined)}} onChange={e=>setManualNumber(normalizeClock(e.target.value).replace(/[^0-9]/g,''))}/></label><label className="mission-field">ماموریت هفته<textarea value={mission} maxLength={2000} onChange={e=>setMission(e.target.value)} placeholder="ماموریت و هدف اصلی این هفته را بنویسید..."/></label></div>
+   <label>شماره برنامه<input inputMode="numeric" dir="ltr" maxLength={10} value={shownNumber} onFocus={e=>e.target.select()} onBlur={()=>{if(!manualNumber)setManualNumber(undefined)}} onChange={e=>{const next=normalizeClock(e.target.value).replace(/[^0-9]/g,'');if(next!==shownNumber){undo.remember('number');setManualNumber(next)}}}/></label><label className="mission-field">ماموریت هفته<textarea value={mission} maxLength={2000} onChange={e=>{undo.remember('mission');setMission(e.target.value)}} placeholder="ماموریت و هدف اصلی این هفته را بنویسید..."/></label></div>
   {mobile?<div className="phone-planner-settings">
    {settingButton('تاریخ شروع',tableDays[0].date)}
    {settingButton('تعداد روزها',faDigits(dayCount))}
@@ -897,11 +948,11 @@ export function PlanBuilder({studentId,studentName,advisorName,initialPlan,onDra
     {setting==='پایان کل روز'&&<TimeSelect label={setting} value={rangeEnd} onChange={setRangeEnd}/>}
     {setting==='طراحی برنامه با هوش مصنوعی'&&aiDesigner}
    </PlannerDialog>}
-  </div>:  <div className="planner-calendar-row"><div><b>تاریخ شمسی شروع برنامه</b><PersianDateSelector value={startDate} onChange={setStartDate}/></div>
+  </div>:  <div className="planner-calendar-row"><div><b>تاریخ شمسی شروع برنامه</b><PersianDateSelector value={startDate} onChange={date=>{undo.remember();setStartDate(date)}}/></div>
    <div className="daily-range-fields">
-    {!volume&&<><TimeSelect label="شروع کل روز" value={rangeStart} onChange={setRangeStart}/><TimeSelect label="پایان کل روز" value={rangeEnd} onChange={setRangeEnd}/></>}
+    {!volume&&<><TimeSelect label="شروع کل روز" value={rangeStart} onChange={value=>editDayTime('start',value)}/><TimeSelect label="پایان کل روز" value={rangeEnd} onChange={value=>editDayTime('end',value)}/></>}
     <label className="plan-day-count">تعداد روزهای برنامه
-     <select value={dayCount} onChange={event=>setDayCount(Number(event.target.value))}>
+     <select value={dayCount} onChange={event=>{undo.remember();setDayCount(Number(event.target.value))}}>
       {Array.from({length:14},(_,index)=>index+1).map(count=><option key={count} value={count}>{faDigits(String(count))} روز</option>)}
      </select>
     </label>
@@ -911,7 +962,7 @@ export function PlanBuilder({studentId,studentName,advisorName,initialPlan,onDra
   <button type="button" className="btn btn-outline" disabled={volume||!studentFile} onClick={importSchool}>وارد کردن مدرسه و کلاس تقویتی</button></div></div><TimelineGestures renderLines={descriptionLines} disabled={mobile||volume||pending} lower={timeToMinutes(rangeStart)} upper={timeToMinutes(rangeEnd)}
     onDrop={({id,dayId,start,end,copy})=>{
       const newId=copy?crypto.randomUUID():id
-      setItems(current=>{
+      editItems(current=>{
         const original=current.find(item=>item.id===id)
         if(!original)return current
         const placed={...original,id:newId,dayId,start:minutesToTime(start),end:minutesToTime(end),duration:end-start}
@@ -921,14 +972,14 @@ export function PlanBuilder({studentId,studentName,advisorName,initialPlan,onDra
     }}>{tableDays.map(day=>{const dayItems=displayItems.filter(i=>i.dayId===day.id);if(mobile&&!volume)dayItems.sort((a,b)=>a.start.localeCompare(b.start));const profile=studentFile?.profile;const dayActions=<><div className="day-copy-actions"><button type="button" aria-label={'کپی برنامه '+day.label} disabled={!dayItems.length} onClick={()=>{setClipboard({day:day.label,items:dayItems.map(i=>({...i})),kind:'day'});setNotice(`برنامه ${day.label} کپی شد.`)}}><Copy size={14}/> کپی روز</button><button type="button" aria-label={'جایگذاری برنامه '+day.label} disabled={!clipboard} onClick={()=>paste(day)}><ClipboardPaste size={14}/> جایگذاری</button></div>
    {exams.filter(exam=>plannerDateKey(exam.exam_date)===plannerDateKey(day.date)).map(exam=><span className="planner-exam" key={exam.id}>امتحان {exam.subject}</span>)}</>;return <section className="timeline-editor-day" data-day-id={day.id} key={day.id}>
    {!mobile&&<header><b>{day.label}</b><span>{day.date}</span>{dayActions}</header>}
-   <div className="timeline-editor-body">{(!mobile||profile?.school_schedule?.[day.label]?.some(Boolean)||profile?.extra_classes?.[day.label])&&<div className="day-school-schedule"><strong>مدرسه</strong>{profile?.school_schedule?.[day.label]?.filter(Boolean).length?profile.school_schedule[day.label].filter(Boolean).map((lesson,i)=><small key={i} title={`زنگ ${i+1}: ${lesson}`}>زنگ {(i+1).toLocaleString('fa-IR')}: {lesson}</small>):<small>ثبت نشده</small>}{profile?.extra_classes?.[day.label]&&<small title={profile.extra_classes[day.label]}>کلاس: {profile.extra_classes[day.label]}</small>}</div>}<EditableDayTimeline issues={issues} dayDate={day.date} dayActions={dayActions} key={draftEpoch} volume={volume} items={dayItems} books={library||[]} topics={plannerTopics} studentGrade={profile?.grade} day={day.label} rangeStart={volume?'00:00':rangeStart} rangeEnd={volume?volumeEnd:rangeEnd} onAdd={(start,end,duration)=>addItem(day.id,start,end,duration)} onChange={updateItem} onTopicsChange={updateTopics} onCopy={item=>{setClipboard({day:day.label,items:[{...item}],kind:'range'});setNotice(`بازه ${day.label} کپی شد.`)}} onDelete={id=>setItems(current=>current.filter(i=>i.id!==id))}/></div>
+   <div className="timeline-editor-body">{(!mobile||profile?.school_schedule?.[day.label]?.some(Boolean)||profile?.extra_classes?.[day.label])&&<div className="day-school-schedule"><strong>مدرسه</strong>{profile?.school_schedule?.[day.label]?.filter(Boolean).length?profile.school_schedule[day.label].filter(Boolean).map((lesson,i)=><small key={i} title={`زنگ ${i+1}: ${lesson}`}>زنگ {(i+1).toLocaleString('fa-IR')}: {lesson}</small>):<small>ثبت نشده</small>}{profile?.extra_classes?.[day.label]&&<small title={profile.extra_classes[day.label]}>کلاس: {profile.extra_classes[day.label]}</small>}</div>}<EditableDayTimeline issues={issues} dayDate={day.date} dayActions={dayActions} key={draftEpoch} volume={volume} items={dayItems} books={library||[]} topics={plannerTopics} studentGrade={profile?.grade} day={day.label} rangeStart={volume?'00:00':rangeStart} rangeEnd={volume?volumeEnd:rangeEnd} onAdd={(start,end,duration)=>addItem(day.id,start,end,duration)} onChange={updateItem} onTopicsChange={updateTopics} onCopy={item=>{setClipboard({day:day.label,items:[{...item}],kind:'range'});setNotice(`بازه ${day.label} کپی شد.`)}} onDelete={id=>editItems(current=>current.filter(i=>i.id!==id))}/></div>
   </section>})}</TimelineGestures>
   {mobile?<div className="phone-planner-settings phone-planner-save">
    <button type="button" onClick={()=>{try{localStorage.setItem(localKey,JSON.stringify({title,week,manualNumber,mission,startDate,dayCount,rangeStart,rangeEnd,items,mode,datedDayIds:[...datedDays.current]}));setNotice('پیش‌نویس روی این گوشی ذخیره شد.')}catch{setNotice('ذخیره روی گوشی امکان‌پذیر نیست.')}}}>ذخیره روی گوشی</button>
    {!editingPublished&&<button type="button" disabled={saveDraft.isPending} onClick={()=>saveDraft.mutate()}>ذخیره در حساب مهیاد</button>}
    <button type="button" className="publish-plan" disabled={pending||saveDraft.isPending} onClick={publish}>انتشار برای دانش‌آموز</button>
    {message&&<small role="alert">{message}</small>}
-  </div>:  <div className="planner-actions"><span role={message?'alert':undefined} className={message?'timeline-error':''}>{message||`${visibleItems.length} بازه ${volume?'حجمی':'زمانی'} · ${saveDraft.isPending?'در حال ذخیره خودکار':'ذخیره خودکار فعال است'}`}</span><button type="button" className="small-secondary" onClick={()=>{if(items.length&&!window.confirm('فرم فعلی پاک شود؟ پیش‌نویس ذخیره‌شده در تاریخچه باقی می‌ماند.'))return;resetDraft();create.reset();saveDraft.reset();downloadDraft.reset();setNotice('')}}><Trash2/> پاک کردن فرم</button><button type="button" className="btn btn-outline" disabled={Boolean(error)||downloadDraft.isPending} onClick={()=>downloadDraft.mutate()}><Download/> {downloadDraft.isPending?'در حال ساخت PDF…':'دانلود PDF پیش‌نمایش'}</button><button type="button" className="btn btn-primary" disabled={pending||saveDraft.isPending} onClick={publish}><Send/> ذخیره و انتشار برنامه</button></div>}
+  </div>:  <div className="planner-actions"><span role={message?'alert':undefined} className={message?'timeline-error':''}>{message||`${visibleItems.length} بازه ${volume?'حجمی':'زمانی'} · ${saveDraft.isPending?'در حال ذخیره خودکار':'ذخیره خودکار فعال است'}`}</span><button type="button" className="small-secondary" onClick={()=>{if(items.length&&!window.confirm('فرم فعلی پاک شود؟ پیش‌نویس ذخیره‌شده در تاریخچه باقی می‌ماند.'))return;undo.remember();resetDraft();create.reset();saveDraft.reset();downloadDraft.reset();setNotice('')}}><Trash2/> پاک کردن فرم</button><button type="button" className="btn btn-outline" disabled={Boolean(error)||downloadDraft.isPending} onClick={()=>downloadDraft.mutate()}><Download/> {downloadDraft.isPending?'در حال ساخت PDF…':'دانلود PDF پیش‌نمایش'}</button><button type="button" className="btn btn-primary" disabled={pending||saveDraft.isPending} onClick={publish}><Send/> ذخیره و انتشار برنامه</button></div>}
   {downloadDraft.isError&&<p className="timeline-error" role="alert">ساخت PDF پیش‌نمایش ناموفق بود. دوباره تلاش کنید. {downloadDraft.error.message}</p>}
   {notice&&<div className="success-note" role="status">{notice}</div>}{create.error&&<ErrorBox error={create.error}/>} {saveDraft.error&&<ErrorBox error={saveDraft.error}/>}
  </div></fieldset>

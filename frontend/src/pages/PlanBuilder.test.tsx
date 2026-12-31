@@ -433,3 +433,35 @@ test('multi-subject blocks use the first lesson without requiring a manual choic
  fireEvent.click(palette.getByRole('button',{name:'انجام شد'}))
  expect(screen.queryByRole('dialog',{name:'رنگ بازه'})).toBeNull()
 })
+
+function undoEdit(target:HTMLElement|Window=window){
+ fireEvent.keyDown(target,{key:'z',code:'KeyZ',ctrlKey:true})
+}
+
+test('undo restores deleted blocks, typing groups and addition in reverse order',()=>{
+ const {container}=setup()
+ fireEvent.click(screen.getAllByRole('button',{name:/افزودن بازه برای/})[0])
+ editDescription('فی')
+ editDescription('فیزیک')
+ fireEvent.click(screen.getByRole('button',{name:'حذف بازه'}))
+ expect(container.querySelector('.timeline-block')).toBeNull()
+ undoEdit()
+ expect(screen.getByRole('button',{name:'ویرایش بازه فیزیک'})).toBeTruthy()
+ undoEdit()
+ expect(container.querySelector('.timeline-block')?.getAttribute('data-label')).toBe('برنامه جدید')
+ undoEdit()
+ expect(container.querySelector('.timeline-block')).toBeNull()
+})
+
+test('undo works inside the description and restores the previous day count',()=>{
+ setup()
+ const count=screen.getByRole<HTMLSelectElement>('combobox',{name:'تعداد روزهای برنامه'})
+ fireEvent.change(count,{target:{value:'2'}})
+ fireEvent.click(screen.getAllByRole('button',{name:/افزودن بازه برای/})[0])
+ editDescription('سلام')
+ fireEvent.keyDown(descriptionField(),{key:'ظ',code:'KeyZ',ctrlKey:true})
+ expect(descriptionText()).toBe('')
+ undoEdit()
+ undoEdit()
+ expect(count.value).toBe('7')
+})
