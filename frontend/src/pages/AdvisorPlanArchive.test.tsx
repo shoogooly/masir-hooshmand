@@ -43,14 +43,14 @@ test('new planner starts closed and preserves entered draft when toggled',async(
  expect(screen.queryByRole('button',{name:/افزودن بازه برای/})).toBeNull()
  fireEvent.click(start)
  fireEvent.click(screen.getAllByRole('button',{name:/افزودن بازه برای/})[0])
- const input=screen.getByRole('textbox',{name:'توضیحات بازه'}) as HTMLTextAreaElement
- fireEvent.change(input,{target:{value:'پیش‌نویس حفظ شود'}})
+ const input=screen.getByRole('textbox',{name:'توضیحات بازه'})
+ fireEvent.input(input,{target:{textContent:'پیش‌نویس حفظ شود'}})
  fireEvent.click(start)
  expect(start.getAttribute('aria-expanded')).toBe('false')
  fireEvent.click(screen.getByRole('button',{name:'نسخه‌های قبلی برنامه'}))
  await screen.findByRole('button',{name:/برنامه 1/})
  fireEvent.click(start)
- expect((screen.getByRole('textbox',{name:'توضیحات بازه'}) as HTMLTextAreaElement).value).toBe('پیش‌نویس حفظ شود')
+ expect((screen.getByRole('textbox',{name:'توضیحات بازه'})).textContent).toBe('پیش‌نویس حفظ شود')
 })
 
 test('advisor deletes a selected draft while published plans remain available',async()=>{

@@ -29,7 +29,7 @@ import AIPlanDesigner from './AIPlanDesigner'
 import PasswordChange from '../components/PasswordChange'
 import { exportPlanPdf } from '../utils/planPdf'
 import '../styles/planner-readable.css'
-import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { Fragment, useLayoutEffect, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowDown, ArrowRight, ArrowUp, BookOpen, BrainCircuit, Camera, CheckCircle2, Clock3, Copy, ClipboardPaste, Download, MessageSquare, Plus, Save, Search, Send, Trash2, TrendingUp, UserRound } from 'lucide-react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
@@ -312,22 +312,24 @@ function TimeSelect({value,onChange,min=0,max=1440,label,onComplete,hourInputRef
 
 const persianDescription = (text: string) => faDigits(normalizeClock(text))
 
+function fitLine(node:HTMLElement,parent:HTMLElement,widthSource:HTMLElement,displayText:string){
+  const width=widthSource.clientWidth-4,style=getComputedStyle(parent),base=parseFloat(style.fontSize)
+  if(width<=0||!Number.isFinite(base))return
+  const probe=document.createElement('span')
+  probe.style.cssText='position:absolute;visibility:hidden;white-space:pre;pointer-events:none'
+  probe.style.fontFamily=style.fontFamily;probe.style.fontWeight=style.fontWeight;probe.style.fontSize=`${base}px`
+  probe.textContent=displayText||' '
+  document.body.appendChild(probe)
+  const measured=probe.getBoundingClientRect().width
+  probe.remove()
+  node.style.fontSize=`${Math.max(6,Math.min(base,base*width/Math.max(measured,1)))}px`
+}
+
 function useFitDescription(element:React.RefObject<HTMLElement|null>,displayText:string){
-  useEffect(()=>{
+  useLayoutEffect(()=>{
     const node=element.current;if(!node)return
-    const fit=()=>{
-      const parent=node.parentElement;if(!parent)return
-      const width=node.clientWidth-4,style=getComputedStyle(parent),base=parseFloat(style.fontSize)
-      if(width<=0||!Number.isFinite(base))return
-      const probe=document.createElement('span')
-      probe.style.cssText='position:absolute;visibility:hidden;white-space:pre;pointer-events:none'
-      probe.style.fontFamily=style.fontFamily;probe.style.fontWeight=style.fontWeight;probe.style.fontSize=`${base}px`
-      probe.textContent=displayText||' '
-      parent.appendChild(probe)
-      const measured=probe.getBoundingClientRect().width
-      probe.remove()
-      node.style.fontSize=`${Math.max(6,Math.min(base,base*width/Math.max(measured,1)))}px`
-    }
+    const parent=node.parentElement;if(!parent)return
+    const fit=()=>fitLine(node,parent,node,displayText)
     fit()
     void document.fonts?.ready.then(fit)
     if(typeof ResizeObserver==='undefined')return
@@ -348,47 +350,115 @@ function descriptionLines(title:string){
 
 function InlineDescriptionEditor({item,onChange,style}:{item:{id:string;title:string};onChange:(id:string,value:string)=>void;style?:CSSProperties}){
   const value=item.title==='برنامه جدید'?'':persianDescription(item.title)
-  const editor=useRef<HTMLTextAreaElement>(null)
-  useFitDescription(editor,value)
-  useEffect(()=>{
-    const field=editor.current
-    if(!field||document.activeElement?.closest('.range-popover'))return
-    field.focus({preventScroll:true})
-    field.setSelectionRange(field.value.length,field.value.length)
-  },[])
-  function update(field:HTMLTextAreaElement){
-    const next=persianDescription(field.value.slice(0,180))
-    if(next.split('\n').length>3)return
-    if(next!==field.value){
-      const {selectionStart,selectionEnd,selectionDirection}=field
-      field.value=next
-      field.setSelectionRange(selectionStart,selectionEnd,selectionDirection)
-    }
-    onChange(item.id,next)
+  const editor=useRef<HTMLSpanElement>(null)
+  const composing=useRef(false)
+
+  // Keep real newline characters so one selection can span all three fitted lines.
+  function offsets(field:HTMLElement){
+    const selection=window.getSelection()
+    if(!selection?.rangeCount||!field.contains(selection.anchorNode)||!field.contains(selection.focusNode))
+      return [value.length,value.length]
+    const range=selection.getRangeAt(0)
+    const before=document.createRange()
+    before.selectNodeContents(field)
+    before.setEnd(range.startContainer,range.startOffset)
+    const start=before.toString().length
+    return [start,start+range.toString().length]
   }
-  function remainingBreaks(field:HTMLTextAreaElement){
-    const outside=value.slice(0,field.selectionStart)+value.slice(field.selectionEnd)
-    return 3-outside.split('\n').length
+  function fit(){
+    const field=editor.current
+    if(!field)return
+    for(const line of field.querySelectorAll('span'))fitLine(line,field,field,line.textContent||'')
+  }
+  function renderLines(field:HTMLElement,text:string,caret?:number){
+    const lines=text.split('\n')
+    const nodes=lines.map((line,index)=>{
+      const span=document.createElement('span')
+      span.append(document.createTextNode(line+(index<lines.length-1?'\n':'')))
+      if(!span.textContent)span.append(document.createElement('br'))
+      return span
+    })
+    field.replaceChildren(...nodes)
+    fit()
+    if(caret===undefined)return
+    const prefix=text.slice(0,caret).split('\n')
+    window.getSelection()?.collapse(nodes[prefix.length-1].firstChild!,prefix[prefix.length-1].length)
+  }
+  useLayoutEffect(()=>{
+    const field=editor.current!
+    if(composing.current)return
+    if(!field.firstChild||field.textContent!==value)
+      renderLines(field,value,document.activeElement===field?value.length:undefined)
+  },[value])
+  useLayoutEffect(()=>{
+    const field=editor.current!
+    if(!document.activeElement?.closest('.range-popover')){
+      field.focus({preventScroll:true})
+      const last=field.lastElementChild!.firstChild!
+      window.getSelection()?.collapse(last,last.textContent!.length)
+    }
+    void document.fonts?.ready.then(fit)
+    if(typeof ResizeObserver==='undefined')return
+    const observer=new ResizeObserver(fit)
+    observer.observe(field)
+    return()=>observer.disconnect()
+  },[])
+  function commit(text:string,caret:number){
+    const next=persianDescription(text.split('\n').slice(0,3).join('\n').slice(0,180))
+    renderLines(editor.current!,next,caret)
+    if(next!==value)onChange(item.id,next)
+  }
+  function replaceSelection(text:string){
+    const [start,end]=offsets(editor.current!)
+    const outside=value.slice(0,start)+value.slice(end)
+    const insert=text.replace(/\r\n?/g,'\n').split('\n').slice(0,4-outside.split('\n').length)
+      .join('\n').slice(0,Math.max(0,180-outside.length))
+    if(text&&!insert)return
+    commit(value.slice(0,start)+insert+value.slice(end),start+insert.length)
+  }
+  useLayoutEffect(()=>{
+    const field=editor.current!
+    // Chrome can reset the caret to zero when replacing a multiline selection.
+    // Apply plain text before the browser rewrites the line elements.
+    const beforeInput=(event:InputEvent)=>{
+      if(!event.cancelable||event.isComposing||composing.current)return
+      if(event.inputType==='insertText'&&event.data!==null){
+        event.preventDefault()
+        replaceSelection(event.data)
+      }else if(event.inputType==='insertParagraph'||event.inputType==='insertLineBreak'){
+        event.preventDefault()
+        replaceSelection('\n')
+      }else if(event.inputType.startsWith('delete')){
+        const [start,end]=offsets(field)
+        if(start!==end){
+          event.preventDefault()
+          replaceSelection('')
+        }else if(event.inputType==='deleteContentBackward'&&value[start-1]==='\n'){
+          event.preventDefault()
+          commit(value.slice(0,start-1)+value.slice(start),start-1)
+        }else if(event.inputType==='deleteContentForward'&&value[start]==='\n'){
+          event.preventDefault()
+          commit(value.slice(0,start)+value.slice(start+1),start)
+        }
+      }
+    }
+    field.addEventListener('beforeinput',beforeInput)
+    return()=>field.removeEventListener('beforeinput',beforeInput)
+  })
+  function readInput(field:HTMLElement){
+    if(!composing.current)commit(field.textContent||'',offsets(field)[0])
   }
   return <b className="timeline-inline-description timeline-description-lines" style={style} onClick={event=>event.stopPropagation()}>
-    <textarea ref={editor} className="timeline-description-editor" aria-label="توضیحات بازه" dir="rtl"
-      rows={3} wrap="off" maxLength={180} value={value} spellCheck={false}
-      onChange={event=>update(event.currentTarget)}
+    <span ref={editor} className="timeline-description-editor" role="textbox" aria-label="توضیحات بازه" aria-multiline="true"
+      contentEditable="plaintext-only" dir="rtl" spellCheck={false}
+      onCompositionStart={()=>{composing.current=true}}
+      onCompositionEnd={event=>{composing.current=false;readInput(event.currentTarget)}}
+      onInput={event=>readInput(event.currentTarget)}
       onKeyDown={event=>{
         event.stopPropagation()
-        if(event.key==='Enter'&&remainingBreaks(event.currentTarget)<=0)event.preventDefault()
+        if(event.key==='Enter'&&!composing.current){event.preventDefault();replaceSelection('\n')}
       }}
-      onPaste={event=>{
-        const field=event.currentTarget
-        const pasted=event.clipboardData.getData('text/plain').replace(/\r\n?/g,'\n')
-        const allowed=remainingBreaks(field)+1
-        const space=180-value.length+field.selectionEnd-field.selectionStart
-        const limited=pasted.split('\n').slice(0,allowed).join('\n').slice(0,space)
-        if(limited===pasted)return
-        event.preventDefault()
-        field.setRangeText(limited,field.selectionStart,field.selectionEnd,'end')
-        update(field)
-      }}/>
+      onPaste={event=>{event.preventDefault();replaceSelection(event.clipboardData.getData('text/plain'))}}/>
   </b>
 }
 

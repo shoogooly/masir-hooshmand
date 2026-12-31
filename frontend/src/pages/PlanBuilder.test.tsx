@@ -25,9 +25,9 @@ test('plan length defaults to seven and supports the full one to fourteen day ra
  fireEvent.change(count,{target:{value:'1'}})
  expect(days()).toHaveLength(1)
 })
-function descriptionField(){return screen.getByRole('textbox',{name:'توضیحات بازه'}) as HTMLTextAreaElement}
-function descriptionText(){return descriptionField().value}
-function editDescription(value:string){fireEvent.change(descriptionField(),{target:{value}})}
+function descriptionField(){return screen.getByRole('textbox',{name:'توضیحات بازه'})}
+function descriptionText(){return descriptionField().textContent}
+function editDescription(value:string){fireEvent.input(descriptionField(),{target:{textContent:value}})}
 
 test('three description lines stay editable in the range and its actions stay beside it',()=>{
  const {container}=setup()
@@ -59,15 +59,17 @@ test('typing after Enter fills the third line and a fourth line is rejected',()=
  fireEvent.click(screen.getAllByRole('button',{name:/افزودن بازه برای/})[0])
  editDescription('مطالعه\nتمرین')
  const field=descriptionField()
- expect(fireEvent.keyDown(field,{key:'Enter'})).toBe(true)
- editDescription('مطالعه\nتمرین\nمرور')
+ window.getSelection()!.collapse(field,field.childNodes.length)
+ fireEvent.keyDown(field,{key:'Enter'})
+ expect(descriptionText()).toBe('مطالعه\nتمرین\n')
+ fireEvent(field,new InputEvent('beforeinput',{inputType:'insertText',data:'مرور',cancelable:true}))
  expect(fireEvent.keyDown(field,{key:'Enter'})).toBe(false)
- field.select()
- expect(field.value.slice(field.selectionStart,field.selectionEnd)).toBe('مطالعه\nتمرین\nمرور')
- expect(fireEvent.keyDown(field,{key:'Enter'})).toBe(true)
+ window.getSelection()!.selectAllChildren(field)
+ expect(window.getSelection()!.toString()).toBe('مطالعه\nتمرین\nمرور')
+ expect(field.querySelectorAll('span')).toHaveLength(3)
  fireEvent.paste(field,{clipboardData:{getData:()=> 'فیزیک\nمرور\n۱۰ تست\nاضافی'}})
  expect(descriptionText()).toBe('فیزیک\nمرور\n۱۰ تست')
- field.select()
+ window.getSelection()!.selectAllChildren(field)
  editDescription('')
  expect(descriptionText()).toBe('')
 })
