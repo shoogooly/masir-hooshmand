@@ -25,9 +25,9 @@ test('plan length defaults to seven and supports the full one to fourteen day ra
  fireEvent.change(count,{target:{value:'1'}})
  expect(days()).toHaveLength(1)
 })
-function descriptionInputs(){return screen.getAllByRole('textbox',{name:/^توضیحات بازه/}) as HTMLInputElement[]}
-function descriptionText(){return descriptionInputs().map(input=>input.value).join('\n')}
-function editDescription(value:string){const parts=value.split('\n');while(descriptionInputs().length>parts.length){const last=descriptionInputs().at(-1)!;fireEvent.change(last,{target:{value:''}});last.setSelectionRange(0,0);fireEvent.keyDown(last,{key:'Backspace'})}parts.forEach((part,index)=>{if(!descriptionInputs()[index])fireEvent.keyDown(descriptionInputs()[index-1],{key:'Enter'});fireEvent.change(descriptionInputs()[index],{target:{value:part}})});return descriptionInputs()}
+function descriptionField(){return screen.getByRole('textbox',{name:'توضیحات بازه'}) as HTMLTextAreaElement}
+function descriptionText(){return descriptionField().value}
+function editDescription(value:string){fireEvent.change(descriptionField(),{target:{value}})}
 
 test('three description lines stay editable in the range and its actions stay beside it',()=>{
  const {container}=setup()
@@ -58,12 +58,18 @@ test('typing after Enter fills the third line and a fourth line is rejected',()=
  setup()
  fireEvent.click(screen.getAllByRole('button',{name:/افزودن بازه برای/})[0])
  editDescription('مطالعه\nتمرین')
- expect(fireEvent.keyDown(descriptionInputs()[1],{key:'Enter'})).toBe(false)
- expect(descriptionInputs()).toHaveLength(3)
- fireEvent.change(descriptionInputs()[2],{target:{value:'مرور'}})
- expect(descriptionText()).toBe('مطالعه\nتمرین\nمرور')
- expect(fireEvent.keyDown(descriptionInputs()[2],{key:'Enter'})).toBe(false)
- expect(descriptionInputs()).toHaveLength(3)
+ const field=descriptionField()
+ expect(fireEvent.keyDown(field,{key:'Enter'})).toBe(true)
+ editDescription('مطالعه\nتمرین\nمرور')
+ expect(fireEvent.keyDown(field,{key:'Enter'})).toBe(false)
+ field.select()
+ expect(field.value.slice(field.selectionStart,field.selectionEnd)).toBe('مطالعه\nتمرین\nمرور')
+ expect(fireEvent.keyDown(field,{key:'Enter'})).toBe(true)
+ fireEvent.paste(field,{clipboardData:{getData:()=> 'فیزیک\nمرور\n۱۰ تست\nاضافی'}})
+ expect(descriptionText()).toBe('فیزیک\nمرور\n۱۰ تست')
+ field.select()
+ editDescription('')
+ expect(descriptionText()).toBe('')
 })
 
 test('a manual range color can override and then restore its subject color',()=>{

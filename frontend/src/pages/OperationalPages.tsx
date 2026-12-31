@@ -12,6 +12,7 @@ import '../styles/advisor-enhancements.css'
 import '../styles/account-settings.css'
 import BooksPage, {type LibraryBook} from './BooksPage'
 import { advisorMessengerThread } from '../utils/chatRoutes'
+import TimelineGestures,{displaySpan} from '../components/TimelineGestures'
 import {softTimelinePositions} from '../utils/softTimeline'
 import {subjectColors,detectSubjectColor,detectSubjects,lightSubjectBlockStyle,subjectBlockStyle} from '../utils/subjectColors'
 import AdvisorEvaluationPage from './AdvisorEvaluationPage'
@@ -310,9 +311,7 @@ function TimeSelect({value,onChange,min=0,max=1440,label,onComplete,hourInputRef
 
 const persianDescription = (text: string) => faDigits(normalizeClock(text))
 
-function FittedDescriptionLine({text,label,onChange,onEnter,onBackspace,register,onPaste}:{text:string;label?:string;onChange?:(value:string)=>void;onEnter?:()=>void;onBackspace?:()=>void;register?:(node:HTMLInputElement|null)=>void;onPaste?:(event:React.ClipboardEvent<HTMLInputElement>)=>void}){
-  const displayText = persianDescription(text)
-  const element=useRef<HTMLElement|null>(null)
+function useFitDescription(element:React.RefObject<HTMLElement|null>,displayText:string){
   useEffect(()=>{
     const node=element.current;if(!node)return
     const fit=()=>{
@@ -320,7 +319,7 @@ function FittedDescriptionLine({text,label,onChange,onEnter,onBackspace,register
       const width=node.clientWidth-4,style=getComputedStyle(parent),base=parseFloat(style.fontSize)
       if(width<=0||!Number.isFinite(base))return
       const probe=document.createElement('span')
-      probe.style.cssText='position:absolute;visibility:hidden;white-space:nowrap;pointer-events:none'
+      probe.style.cssText='position:absolute;visibility:hidden;white-space:pre;pointer-events:none'
       probe.style.fontFamily=style.fontFamily;probe.style.fontWeight=style.fontWeight;probe.style.fontSize=`${base}px`
       probe.textContent=displayText||' '
       parent.appendChild(probe)
@@ -332,58 +331,74 @@ function FittedDescriptionLine({text,label,onChange,onEnter,onBackspace,register
     void document.fonts?.ready.then(fit)
     if(typeof ResizeObserver==='undefined')return
     const observer=new ResizeObserver(fit);observer.observe(node.parentElement!);return()=>observer.disconnect()
-  },[displayText])
-  const ref=(node:HTMLElement|null)=>{element.current=node;register?.(node as HTMLInputElement|null)}
-  function change(event: React.ChangeEvent<HTMLInputElement>) {
-    const input = event.currentTarget
-    const value = persianDescription(input.value)
-    if (input.value !== value) {
-      const { selectionStart, selectionEnd, selectionDirection } = input
-      input.value = value
-      input.setSelectionRange(selectionStart, selectionEnd, selectionDirection ?? undefined)
-    }
-    onChange?.(value)
-  }
-  return onChange?<input ref={ref} className="timeline-description-line" aria-label={label} value={displayText} onClick={event=>event.stopPropagation()} onChange={change} onPaste={onPaste} onKeyDown={event=>{event.stopPropagation();if(event.key==='Enter'){event.preventDefault();onEnter?.()}else if(event.key==='Backspace'&&event.currentTarget.selectionStart===0&&event.currentTarget.selectionEnd===0&&text===''){event.preventDefault();onBackspace?.()}}}/>:<span ref={ref} className="timeline-description-line" title={displayText}>{displayText||'\u00a0'}</span>
+  },[displayText,element])
+}
+
+function FittedDescriptionLine({text}:{text:string}){
+  const displayText=persianDescription(text)
+  const element=useRef<HTMLSpanElement>(null)
+  useFitDescription(element,displayText)
+  return <span ref={element} className="timeline-description-line" title={displayText}>{displayText||'\u00a0'}</span>
+}
+
+function descriptionLines(title:string){
+  return title.split('\n').slice(0,3).map((line,index)=><FittedDescriptionLine key={index} text={line}/>)
 }
 
 function InlineDescriptionEditor({item,onChange,style}:{item:{id:string;title:string};onChange:(id:string,value:string)=>void;style?:CSSProperties}){
-  const value=item.title==='برنامه جدید'?'':item.title
-  const lines=value.split('\n').slice(0,3)
-  const editors=useRef<Array<HTMLInputElement|null>>([])
-  const pendingFocus=useRef<number|null>(null)
-  const normalize=(text:string)=>persianDescription(text.replace(/\r\n?/g,'\n').split('\n').slice(0,3).join('\n').slice(0,180))
-  const focusLine=(index:number)=>{const element=editors.current[index];element?.focus();element?.setSelectionRange(element.value.length,element.value.length)}
-  useEffect(()=>{if(!document.activeElement?.closest('.range-popover'))focusLine(lines.length-1)},[])
-  useEffect(()=>{if(pendingFocus.current===null)return;focusLine(pendingFocus.current);pendingFocus.current=null},[value])
-  const update=(index:number,next:string)=>{const updated=[...lines];updated[index]=next.replace(/\r?\n/g,' ');onChange(item.id,normalize(updated.join('\n')))}
-  const enter=(index:number)=>{if(index>=2)return;if(lines[index+1]!==undefined){focusLine(index+1);return}pendingFocus.current=index+1;onChange(item.id,normalize([...lines,''].join('\n')))}
-  const backspace=(index:number)=>{if(index===0)return;const updated=lines.filter((_,position)=>position!==index);pendingFocus.current=index-1;onChange(item.id,normalize(updated.join('\n')))}
-  const paste=(index:number,event:React.ClipboardEvent<HTMLInputElement>)=>{
-    const pasted=event.clipboardData.getData('text/plain').replace(/\r\n?/g,'\n')
-    if(!pasted.includes('\n'))return
-    event.preventDefault()
-    const input=event.currentTarget,parts=pasted.split('\n'),updated=[...lines]
-    const before=lines[index].slice(0,input.selectionStart??0),after=lines[index].slice(input.selectionEnd??0)
-    updated[index]=before+parts[0]
-    for(let part=1;part<parts.length&&index+part<3;part++)updated[index+part]=parts[part]
-    const last=Math.min(2,index+parts.length-1)
-    updated[last]=(updated[last]||'')+after
-    pendingFocus.current=last
-    onChange(item.id,normalize(updated.join('\n')))
+  const value=item.title==='برنامه جدید'?'':persianDescription(item.title)
+  const editor=useRef<HTMLTextAreaElement>(null)
+  useFitDescription(editor,value)
+  useEffect(()=>{
+    const field=editor.current
+    if(!field||document.activeElement?.closest('.range-popover'))return
+    field.focus({preventScroll:true})
+    field.setSelectionRange(field.value.length,field.value.length)
+  },[])
+  function update(field:HTMLTextAreaElement){
+    const next=persianDescription(field.value.slice(0,180))
+    if(next.split('\n').length>3)return
+    if(next!==field.value){
+      const {selectionStart,selectionEnd,selectionDirection}=field
+      field.value=next
+      field.setSelectionRange(selectionStart,selectionEnd,selectionDirection)
+    }
+    onChange(item.id,next)
   }
-  return <b className="timeline-inline-description timeline-description-lines" style={style} onClick={event=>event.stopPropagation()}>{lines.map((line,index)=><FittedDescriptionLine key={index} text={line} label={index===0?'توضیحات بازه':`توضیحات بازه، خط ${index+1}`} register={node=>{editors.current[index]=node}} onChange={next=>update(index,next)} onEnter={()=>enter(index)} onBackspace={()=>backspace(index)} onPaste={event=>paste(index,event)}/>)}</b>
+  function remainingBreaks(field:HTMLTextAreaElement){
+    const outside=value.slice(0,field.selectionStart)+value.slice(field.selectionEnd)
+    return 3-outside.split('\n').length
+  }
+  return <b className="timeline-inline-description timeline-description-lines" style={style} onClick={event=>event.stopPropagation()}>
+    <textarea ref={editor} className="timeline-description-editor" aria-label="توضیحات بازه" dir="rtl"
+      rows={3} wrap="off" maxLength={180} value={value} spellCheck={false}
+      onChange={event=>update(event.currentTarget)}
+      onKeyDown={event=>{
+        event.stopPropagation()
+        if(event.key==='Enter'&&remainingBreaks(event.currentTarget)<=0)event.preventDefault()
+      }}
+      onPaste={event=>{
+        const field=event.currentTarget
+        const pasted=event.clipboardData.getData('text/plain').replace(/\r\n?/g,'\n')
+        const allowed=remainingBreaks(field)+1
+        const space=180-value.length+field.selectionEnd-field.selectionStart
+        const limited=pasted.split('\n').slice(0,allowed).join('\n').slice(0,space)
+        if(limited===pasted)return
+        event.preventDefault()
+        field.setRangeText(limited,field.selectionStart,field.selectionEnd,'end')
+        update(field)
+      }}/>
+  </b>
 }
 
-type WeekPositions=ReturnType<typeof softTimelinePositions>
-function TimelineTrack({weekPositions,issues,items,rangeStart,rangeEnd,fit=false,volume=false,onSelect,editingId,onTitleChange,renderActions,onTimeSelect}:{weekPositions?:WeekPositions;issues?:Map<string,string>;items:{id:string;start_time:string;end_time:string;title:string;subject?:string;color?:string;book_topic_id?:string;book_question_count?:number}[];rangeStart:string;rangeEnd:string;fit?:boolean;volume?:boolean;onSelect?:(id:string)=>void;editingId?:string|null;onTitleChange?:(id:string,value:string)=>void;renderActions?:(id:string)=>ReactNode;onTimeSelect?:(id:string)=>void}){
+function TimelineTrack({issues,items,rangeStart,rangeEnd,fit=false,volume=false,onSelect,editingId,onTitleChange,renderActions,onTimeSelect}:{issues?:Map<string,string>;items:{id:string;start_time:string;end_time:string;title:string;subject?:string;color?:string;book_topic_id?:string;book_question_count?:number}[];rangeStart:string;rangeEnd:string;fit?:boolean;volume?:boolean;onSelect?:(id:string)=>void;editingId?:string|null;onTitleChange?:(id:string,value:string)=>void;renderActions?:(id:string)=>ReactNode;onTimeSelect?:(id:string)=>void}){
   const track=useRef<HTMLDivElement>(null)
   const rangeMinutes=timeToMinutes(rangeEnd)-timeToMinutes(rangeStart)
   const valid=items.filter(item=>Number.isFinite(timeToMinutes(item.start_time))&&Number.isFinite(timeToMinutes(item.end_time))&&timeToMinutes(item.end_time)>timeToMinutes(item.start_time))
   const shortest=Math.min(...valid.map(item=>timeToMinutes(item.end_time)-timeToMinutes(item.start_time)))
   const minWidth=Number.isFinite(shortest)&&rangeMinutes>0?Math.max(850,Math.ceil(rangeMinutes/shortest*150)):850
   const hourWidth=rangeMinutes>0?100/(rangeMinutes/60):100
-  const softPositions=fit&&!volume?(weekPositions??softTimelinePositions(valid,rangeStart,rangeEnd)):null
+  const softPositions=fit&&!volume&&!onTimeSelect?softTimelinePositions(valid,rangeStart,rangeEnd):null
   // Overlaps use real clock positions. Only unplaceable drafts need fallback slots.
   const shown=issues?items:valid
   function position(item:typeof items[number],index:number){
@@ -391,6 +406,7 @@ function TimelineTrack({weekPositions,issues,items,rangeStart,rangeEnd,fit=false
     if(issues&&(!(from<to)||!(rangeMinutes>0)||from<timeToMinutes(rangeStart)||to>timeToMinutes(rangeEnd))){
       return {right:index*100/items.length+"%",width:100/items.length+"%"}
     }
+    if(!volume&&onTimeSelect)return displaySpan(from,to,timeToMinutes(rangeStart),timeToMinutes(rangeEnd))
     return softPositions?.get(item.id)??timelinePosition(item.start_time,item.end_time,rangeStart,rangeEnd)
   }
   useEffect(()=>{
@@ -428,14 +444,16 @@ function TimelineTrack({weekPositions,issues,items,rangeStart,rangeEnd,fit=false
     element.querySelectorAll('.timeline-block').forEach(block=>observer.observe(block))
     return ()=>observer.disconnect()
   },[items,rangeStart,rangeEnd,fit])
-  return <div className={fit?"timeline-scroll timeline-fit":"timeline-scroll"}><div ref={track} className="timeline-track inline-timeline" dir="rtl" style={{minWidth:fit?0:minWidth,backgroundSize:`${hourWidth}% 100%`}}>{!volume&&<><span className="timeline-edge start">{faDigits(rangeStart)}</span><span className="timeline-edge end">{faDigits(rangeEnd)}</span></>}{shown.map((item,index)=><article className="timeline-block" aria-invalid={issues?.has(item.id)||undefined} aria-description={issues?.get(item.id)} key={item.id} role={onSelect?"button":undefined} tabIndex={onSelect?0:undefined} aria-label={onSelect?"ویرایش بازه "+item.title:undefined} onClick={()=>onSelect?.(item.id)} onKeyDown={event=>{if(onSelect&&(event.key==="Enter"||event.key===" ")){event.preventDefault();onSelect(item.id)}}} title={issues?.get(item.id)||item.title+" · "+(volume?`${timeToMinutes(item.end_time)-timeToMinutes(item.start_time)} دقیقه`:faDigits(item.start_time)+" تا "+faDigits(item.end_time))} style={{...position(item,index),zIndex:editingId===item.id?2:1}}>{editingId===item.id&&onTitleChange?<InlineDescriptionEditor item={item} onChange={onTitleChange} style={fit?{...lightSubjectBlockStyle(item.title,item.subject,item.color),borderColor:'rgba(45,35,55,.35)'}:undefined}/>:fit?<b className="timeline-description-lines" style={{...lightSubjectBlockStyle(item.title,item.subject,item.color),borderColor:'rgba(45,35,55,.35)'}}>{item.title.split('\n').slice(0,3).map((line,index)=><FittedDescriptionLine key={index} text={line}/>)}</b>:<b>{item.title}</b>}<small onClick={event=>{if(onTimeSelect){event.stopPropagation();onTimeSelect(item.id)}}}>{volume?`${faDigits(String(timeToMinutes(item.end_time)-timeToMinutes(item.start_time)))} دقیقه`: <><span>{faDigits(item.start_time)}</span><span>تا</span><span>{faDigits(item.end_time)}</span></>}</small>{renderActions?.(item.id)}</article>)}</div></div>
+  return <div className={fit?"timeline-scroll timeline-fit":"timeline-scroll"}><div ref={track} className="timeline-track inline-timeline" dir="rtl" style={{minWidth:fit?0:minWidth,backgroundSize:`${hourWidth}% 100%`}}>{!volume&&<><span className="timeline-edge start">{faDigits(rangeStart)}</span><span className="timeline-edge end">{faDigits(rangeEnd)}</span></>}{shown.map((item,index)=><article className="timeline-block" data-range-id={item.id} data-near-end={timeToMinutes(rangeEnd)-timeToMinutes(item.end_time)<60||undefined} data-label={item.title} data-start={timeToMinutes(item.start_time)} data-end={timeToMinutes(item.end_time)} aria-invalid={issues?.has(item.id)||undefined} aria-description={issues?.get(item.id)} key={item.id} role={onSelect?"button":undefined} tabIndex={onSelect?0:undefined} aria-label={onSelect?"ویرایش بازه "+item.title:undefined} onClick={()=>onSelect?.(item.id)} onKeyDown={event=>{if(onSelect&&(event.key==="Enter"||event.key===" ")){event.preventDefault();onSelect(item.id)}}} title={issues?.get(item.id)||item.title+" · "+(volume?`${timeToMinutes(item.end_time)-timeToMinutes(item.start_time)} دقیقه`:faDigits(item.start_time)+" تا "+faDigits(item.end_time))} style={{...position(item,index),zIndex:editingId===item.id?2:1}}>{editingId===item.id&&onTitleChange?<InlineDescriptionEditor item={item} onChange={onTitleChange} style={fit?{...lightSubjectBlockStyle(item.title,item.subject,item.color),borderColor:'rgba(45,35,55,.35)'}:undefined}/>:fit?<b className="timeline-description-lines" style={{...lightSubjectBlockStyle(item.title,item.subject,item.color),borderColor:'rgba(45,35,55,.35)'}}>{descriptionLines(item.title)}</b>:<b>{item.title}</b>}<small data-gesture={!volume&&onTimeSelect?'move':undefined} onClick={event=>{if(onTimeSelect){event.stopPropagation();onTimeSelect(item.id)}}}>{volume?`${faDigits(String(timeToMinutes(item.end_time)-timeToMinutes(item.start_time)))} دقیقه`: <><span>{faDigits(item.start_time)}</span><span>تا</span><span>{faDigits(item.end_time)}</span></>}</small>{renderActions?.(item.id)}
+    {!volume&&onTimeSelect&&<><i aria-hidden data-gesture="start"/><i aria-hidden data-gesture="end"/></>}
+    </article>)}</div></div>
 }
 
 
 const lowerTopicGrades=['هفتم','هشتم','نهم']
 const upperTopicGrades=['دهم','یازدهم','دوازدهم']
 
-function EditableDayTimeline({weekPositions,issues,items,rangeStart,rangeEnd,day,books,topics,studentGrade,dayDate,dayActions,volume=false,onAdd,onChange,onTopicsChange,onDelete,onCopy}:{weekPositions?:WeekPositions;issues:Map<string,string>;items:TimelineDraft[];rangeStart:string;rangeEnd:string;day:string;books:LibraryBook[];topics:PlannerTopic[];studentGrade?:string;dayDate:string;dayActions:ReactNode;volume?:boolean;onAdd:(start:string,end:string,duration?:number)=>string|null;onChange:(id:string,key:'start'|'end'|'title'|'subject'|'color'|'book_topic_id'|'book_question_count'|'duration',value:string)=>void;onTopicsChange:(id:string,selection:RangeSelection)=>void;onDelete:(id:string)=>void;onCopy:(item:TimelineDraft)=>void}){
+function EditableDayTimeline({issues,items,rangeStart,rangeEnd,day,books,topics,studentGrade,dayDate,dayActions,volume=false,onAdd,onChange,onTopicsChange,onDelete,onCopy}:{issues:Map<string,string>;items:TimelineDraft[];rangeStart:string;rangeEnd:string;day:string;books:LibraryBook[];topics:PlannerTopic[];studentGrade?:string;dayDate:string;dayActions:ReactNode;volume?:boolean;onAdd:(start:string,end:string,duration?:number)=>string|null;onChange:(id:string,key:'start'|'end'|'title'|'subject'|'color'|'book_topic_id'|'book_question_count'|'duration',value:string)=>void;onTopicsChange:(id:string,selection:RangeSelection)=>void;onDelete:(id:string)=>void;onCopy:(item:TimelineDraft)=>void}){
  const [selectedId,setSelectedId]=useState<string|null>(null),[panel,setPanel]=useState<'time'|'color'|'book'|null>(null)
  const endHourInput=useRef<HTMLInputElement>(null)
  const [newStart,setNewStart]=useState('08:00'),[newEnd,setNewEnd]=useState('09:00'),[newDuration,setNewDuration]=useState(60)
@@ -507,9 +525,9 @@ function EditableDayTimeline({weekPositions,issues,items,rangeStart,rangeEnd,day
         <button type="button" onClick={()=>{onDelete(selected.id);setSelectedId(null)}}>حذف بازه</button>{panel==='time'&&<PlannerDialog title={panelTitle} onClose={()=>setPanel(null)}>{settingsPanel}</PlannerDialog>}
         <button type="button" className="phone-action" onClick={()=>setSelectedId(null)}>ثبت بازه</button>
       </dialog>}
-    </div>) : <TimelineTrack weekPositions={weekPositions} issues={issues} fit volume={volume} items={items.map(item=>({id:item.id,start_time:item.start,end_time:item.end,title:item.title||'برنامه جدید',subject:item.subject,color:item.color}))} rangeStart={rangeStart} rangeEnd={rangeEnd} onSelect={id=>{setSelectedId(id);setPanel(null)}} editingId={selectedId} onTitleChange={(id,value)=>onChange(id,'title',value)} onTimeSelect={id=>{setSelectedId(id);setPanel('time')}} renderActions={id=>{const item=items.find(entry=>entry.id===id);if(!item)return null;const open=(next:'color'|'book')=>{setSelectedId(id);setPanel(current=>selectedId===id&&current===next?null:next)};return <div className="timeline-block-actions" onClick={event=>event.stopPropagation()} onKeyDown={event=>event.stopPropagation()}>
+    </div>) : <TimelineTrack issues={issues} fit volume={volume} items={items.map(item=>({id:item.id,start_time:item.start,end_time:item.end,title:item.title||'برنامه جدید',subject:item.subject,color:item.color}))} rangeStart={rangeStart} rangeEnd={rangeEnd} onSelect={id=>{setSelectedId(id);setPanel(null)}} editingId={selectedId} onTitleChange={(id,value)=>onChange(id,'title',value)} onTimeSelect={id=>{setSelectedId(id);setPanel('time')}} renderActions={id=>{const item=items.find(entry=>entry.id===id);if(!item)return null;const open=(next:'color'|'book')=>{setSelectedId(id);setPanel(current=>selectedId===id&&current===next?null:next)};return <div className="timeline-block-actions" onClick={event=>event.stopPropagation()} onKeyDown={event=>event.stopPropagation()}>
     <button type="button" aria-label="حذف بازه" title="حذف بازه" onClick={()=>{onDelete(id);setSelectedId(null);setPanel(null)}}>×</button>
-    <button type="button" aria-label="کپی بازه" title="کپی بازه" onClick={()=>onCopy(item)}><Copy size={12}/></button>
+    <button type="button" data-gesture={volume?undefined:'copy'} aria-label="کپی بازه" title="کپی بازه" onClick={()=>onCopy(item)}><Copy size={12}/></button>
     <button type="button" aria-label="رنگ بازه" title="رنگ بازه" onClick={()=>open('color')}><span className="range-color-dot" style={{background:subjectBlockStyle(item.title,item.subject,item.color).background}}/></button>
     <button type="button" aria-label="کتاب بازه" title="کتاب بازه" onClick={()=>open('book')}><BookOpen size={12}/></button>
    </div>}}/>}
@@ -760,9 +778,6 @@ export function PlanBuilder({studentId,studentName,advisorName,initialPlan,onDra
  const dayKeys=new Map(tableDays.map((day,index)=>[day.id,planDays[index].key??day.label]))
  const visibleItems=items.filter(item=>dayKeys.has(item.dayId))
  const displayItems=volume?packedVolume(visibleItems):visibleItems
- const weekPositions=mobile||volume?undefined:softTimelinePositions(visibleItems.map(item=>({
-  id:item.id,day:item.dayId,start_time:item.start,end_time:item.end
- })),rangeStart,rangeEnd)
  const [failedIds,setFailedIds]=useState<Set<string>|null>(null)
  const volumeEnd=minutesToTime(Math.min(1440,Math.max(60,...displayItems.map(a=>timeToMinutes(a.end)||0))))
  const clearImportedDays=()=>{
@@ -893,11 +908,21 @@ export function PlanBuilder({studentId,studentName,advisorName,initialPlan,onDra
    </div>
   </div>}
   </div>
-  <button type="button" className="btn btn-outline" disabled={volume||!studentFile} onClick={importSchool}>وارد کردن مدرسه و کلاس تقویتی</button></div></div><div className="timeline-editor-list">{tableDays.map(day=>{const dayItems=displayItems.filter(i=>i.dayId===day.id);if(mobile&&!volume)dayItems.sort((a,b)=>a.start.localeCompare(b.start));const profile=studentFile?.profile;const dayActions=<><div className="day-copy-actions"><button type="button" aria-label={'کپی برنامه '+day.label} disabled={!dayItems.length} onClick={()=>{setClipboard({day:day.label,items:dayItems.map(i=>({...i})),kind:'day'});setNotice(`برنامه ${day.label} کپی شد.`)}}><Copy size={14}/> کپی روز</button><button type="button" aria-label={'جایگذاری برنامه '+day.label} disabled={!clipboard} onClick={()=>paste(day)}><ClipboardPaste size={14}/> جایگذاری</button></div>
-   {exams.filter(exam=>plannerDateKey(exam.exam_date)===plannerDateKey(day.date)).map(exam=><span className="planner-exam" key={exam.id}>امتحان {exam.subject}</span>)}</>;return <section className="timeline-editor-day" key={day.id}>
+  <button type="button" className="btn btn-outline" disabled={volume||!studentFile} onClick={importSchool}>وارد کردن مدرسه و کلاس تقویتی</button></div></div><TimelineGestures renderLines={descriptionLines} disabled={mobile||volume||pending} lower={timeToMinutes(rangeStart)} upper={timeToMinutes(rangeEnd)}
+    onDrop={({id,dayId,start,end,copy})=>{
+      const newId=copy?crypto.randomUUID():id
+      setItems(current=>{
+        const original=current.find(item=>item.id===id)
+        if(!original)return current
+        const placed={...original,id:newId,dayId,start:minutesToTime(start),end:minutesToTime(end),duration:end-start}
+        return copy?[...current,placed]:current.map(item=>item.id===id?placed:item)
+      })
+      setNotice('')
+    }}>{tableDays.map(day=>{const dayItems=displayItems.filter(i=>i.dayId===day.id);if(mobile&&!volume)dayItems.sort((a,b)=>a.start.localeCompare(b.start));const profile=studentFile?.profile;const dayActions=<><div className="day-copy-actions"><button type="button" aria-label={'کپی برنامه '+day.label} disabled={!dayItems.length} onClick={()=>{setClipboard({day:day.label,items:dayItems.map(i=>({...i})),kind:'day'});setNotice(`برنامه ${day.label} کپی شد.`)}}><Copy size={14}/> کپی روز</button><button type="button" aria-label={'جایگذاری برنامه '+day.label} disabled={!clipboard} onClick={()=>paste(day)}><ClipboardPaste size={14}/> جایگذاری</button></div>
+   {exams.filter(exam=>plannerDateKey(exam.exam_date)===plannerDateKey(day.date)).map(exam=><span className="planner-exam" key={exam.id}>امتحان {exam.subject}</span>)}</>;return <section className="timeline-editor-day" data-day-id={day.id} key={day.id}>
    {!mobile&&<header><b>{day.label}</b><span>{day.date}</span>{dayActions}</header>}
-   <div className="timeline-editor-body">{(!mobile||profile?.school_schedule?.[day.label]?.some(Boolean)||profile?.extra_classes?.[day.label])&&<div className="day-school-schedule"><strong>مدرسه</strong>{profile?.school_schedule?.[day.label]?.filter(Boolean).length?profile.school_schedule[day.label].filter(Boolean).map((lesson,i)=><small key={i} title={`زنگ ${i+1}: ${lesson}`}>زنگ {(i+1).toLocaleString('fa-IR')}: {lesson}</small>):<small>ثبت نشده</small>}{profile?.extra_classes?.[day.label]&&<small title={profile.extra_classes[day.label]}>کلاس: {profile.extra_classes[day.label]}</small>}</div>}<EditableDayTimeline weekPositions={weekPositions} issues={issues} dayDate={day.date} dayActions={dayActions} key={draftEpoch} volume={volume} items={dayItems} books={library||[]} topics={plannerTopics} studentGrade={profile?.grade} day={day.label} rangeStart={volume?'00:00':rangeStart} rangeEnd={volume?volumeEnd:rangeEnd} onAdd={(start,end,duration)=>addItem(day.id,start,end,duration)} onChange={updateItem} onTopicsChange={updateTopics} onCopy={item=>{setClipboard({day:day.label,items:[{...item}],kind:'range'});setNotice(`بازه ${day.label} کپی شد.`)}} onDelete={id=>setItems(current=>current.filter(i=>i.id!==id))}/></div>
-  </section>})}</div>
+   <div className="timeline-editor-body">{(!mobile||profile?.school_schedule?.[day.label]?.some(Boolean)||profile?.extra_classes?.[day.label])&&<div className="day-school-schedule"><strong>مدرسه</strong>{profile?.school_schedule?.[day.label]?.filter(Boolean).length?profile.school_schedule[day.label].filter(Boolean).map((lesson,i)=><small key={i} title={`زنگ ${i+1}: ${lesson}`}>زنگ {(i+1).toLocaleString('fa-IR')}: {lesson}</small>):<small>ثبت نشده</small>}{profile?.extra_classes?.[day.label]&&<small title={profile.extra_classes[day.label]}>کلاس: {profile.extra_classes[day.label]}</small>}</div>}<EditableDayTimeline issues={issues} dayDate={day.date} dayActions={dayActions} key={draftEpoch} volume={volume} items={dayItems} books={library||[]} topics={plannerTopics} studentGrade={profile?.grade} day={day.label} rangeStart={volume?'00:00':rangeStart} rangeEnd={volume?volumeEnd:rangeEnd} onAdd={(start,end,duration)=>addItem(day.id,start,end,duration)} onChange={updateItem} onTopicsChange={updateTopics} onCopy={item=>{setClipboard({day:day.label,items:[{...item}],kind:'range'});setNotice(`بازه ${day.label} کپی شد.`)}} onDelete={id=>setItems(current=>current.filter(i=>i.id!==id))}/></div>
+  </section>})}</TimelineGestures>
   {mobile?<div className="phone-planner-settings phone-planner-save">
    <button type="button" onClick={()=>{try{localStorage.setItem(localKey,JSON.stringify({title,week,manualNumber,mission,startDate,dayCount,rangeStart,rangeEnd,items,mode,datedDayIds:[...datedDays.current]}));setNotice('پیش‌نویس روی این گوشی ذخیره شد.')}catch{setNotice('ذخیره روی گوشی امکان‌پذیر نیست.')}}}>ذخیره روی گوشی</button>
    {!editingPublished&&<button type="button" disabled={saveDraft.isPending} onClick={()=>saveDraft.mutate()}>ذخیره در حساب مهیاد</button>}

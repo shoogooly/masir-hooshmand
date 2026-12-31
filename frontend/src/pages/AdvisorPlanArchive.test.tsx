@@ -7,7 +7,7 @@ import { AdvisorPlanWorkspace } from './OperationalPages'
 import { api } from '../api'
 import { exportStudyReportPdf } from '../utils/studyReportPdf'
 const plans=[1,2].map(n=>({id:'p'+n,student_id:'s',title:'برنامه '+n,week_label:'هفته '+n,version:n,status:'published',activities:[],days:[],time_slots:[]}))
-vi.mock('../api',()=>({api:vi.fn(async(path:string)=>path==='/plans'||path.startsWith('/plans?')?plans:path.endsWith('/books')?[]:path.endsWith('/report')?{profile:{}}:{activities:{},days:{}})}))
+vi.mock('../api',()=>({api:vi.fn(async(path:string)=>path==='/plans'||path.startsWith('/plans?')?plans:path.endsWith('/books')||path.includes('school-exams')||path.includes('planner-topics')?[]:path.endsWith('/report')?{profile:{}}:{activities:{},days:{}})}))
 vi.mock('../utils/studyReportPdf',()=>({exportStudyReportPdf:vi.fn(async()=>{})}))
 vi.mock('./StudyReportPlan',()=>({default:({plan}:any)=><div>گزارش {plan.id}</div>}))
 let client:QueryClient
@@ -43,14 +43,14 @@ test('new planner starts closed and preserves entered draft when toggled',async(
  expect(screen.queryByRole('button',{name:/افزودن بازه برای/})).toBeNull()
  fireEvent.click(start)
  fireEvent.click(screen.getAllByRole('button',{name:/افزودن بازه برای/})[0])
- const input=screen.getByRole('textbox',{name:'توضیحات بازه'}) as HTMLElement
- input.textContent='پیش‌نویس حفظ شود';input.innerText='پیش‌نویس حفظ شود';fireEvent.input(input)
+ const input=screen.getByRole('textbox',{name:'توضیحات بازه'}) as HTMLTextAreaElement
+ fireEvent.change(input,{target:{value:'پیش‌نویس حفظ شود'}})
  fireEvent.click(start)
  expect(start.getAttribute('aria-expanded')).toBe('false')
  fireEvent.click(screen.getByRole('button',{name:'نسخه‌های قبلی برنامه'}))
  await screen.findByRole('button',{name:/برنامه 1/})
  fireEvent.click(start)
- expect(screen.getByRole('textbox',{name:'توضیحات بازه'}).textContent).toBe('پیش‌نویس حفظ شود')
+ expect((screen.getByRole('textbox',{name:'توضیحات بازه'}) as HTMLTextAreaElement).value).toBe('پیش‌نویس حفظ شود')
 })
 
 test('advisor deletes a selected draft while published plans remain available',async()=>{

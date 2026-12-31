@@ -1,0 +1,36 @@
+.timeline-editor-list [data-gesture] {touch-action:none;user-select:none;-webkit-user-select:none}
+.timeline-editor-list .timeline-track .timeline-block>small[data-gesture=move] {cursor:grab}
+.timeline-editor-list .timeline-block-actions button[data-gesture=copy] {cursor:copy}
+.timeline-editor-list .timeline-block>i[data-gesture] {
+  position:absolute;bottom:0;top:22px;width:7px;cursor:ew-resize;z-index:5;
+  border-radius:4px;transition:background .12s
+}
+.timeline-editor-list [data-gesture=start] {right:-2px}
+.timeline-editor-list [data-gesture=end] {left:25px}
+.timeline-editor-list .timeline-block>i[data-gesture]:hover {background:#0d756d66}
+.timeline-editor-list.is-dragging,.timeline-editor-list.is-dragging * {user-select:none;cursor:grabbing!important}
+.timeline-editor-list .timeline-block.is-moving {opacity:0}
+/* Share the committed block layout, including the gutter reserved for its tools. */
+.timeline-editor-list .timeline-block.range-ghost {
+  pointer-events:none;z-index:12;opacity:.82;
+}
+.timeline-editor-list .timeline-track .timeline-block.range-ghost>b {
+  outline:2px dashed #09695f;outline-offset:-2px;box-shadow:0 3px 10px #0c504b35;
+}
+.timeline-editor-list .timeline-track .timeline-block.range-ghost>small {
+  background:#095951;color:white;border-color:#095951;
+  font-size:clamp(5px,calc((100cqi - 31px) / 7),12px);
+}
+@container (max-width: 65px) {
+  .timeline-editor-list .compact-day-chart .timeline-fit .inline-timeline .timeline-block:is(:has([data-gesture]),.range-ghost)>b,
+  .timeline-editor-list .compact-day-chart .timeline-fit .inline-timeline .timeline-block:is(:has([data-gesture]),.range-ghost)>small {
+    width:100%;margin-left:0;
+  }
+  .timeline-editor-list .timeline-block [data-gesture=end] {left:-2px}
+  .timeline-editor-list .timeline-block:has([data-gesture]) .timeline-block-actions {
+    left:-23px;visibility:hidden;
+  }
+  .timeline-editor-list .timeline-block[data-near-end] .timeline-block-actions {left:auto;right:-23px}
+  .timeline-editor-list .timeline-block:is(:hover,:focus-within):has([data-gesture]) .timeline-block-actions {visibility:visible}
+}
+.timeline-editor-list .timeline-track .timeline-block:has([data-gesture]):hover {z-index:5!important}
